@@ -22,6 +22,7 @@ Schlüssel der Ausgabe:
 Aufruf: python pipeline/fetch_osm.py
 Lizenz: ODbL, „© OpenStreetMap-Mitwirkende“.
 """
+import collections
 import json
 import math
 import os
@@ -56,10 +57,10 @@ out tags geom qt;
   node["hazard"="children"](area.m);
   node["highway"="crossing"]["crossing"~"^(zebra|uncontrolled|marked)$"](area.m);
   node["traffic_calming"](area.m);
-  node["highway"="traffic_signals"][~"^red_turn:right"~"^yes$"](area.m);
-  node[~"^traffic_sign(:forward|:backward)?$"~"DE:720"](area.m);
-  node["highway"="bus_stop"]["bus_bay"="no"](area.m);
-  node["public_transport"="platform"]["bus"="yes"]["bus_bay"="no"](area.m);
+  node[~"^red_turn:right"~"."](area.m);
+  node[~"^traffic_sign"~"720"](area.m);
+  node["highway"="bus_stop"](area.m);
+  node["public_transport"="platform"]["bus"="yes"](area.m);
 );
 out qt;
 way["highway"~"^(motorway_link|trunk|trunk_link|primary|primary_link|secondary|secondary_link|tertiary|tertiary_link|unclassified|residential)$"][~"^turn:lanes(:forward|:backward)?$"~"."](area.m);
@@ -93,11 +94,11 @@ def old_node(t):
 
 
 def gruen(t):
-    """Grünpfeil für Kfz: red_turn:right(=yes, auch :forward/:backward) an Ampeln oder Zeichen 720."""
-    if t.get("highway") == "traffic_signals" and any(
-            re.fullmatch(r"red_turn:right(:forward|:backward)?", k) and v == "yes" for k, v in t.items()):
+    """Grünpfeil für Kfz: red_turn:right(=yes, auch :forward/:backward) oder Zeichen 720 im traffic_sign."""
+    if any(re.fullmatch(r"red_turn:right(:forward|:backward)?", k) and v == "yes" for k, v in t.items()):
         return True
-    return any(re.fullmatch(r"traffic_sign(:forward|:backward)?", k) and "DE:720" in v for k, v in t.items())
+    return any(re.fullmatch(r"traffic_sign(:forward|:backward)?", k) and re.search(r"(DE:|[,;] ?)720(?!\d)", v)
+               for k, v in t.items())
 
 
 def bus_ohne_bucht(t):
@@ -159,6 +160,7 @@ def main():
     ways, nodes, gr, ab, bus = [], [], [], [], []
     seen = set()
     turn_ways = 0
+    stat = collections.Counter()
     for e in raw["elements"]:
         key = (e["type"], e["id"])
         if key in seen:  # Wege können in beiden Wege-Abfragen vorkommen
@@ -178,6 +180,11 @@ def main():
                 nodes.append({"id": e["id"], "t": tags, "c": c})
             if gruen(full):
                 gr.append({"id": e["id"], "c": c})
+            if full.get("highway") == "bus_stop" or (full.get("public_transport") == "platform" and full.get("bus") == "yes"):
+                stat["bus_bay=" + full.get("bus_bay", "(fehlt)")] += 1
+            for k, v in full.items():
+                if k.startswith("red_turn:right") or (k.startswith("traffic_sign") and "720" in v):
+                    stat[f"{k}={v}"] += 1
             if bus_ohne_bucht(full):
                 bus.append({"id": e["id"], "c": c, **({"n": full["name"]} if full.get("name") else {})})
     if len(ways) < 30:
@@ -189,6 +196,7 @@ def main():
     print(f"{len(ways)} Wege, {len(nodes)} Knoten, {len(gr)} Grünpfeile, {len(ab)} Abbiege-Richtungen "
           f"(aus {turn_ways} Wegen mit turn:lanes), {len(bus)} Bushalte ohne Bucht -> {OUT} "
           f"({os.path.getsize(OUT) // 1024} KB)")
+    print("Tag-Statistik:", dict(stat.most_common(30)))
 
 
 if __name__ == "__main__":
