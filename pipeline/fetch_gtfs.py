@@ -14,6 +14,7 @@ import datetime as dt
 import io
 import json
 import os
+import re
 import sys
 import tempfile
 import urllib.request
@@ -87,11 +88,16 @@ def main():
     print("Dateien:", z.namelist(), flush=True)
 
     feed = next(rows(z, "feed_info.txt"), None) or {}
-    routes = {}
+    routes, typen = {}, collections.defaultdict(set)
     for r in rows(z, "routes.txt"):
+        ln = (r.get("route_short_name") or r.get("route_long_name") or "").strip()
+        typen[r["route_type"]].add(ln)
         m = mode(r["route_type"])
-        if m:
-            routes[r["route_id"]] = (m, (r.get("route_short_name") or r.get("route_long_name") or "").strip())
+        # S-Bahn und U-Bahn sind im Feed teils als Straßenbahn-Typ eingetragen: am Liniennamen aussortieren
+        if m and not re.match(r"^[SU]\d", ln):
+            routes[r["route_id"]] = (m, ln)
+    for t, ls in sorted(typen.items()):
+        print(f"route_type {t} ({mode(t)}): {len(ls)} Linien, z. B. {sorted(ls)[:12]}", flush=True)
     trips = {}
     for r in rows(z, "trips.txt"):
         if r["route_id"] in routes:
