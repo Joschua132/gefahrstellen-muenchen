@@ -28,7 +28,8 @@ MIN = {"rvl": 5000, "spiel": 500, "zebra": 300, "ampel": 2000, "tramstr": 100, "
        "schule": 200, "kita": 1000, "bau": 300, "beleg": 40, "fahrrad": 50, "t30zone": 200,
        "kreisel": 10, "minikreisel": 5, "uschwer": 50, "busspur": 10, "beruhigung": 50,
        "stop": 200, "vfa": 2000, "vfs": 1000, "kinderschild": 300, "engstelle": 50,
-       "rvl_bestaetigt": 400, "tempo_foto": 40}
+       "rvl_bestaetigt": 400, "tempo_foto": 40,
+       "gruenpfeil": 3, "abbiegen": 1000}
 
 
 @pytest.mark.parametrize("cat,minimum", MIN.items())
@@ -74,6 +75,11 @@ def test_osm_rohdaten_vorhanden():
     with open(path, encoding="utf-8") as fh:
         osm = json.load(fh)
     assert len(osm["ways"]) >= 30 and len(osm["nodes"]) >= 300
+    # Grünpfeil (in München nur wenige erfasst), Abbiegestreifen, Bushalte für bus_bay-Auswertung
+    assert len(osm["gruen"]) >= 3 and len(osm["abbiegen"]) >= 1500 and len(osm["bushalt"]) >= 300
+    assert "busfahrbahn" in osm and "busbucht" in osm
+    for a in osm["abbiegen"]:
+        assert len(a["l"].split("|")) >= 2 and a["c"]
 
 
 def test_mapillary_rohdaten_vorhanden():
