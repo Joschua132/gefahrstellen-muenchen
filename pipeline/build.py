@@ -466,6 +466,42 @@ def main():
         add(p, c.get("cat", "beleg"), n=c["t"], tip=c["tip"], src=c["src"], why=c.get("why", ""), ev=c.get("ev", "belegt"))
     print("Nicht verortet:", missing)
 
+    # Unfallschwerpunkte (berechnet): Häufungen von Unfällen mit Verletzten im Umkreis von 40 m
+    with open(os.path.join(CACHE, "unfaelle.json"), encoding="utf-8") as fh:
+        U = json.load(fh)
+    ci = {c: i for i, c in enumerate(U["cols"])}
+    urows = U["rows"]
+    cell = 25
+    grid = collections.defaultdict(list)
+    for i, r in enumerate(urows):
+        grid[(int(r[0] / (cell * MX)), int(r[1] / (cell * MY)))].append(i)
+    used = set()
+    UTYPN = {1: "Fahrunfall", 2: "Abbiegen", 3: "Einbiegen / Kreuzen", 4: "Fußgänger quert", 5: "Ruhender Verkehr", 6: "Längsverkehr", 7: "Sonstiges"}
+    order = sorted(grid, key=lambda k: -sum(len(grid.get((k[0] + a, k[1] + b), ())) for a in (-1, 0, 1) for b in (-1, 0, 1)))
+    jahre = sorted({r[ci["jahr"]] for r in urows})
+    hot = 0
+    for k in order:
+        cand = [i for a in (-2, -1, 0, 1, 2) for b in (-2, -1, 0, 1, 2) for i in grid.get((k[0] + a, k[1] + b), ()) if i not in used]
+        if len(cand) < 15:
+            continue
+        cx = sum(urows[i][0] for i in cand) / len(cand)
+        cy = sum(urows[i][1] for i in cand) / len(cand)
+        near = [i for i in cand if math.hypot((urows[i][0] - cx) / MX, (urows[i][1] - cy) / MY) <= 40]
+        if len(near) < 15:
+            continue
+        used.update(near)
+        typs = collections.Counter(urows[i][ci["typ"]] for i in near)
+        top, topn = typs.most_common(1)[0]
+        schwer = sum(1 for i in near if urows[i][ci["kategorie"]] in (1, 2))
+        rad = sum(1 for i in near if urows[i][ci["rad"]])
+        fuss = sum(1 for i in near if urows[i][ci["fuss"]])
+        pt = Point(sum(urows[i][0] for i in near) / len(near), sum(urows[i][1] for i in near) / len(near))
+        why = (f"{len(near)} Unfälle mit Verletzten {jahre[0]}–{jahre[-1]} im Umkreis von 40 m, davon {schwer} mit Schwerverletzten oder Toten. "
+               f"Häufigster Unfalltyp: {UTYPN.get(top, 'Sonstiges')} ({topn}). Beteiligt: {rad}× Rad, {fuss}× Fußgänger.")
+        add(pt, "uschwer", n=streets_near(pt, 30), u=len(near), us=schwer, ut=top, why=why)
+        hot += 1
+    print("Unfallschwerpunkte:", hot)
+
     # ---------- Ausgabe ----------
     with open(os.path.join(CACHE, "ferien.json"), encoding="utf-8") as fh:
         ferien = [[x["startDate"], x["endDate"], x["name"][0]["text"]] for x in json.load(fh)]
