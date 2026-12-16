@@ -34,6 +34,9 @@ const C = {
   uschwer:{t:'Unfallschwerpunkt (berechnet)',c:'#7d0000',why:'Hier haben sich in fünf Jahren mindestens 15 Unfälle mit Verletzten gehäuft.',tip:'Besonders vorausschauend fahren: Tempo raus, Blick auf Abbieger, Radler und Fußgänger.'},
   busspur:{t:'Busspur (lückenhaft)',c:'#0ca678',why:'Fahrstreifen nur für Linienbusse (Zeichen 245), laut OpenStreetMap. Viele Busspuren fehlen noch in den Daten.',tip:'Nicht befahren (Zeichen 245). Ist die Linie zur Busspur gestrichelt, darfst du sie zum Rechtsabbiegen überqueren: vorher Spiegel und Schulterblick, Busse und Radler haben Vorrang.'},
   beruhigung:{t:'Schwelle oder Engstelle',c:'#5c7cfa',why:'Bauliche Verkehrsberuhigung laut OpenStreetMap: Schwelle, Aufpflasterung, Verengung oder Versatz.',tip:'Rechtzeitig abbremsen und langsam drüber. An Engstellen gilt: Wer das Hindernis auf seiner Seite hat, lässt den Gegenverkehr durch (§ 6 StVO).'},
+  gruenpfeil:{t:'Grünpfeil (lückenhaft)',c:'#2b8a3e',why:'Ampel mit grünem Pfeilschild (Zeichen 720) laut OpenStreetMap. Viele Grünpfeile fehlen noch in den Daten.',tip:'Bei Rot rechts abbiegen erst nach vollem Halt an der Haltlinie, dann langsam vortasten. Fußgänger und Radverkehr sowie der Querverkehr mit Grün haben Vorrang: niemanden behindern oder gefährden (§ 37 Abs. 2 Nr. 1 StVO). Du musst nicht fahren: Im Zweifel auf Grün warten.'},
+  abbiegen:{t:'Mehrspurig abbiegen (lückenhaft)',c:'#1c7ed6',why:'Mehrere Fahrstreifen mit Abbiegepfeilen vor der Kreuzung laut OpenStreetMap. Nicht überall sind die Pfeile erfasst.',tip:'Früh auf Wegweiser und Pfeile auf der Fahrbahn (Zeichen 297) achten und rechtzeitig einordnen: Spiegel, Blinker, Schulterblick (§ 9 Abs. 1 StVO). Sind die Fahrstreifen durch Linien getrennt, musst du dem Pfeil deines Streifens folgen. Falsch eingeordnet? Nicht über die durchgezogene Linie wechseln, sondern weiterfahren und neu planen.'},
+  busfahrbahn:{t:'Bus hält auf der Fahrbahn (lückenhaft)',c:'#087f5b',why:'Bushaltestelle ohne Busbucht laut OpenStreetMap: Der Bus hält auf deinem Fahrstreifen. Bei vielen Haltestellen fehlt die Angabe.',tip:'Hält der Bus vor dir: nicht hektisch überholen, auf Fahrgäste achten, die vor oder hinter dem Bus über die Straße gehen. Mit Warnblinker nur mit Schrittgeschwindigkeit vorbei, auch im Gegenverkehr. Blinkt er zum Abfahren: Abfahren ermöglichen, notfalls warten (§ 20 StVO).'},
   zeit:{t:'Prüfgebiet (geschätzt)',c:'#0b6e4f',why:'So viele Minuten braucht man ungefähr von der Prüfstelle bis hierher, mit typischem Tagesverkehr und Ampeln.',tip:'Die Prüfung endet wieder an der Prüfstelle. Straßen mit wenigen Minuten kommen in fast jeder Prüfung vor: Diese Gegend solltest du besonders gut kennen.'},
   pgstart:{t:'Startpunkt der Prüfung',c:'#0b6e4f',why:'Von hier aus ist das Prüfgebiet berechnet.',tip:'Lerne die Umgebung des Startpunkts besonders gut: Ausfahrt vom Gelände, erste Kreuzungen, nächste Schnellstraße.'},
   grenze:{t:'Rand des Prüfgebiets (geschätzt)',c:'#0b6e4f',why:'Bis hierhin und wieder zurück passt in die Fahrzeit der Prüfung.',tip:'Weiter draußen wird es selten. Übe vor allem innerhalb dieser Linie, auch Schnellstraße und Autobahn, weil sie Teil der Prüfung sind.'},
@@ -65,6 +68,9 @@ const W = [
   {id:'uschwer',t:'Unfallschwerpunkte',c:'#7d0000',k:['uschwer'],q:'est'},
   {id:'busspur',t:'Busspuren',c:'#0ca678',k:['busspur'],q:'teil'},
   {id:'beruhigung',t:'Schwellen & Engstellen',c:'#5c7cfa',k:['beruhigung','engstelle'],q:'osm'},
+  {id:'gruenpfeil',t:'Grünpfeil',c:'#2b8a3e',k:['gruenpfeil'],q:'teil'},
+  {id:'abbiegen',t:'Mehrspurig abbiegen',c:'#1c7ed6',k:['abbiegen'],q:'teil'},
+  /* busfahrbahn: Auswahl folgt, sobald OpenStreetMap Daten hat (bus_bay=no ist in München bisher nicht erfasst) */
   {id:'unfall',t:'Unfälle',c:'#c92a2a',k:[],q:'amt'},
   {id:'beleg',t:'Belegte Gefahrstellen',c:'#d7263d',k:['beleg','fsunfall','tuev'],q:'rech'}
 ];
@@ -215,7 +221,7 @@ if (map) map.on('load', async () => {
   add({id: 'h_pg_grenze2', type: 'line', source: 'pg', filter: ['all', ['==', ['get', 'k'], 'grenze'], ['!=', ['get', 'm'], 15]], paint: {'line-color': '#0b6e4f', 'line-width': 2.5, 'line-dasharray': [3, 2]}});
   add({id: 'h_pg_start', type: 'circle', source: 'pg', filter: ['==', ['get', 'k'], 'pgstart'], paint: {'circle-color': '#0b6e4f', 'circle-radius': 8, 'circle-stroke-color': '#fff', 'circle-stroke-width': 3}});
   /* Punkte */
-  for (const k of ['spielplatz', 'bus', 'ampel', 'zebra', 'kita', 'schule', 'rvl', 'stop', 'tramx', 'tramhalt', 'bue', 'minikreisel', 'beruhigung', 'fuzo_pt', 'vfa', 'vfs', 'kinderschild', 'engstelle']) {
+  for (const k of ['spielplatz', 'bus', 'ampel', 'zebra', 'kita', 'schule', 'rvl', 'stop', 'tramx', 'tramhalt', 'bue', 'minikreisel', 'beruhigung', 'fuzo_pt', 'vfa', 'vfs', 'kinderschild', 'engstelle', 'gruenpfeil', 'abbiegen', 'busfahrbahn']) {
     if (!C[k]) continue;
     /* auf jeder Zoomstufe sichtbar: herausgezoomt kleine Punkte, nah größere mit Rand */
     add({id: 'h_' + k + '_pt', type: 'circle', source: 'hz', filter: ['all', ['==', ['get', 'k'], k], ['==', ['geometry-type'], 'Point']], paint: k === 'vfa' ? {'circle-color': '#fff', 'circle-radius': ['interpolate', ['linear'], ['zoom'], 10, 1.8, 12, 2.8, 14, 4.5, 16, 7, 18, 10], 'circle-stroke-color': C.vfa.c, 'circle-stroke-width': ['interpolate', ['linear'], ['zoom'], 10, 1, 14, 2, 18, 3.5]} : {'circle-color': C[k].c, 'circle-radius': ['interpolate', ['linear'], ['zoom'], 10, 1.6, 12, 2.6, 14, 4.5, 16, 7, 18, 10], 'circle-stroke-color': '#fff', 'circle-stroke-width': ['interpolate', ['linear'], ['zoom'], 11, 0, 13, 1], 'circle-opacity': .9}});

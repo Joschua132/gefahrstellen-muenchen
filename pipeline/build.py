@@ -97,6 +97,15 @@ CAR = ["motorway", "trunk", "primary", "secondary", "tertiary", "unclassified", 
 CODE = {c: i for i, c in enumerate(CAR)}
 
 
+PFEIL = {"left": "←", "slight_left": "↖", "sharp_left": "↙", "through": "↑", "right": "→", "slight_right": "↗",
+         "sharp_right": "↘", "reverse": "↶", "merge_to_left": "↑", "merge_to_right": "↑", "none": "↑", "": "↑"}
+
+
+def pfeile(lanes):
+    """OSM turn:lanes ("left|through;right") als Pfeile ("← | ↑→")."""
+    return " | ".join("".join(dict.fromkeys(PFEIL.get(x, "↑") for x in lane.split(";"))) for lane in lanes.split("|"))
+
+
 def cluster(points, d):
     """Fasst Punkte zusammen, die näher als d Meter beieinander liegen."""
     cell, grid, out = m2d(d), {}, []
@@ -384,6 +393,53 @@ def main():
                 add(g, "minikreisel", n=streets_near(g, 25, 2))
             elif t.get("highway") in ("give_way", "stop") or any(x in ts for x in ("DE:205", "DE:206", "DE:301", "DE:306")):
                 ctrl.append(g)
+        # Grünpfeil (Zeichen 720): Ampel-Knoten und Schild liegen oft wenige Meter auseinander
+        gp = cluster([Point(x["c"]) for x in osm.get("gruen", [])], 20)
+        for g in gp:
+            add(g, "gruenpfeil", n=streets_near(g, 25, 2))
+        # Mehrspurig abbiegen: Punkt 12 m vor dem Kreuzungsende jeder Fahrtrichtung mit Abbiegestreifen.
+        # Kreuzungsende = höchstens 10 m neben einem Overture-Knoten mit mindestens 3 Straßenarmen
+        # (Ende eines Segments zählt 1 Arm, ein durchgehendes Segment 2). Endet der OSM-Weg mitten
+        # auf der Strecke (Spuren ändern sich nur), wird er übersprungen.
+        abl = osm.get("abbiegen", [])
+        arms = collections.Counter()
+        for r in roads:
+            for c in r["connectors"] or []:
+                arms[c["connector_id"]] += 1 if c["at"] in (0, 1) else 2
+        jct_ids = {cid for cid, n in arms.items() if n >= 3}
+        jct = [wkb.loads(r["geometry"]) for r in pq.read_table(os.path.join(CACHE, "connector.parquet"), columns=["id", "geometry"]).to_pylist()
+               if r["id"] in jct_ids]
+        jct_tree = STRtree(jct)
+        ab_pts = []
+        for a in abl:
+            e = Point(a["c"][0])
+            if not any(jct[i].distance(e) < m2d(10) for i in jct_tree.query(e.buffer(m2d(10)))):
+                continue
+            tail = LineString(a["c"]) if len(a["c"]) > 1 else Point(a["c"][0])
+            g = tail.interpolate(min(m2d(12), tail.length)) if tail.geom_type == "LineString" else tail
+            ab_pts.append((g, a["l"]))
+        keep = {id(g) for g in cluster([g for g, _ in ab_pts], 10)}
+        for g, l in ab_pts:
+            if id(g) in keep:
+                add(g, "abbiegen", n=streets_near(g, 15, 1), art="Fahrstreifen von links: " + pfeile(l))
+        # Bushalte ohne Busbucht: bus_bay=no am Halt selbst, oder Halt höchstens 15 m neben einem
+        # Straßenabschnitt mit bus_bay=no (und keinem mit Busbucht). Haltestellen-Knoten und
+        # Bahnsteig liegen oft dicht beieinander, daher Zusammenfassen auf 15 m.
+        nein = [LineString(w["c"]) for w in osm.get("busbucht", []) if w["v"] == "no" and len(w["c"]) > 1]
+        ja = [LineString(w["c"]) for w in osm.get("busbucht", []) if w["v"] != "no" and len(w["c"]) > 1]
+        nein_tree, ja_tree = STRtree(nein), STRtree(ja)
+
+        def nah(tree, gs, p):
+            return any(gs[i].distance(p) < m2d(15) for i in tree.query(p.buffer(m2d(15))))
+        bl = [(Point(x["c"]), x.get("n")) for x in osm.get("busfahrbahn", [])]
+        bl += [(p, x.get("n")) for x in osm.get("bushalt", []) for p in [Point(x["c"])] if nah(nein_tree, nein, p) and not nah(ja_tree, ja, p)]
+        keep = {id(g) for g in cluster([g for g, _ in bl], 15)}
+        for g, nm in bl:
+            if id(g) in keep:
+                add(g, "busfahrbahn", n=nm or streets_near(g, 20, 1))
+        n_osm = collections.Counter(f["properties"]["k"] for f in hz)
+        print(f"OSM: {n_osm['gruenpfeil']} Grünpfeile, {n_osm['abbiegen']} Abbiegestellen (aus {len(abl)} Fahrtrichtungen), "
+              f"{n_osm['busfahrbahn']} Bushalte auf der Fahrbahn")
         ctrl_tree = STRtree(ctrl)
         print(f"OSM {osm.get('stand')}: {len(kreis_lines)} Kreisel, {len(prio_lines)} Vorfahrt-Züge")
     else:
