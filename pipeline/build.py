@@ -465,6 +465,35 @@ def main():
         print(f"Mapillary {mly.get('stand')}: {dict(neu)}")
     mly_tree = STRtree(mly_ctrl) if mly_ctrl else None
 
+    # Takt aus dem MVV-Fahrplan (GTFS, CC BY 4.0): Abfahrten je Stunde an Bus- und Tram-Halten
+    takt_path = os.path.join(os.path.dirname(__file__), "gtfs", "takt_muenchen.json")
+    if os.path.exists(takt_path):
+        with open(takt_path, encoding="utf-8") as fh:
+            takt = json.load(fh)
+        treffer = collections.Counter()
+        for mode, kat in (("bus", "bus"), ("tram", "tramhalt")):
+            rows = takt[mode]
+            pts = [Point(r[0], r[1]) for r in rows]
+            if not pts:
+                continue
+            tree = STRtree(pts)
+            for f in hz:
+                if f["properties"]["k"] != kat:
+                    continue
+                p = shape(f["geometry"])
+                near = [i for i in tree.query(p.buffer(m2d(40))) if pts[i].distance(p) <= m2d(40)]
+                if not near:
+                    continue
+                # nächster Haltepunkt (Steig) in 40 m: Takt und Linien dieser Richtung
+                i = min(near, key=lambda i: pts[i].distance(p))
+                f["properties"]["tph"] = rows[i][2]
+                if rows[i][3]:
+                    f["properties"]["lin"] = rows[i][3]
+                treffer[kat] += 1
+        print(f"MVV-Takt {takt.get('werktag')} (Feed {takt.get('feed_version')}): {dict(treffer)} Halte zugeordnet")
+    else:
+        print("Hinweis: pipeline/gtfs/takt_muenchen.json fehlt, Takt übersprungen")
+
     excl = prio_lines + kreis_lines
     excl_tree = STRtree(excl) if excl else None
 
@@ -616,6 +645,7 @@ def main():
         "bezirke": sorted([[int(n), nm, [round(v, 4) for v in g.bounds]] for n, nm, g in bez]),
         "anzahl": counts,
         "tempo_anteil": tempo,  # Anteil Straßensegmente mit Tempo in %, vor/nach Ergänzung aus Schildern
+        "takt": collections.Counter(f["properties"]["k"] for f in hz if "tph" in f["properties"]),
     }
     files = {"roads.json": {"type": "FeatureCollection", "features": roadf},
              "base.json": {"type": "FeatureCollection", "features": base},

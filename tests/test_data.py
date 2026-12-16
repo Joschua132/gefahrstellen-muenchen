@@ -157,3 +157,20 @@ def test_pruefdichte_plausibel():
     # rund um die Rüdesheimer Str. (Haupt-Prüfstelle) liegen Straßen der höchsten Stufen
     hoch = max(s for s, g in stufen.items() if g.intersects(Point(11.523015, 48.132296).buffer(0.002)))
     assert hoch >= 5
+
+
+def test_mvv_takt_rohdaten():
+    path = os.path.join(os.path.dirname(__file__), "..", "pipeline", "gtfs", "takt_muenchen.json")
+    with open(path, encoding="utf-8") as fh:
+        takt = json.load(fh)
+    assert "CC BY 4.0" in takt["quelle"] and "MVV" in takt["quelle"]
+    assert len(takt["bus"]) >= 2000 and len(takt["tram"]) >= 200
+    for r in takt["bus"] + takt["tram"]:
+        assert 11.36 <= r[0] <= 11.73 and 48.06 <= r[1] <= 48.25 and 0 < r[2] < 80
+    assert not any(l.startswith(("S", "U")) and l[1:2].isdigit() for r in takt["tram"] for l in r[3].split(","))
+
+
+def test_mvv_takt_zugeordnet(meta, hz):
+    """Mindestanzahl: Bus- und Tram-Halte mit Takt (Zuordnung ≤ 40 m zum MVV-Fahrplan)."""
+    assert meta["takt"].get("bus", 0) >= 1500 and meta["takt"].get("tramhalt", 0) >= 20
+    assert all(f["properties"]["k"] in ("bus", "tramhalt") for f in hz if "tph" in f["properties"])
