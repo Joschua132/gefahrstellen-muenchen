@@ -27,6 +27,19 @@ Stand des Katalogs: 16.12.2026, Overture-Release `2026-11-18.0`. Das Repo ist ö
 | Prüfgebiet (berechnet) | Fahrzeit ab 7 TÜV-SÜD-Stellen (mit Belegstufe) und 160 Fahrschulen (Overture Places, Kategorie driving_school) über das Overture-Straßennetz bis rund 30 km um München (`segment_umland`); Tagestempo je Straßenart, 12 s je Ampel, Einbahnstraßen; Grenzen 15 und 22,5 Minuten Hinweg (30 bzw. 45 Minuten Prüfungsfahrt, FeV Anlage 7) | `pipeline/pruefgebiet.py` | mit der Datenpipeline | aus ODbL- und dl-de/by-2-0-Daten abgeleitet; Overture Places CDLA-Permissive 2.0 |
 | Häufige Prüfungsstraßen (berechnet, geschätzt) | Je Straßenstück Summe über alle Startpunkte des Prüfgebiets (7 TÜV-SÜD-Stellen, Gewicht 3/2/1 nach Belegstufe; 160 Fahrschulen, Gewicht 1) von Gewicht × max(0, 1 − Fahrzeit/15 Min); normiert auf das 99. Perzentil, 6 Stufen, nur bis 15 km um den Marienplatz | `pipeline/pruefdichte.py` (nutzt `pruefgebiet.py`) | mit der Datenpipeline | aus ODbL- und dl-de/by-2-0-Daten abgeleitet; Overture Places CDLA-Permissive 2.0 |
 | Schulferien Bayern | OpenHolidays API | JSON ohne Key | jährlich | offen, Quelle nennen |
+| Verkehrszeichen-Symbole auf der Karte (Zeichen 102, 201, 205, 206, 306 u. a.) | eigene Zeichnung nach StVO-Vorlage (SVG in `web/app.js`) | im Code | bei Änderung der StVO | amtliche Verkehrszeichen gemeinfrei nach § 5 UrhG; eigene Zeichnung, keine Namensnennung nötig |
+
+## Qualitätsregeln der Pipeline
+
+Stichproben-Audit Runde 3 (16.12.2026, Bericht `briefs/daten-audit-r3.md` im Projektordner) hat systematische Fehler gefunden; `build.py` filtert seitdem so (Tests in `tests/test_data.py`):
+
+| Ebene | Regel |
+|---|---|
+| Rechts vor links (geschätzt) | keine Ampel in 25 m (Overture, Stadt-WFS `lsa_opendata`); kein Vorfahrt-/Stopp-Knoten in 18 m; kein Stopp-, Vorfahrt-achten-, Vorfahrtstraße- oder Kreisverkehr-Schild (Mapillary) in 22 m oder in 35–40 m, wenn diese Kreuzung die dem Schild nächste ist; Zeichen 301 bis 60 m, Spielstraße-Anfang/-Ende (325.1/325.2) bis 25 m ebenso; nicht am Rand eines verkehrsberuhigten Bereichs (8 m, § 10 StVO); mindestens 3 für Autos offene Arme (nicht privat/gesperrt laut Overture, kein Poller/Tor/Schranke in 15 m, kein namenloser Stummel unter 30 m); versetzte oder doppelt erfasste Knoten: eine Stelle je 15 m |
+| Stopp, Vorfahrt achten (Mapillary) | Kfz-Straße höchstens 15 m entfernt, keine Autobahn-Fahrbahn (Rampen erlaubt), Kfz-Kreuzung (≥ 3 Arme) höchstens 35 m entfernt; sonst gehört das Schild zu Parkplatz, Grundstücksausfahrt, Radweg oder Parallelstraße |
+| Stopp (OSM/Overture) | Kfz-Straße höchstens 15 m, keine Autobahn-Fahrbahn, eine Stelle je 15 m |
+| Zebrastreifen | auf Kfz-Straße (≤ 10 m; nicht auf Parkplätzen, Betriebsgeländen, Wegen), eine Stelle je 10 m |
+| Kreisverkehr | nur OSM `junction=roundabout`; `junction=circular` (kreisförmiger Platz ohne Zeichen 215, z. B. Karolinenplatz) zählt nicht |
 
 ## Automatische Aktualisierung
 
@@ -46,6 +59,8 @@ Rohdaten (`.cache/`) bleiben zwischen den Läufen im GitHub-Actions-Cache. Fäll
 - **Mobilithek DATEX II (BayernInfo)**: Baustellen und dynamische Tempolimits alle 3 Minuten, braucht Registrierung und XML-Umwandlung. Kandidat für später.
 
 ## Lücken
+- Vorfahrt achten (Mapillary): Zeichen 205 an Radwegen sind von Zeichen für die Fahrbahn nicht sicher zu trennen, wenn der Radweg direkt neben der Straße liegt. Positionen von Fotos sind geschätzt (oft 10–30 m daneben).
+- Tram-Halt ohne Insel: ob eine Insel existiert, ist nur aus dem Abstand zum Bahnsteig (9 m) geschätzt; 4 von 37 Halten haben keinen MVV-Steig in 40 m, 2 weitere (Linie 19 Ost) fahren im Feed als Ersatzbus.
 - Vorfahrtstraßen: In OSM sind in München nur 30 Wege mit `priority_road` erfasst (Stand 16.12.2026). Die Ebene ist deshalb lückenhaft; Vorfahrt ergibt sich meist indirekt aus den 575 Vorfahrt-achten-Schildern an Seitenstraßen.
 - Busspuren: in OSM nur 37 Abschnitte erfasst, deutlich unvollständig.
 - Zeichen 136 „Kinder“: in OSM für München nicht erfasst.
