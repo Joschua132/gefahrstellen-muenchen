@@ -2,6 +2,8 @@
 
 Jede Quelle der App mit Inhalt, Zugriff, Aktualität und Lizenz. Neue Quellen kommen nur mit Eintrag hier in die Pipeline.
 
+Stand des Katalogs: 16.12.2026, Overture-Release `2026-11-18.0`. Das Repo ist öffentlich, deshalb müssen alle Namensnennungen aus der letzten Spalte auch in der App sichtbar sein.
+
 | Ebene in der App | Quelle | Zugriff | Aktualität | Lizenz / Namensnennung |
 |---|---|---|---|---|
 | Straßennetz, Straßennamen, Tempo, Einbahnstraßen, Tunnel, Auffahrten | Overture Maps `transportation/segment` (aus OpenStreetMap) | S3 `overturemaps-us-west-2`, GeoParquet, Filter auf Bounding Box | monatlich | ODbL, „© OpenStreetMap-Mitwirkende“ |
