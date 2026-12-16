@@ -1,6 +1,9 @@
 """Lädt offene Daten: Stadt München (WFS, Kitas), Unfallatlas, Autobahn-Baustellen, Schulferien Bayern.
 
-Aufruf: python pipeline/fetch_open.py [--fast]   (--fast: nur tagesaktuelle Quellen)
+Aufruf: python pipeline/fetch_open.py [--fast] [QUELLE ...]
+--fast: nur tagesaktuelle Quellen; Kitas und Unfallatlas nur, wenn sie im Cache fehlen.
+QUELLE (city, autobahn, ferien, kitas, unfallatlas): nur diese laden, z. B. damit eine
+ausgefallene Quelle die anderen nicht mitreißt.
 """
 import csv
 import datetime as dt
@@ -82,8 +85,18 @@ def unfallatlas():
     save("unfaelle.json", json.dumps({"cols": cols, "rows": rows}, separators=(",", ":")).encode())
 
 
+QUELLEN = {"city": city, "autobahn": autobahn, "ferien": ferien, "kitas": kitas, "unfallatlas": unfallatlas}
+
 if __name__ == "__main__":
     os.makedirs(CACHE, exist_ok=True)
+    namen = [a for a in sys.argv[1:] if not a.startswith("--")]
+    if namen:
+        for n in namen:
+            QUELLEN[n]()
+        sys.exit(0)
     city(); autobahn(); ferien()
-    if "--fast" not in sys.argv:
-        kitas(); unfallatlas()
+    fast = "--fast" in sys.argv
+    if not fast or not os.path.exists(os.path.join(CACHE, "kitas.csv")):
+        kitas()
+    if not fast or not os.path.exists(os.path.join(CACHE, "unfaelle.json")):
+        unfallatlas()
