@@ -98,7 +98,8 @@ const LEHRE = {2: 'Beim Abbiegen Schulterblick und Fußgänger/Radler durchlasse
 const KIDS = {6:.15,7:1,8:.55,9:.2,10:.2,11:.4,12:.6,13:.75,14:.65,15:.75,16:.75,17:.5,18:.3,19:.15};
 /* Prüfgebiet: einfarbig-verlaufende Skala (Viridis), bewusst ohne Rot */
 const PGC = ['#440154', '#3b528b', '#21918c', '#5ec962', '#bddf26'];
-const PGLINE = '#3b528b';
+/* Dunkelmodus: gleiche Farbtöne, aber hell genug für den dunklen Kartengrund (dunkles Violett war dort unsichtbar) */
+const PGC_D = ['#c4a5ff', '#8fa8ff', '#3fc1b5', '#6fdc6a', '#d4ef3c'];
 
 /* Farben nach Gruppen: Vorfahrt Blau, Straßenarten Violett, Fußgänger & Kinder Magenta, Tram & Bahn Orange,
    Schnellstraße Petrol, Baustellen Ocker. Rot nur für Stoppschild und Unfälle. Alle Farben mit Kontrast ≥ 3:1
@@ -194,8 +195,17 @@ $('weak').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
   if (b.dataset.area !== undefined) { if (norm($('q').value) === norm(bezName())) { $('q').value = ''; $('qx').hidden = true; } setBez(0); return; }
   if (b.dataset.more !== undefined) { openAll(); return; }
-  toggleTopic(b.dataset.w);
+  chipTopic(b.dataset.w);
 });
+/* Chip antippen zeigt nur dieses Thema (wie die Chips in Google Maps). Nochmal antippen blendet es aus.
+   Mehrere Themen gleichzeitig gibt es über die Schalter in „Alle Themen“. */
+function chipTopic(id) {
+  hintSeen();
+  if (S.on.length === 1 && S.on[0] === id) S.on = [];
+  else { S.on = [id]; LAST = id; }
+  if (!$('card').hidden) hide();
+  saveS(); render(); apply();
+}
 $('speeds').innerHTML = SPEEDS.map(([v,l,c]) => `<button class="chip" data-v="${v}" aria-pressed="${S.speeds.includes(v)}"><i style="background:${c}"></i>${l}</button>`).join('');
 $('speeds').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return; const v = +b.dataset.v;
@@ -221,11 +231,12 @@ function renderSum() {
   let s;
   if (S.mode === 'pruef') s = S.pg ? 'Prüfgebiet ab ' + pgTitle(S.pg) : 'Wo startet deine Prüfung?';
   else if (!S.on.length) s = 'Kein Thema gewählt';
-  else { const m = summary(); s = (m.has ? `${nf(m.n)} Stellen · ` : '') + m.what + (S.bez ? ' · ' + bezName() : ''); }
+  else { const m = summary(); s = (m.has ? `${nf(m.n)} Stellen · ` : '') + m.what; }
   $('sum').textContent = s;
   if (S.mode === 'gefahr') {
     const m = summary(), where = S.bez ? 'in ' + bezName() : 'in ganz München';
-    $('vt').textContent = !S.on.length ? 'Kein Thema gewählt' : m.has ? `${nf(m.n)} Stellen ${where}` : (S.bez ? 'Im Bezirk ' + bezName() : 'Ganz München');
+    /* Bei einem Thema steht die Zahl schon in der Zeile darunter */
+    $('vt').textContent = !S.on.length ? 'Kein Thema gewählt' : m.has && S.on.length > 1 ? `${nf(m.n)} Stellen ${where}` : (S.bez ? 'In ' + bezName() : 'Ganz München');
   }
 }
 function renderList() {
@@ -236,7 +247,7 @@ function renderList() {
     let v = T0 != null ? nf(T0) : '';
     if (id === 'tempo') v = 'Straßen';
     if (id === 'unfall' && !UNF) v = 'lädt …';
-    const qh = QHINT[w.q] ? `<details class="qh"><summary>${QHINT[w.q]}</summary><p>${esc(QD[w.q][2])}</p></details>` : '';
+    const qh = QHINT[w.q] && !(SIGN_LEG[id] || []).some(x => x[1].includes(QHINT[w.q])) ? `<details class="qh"><summary>${QHINT[w.q]}</summary><p>${esc(QD[w.q][2])}</p></details>` : '';
     const empty = T0 === 0 ? `<p class="empty-hit">${S.bez ? `In ${esc(bezName())} keine Stellen. <button class="link" data-allcity>Ganz München zeigen</button>` : 'Am gewählten Tag keine Stellen.'}</p>` : '';
     const sg = SIGN_LEG[id] ? `<p class="sigs" aria-label="Kartensymbole beim Heranzoomen">${SIGN_LEG[id].map(([ic, l]) => `<span><img src="${signURL(ic)}" alt="" width="20" height="20">${esc(l)}</span>`).join('')}</p>` : '';
     return `<li data-id="${id}" style="--c:${w.c}"><div class="th"><i></i><span class="n">${esc(w.t)}</span><b>${v}</b><button class="rm" data-rm="${id}" aria-label="${esc(w.t)} ausblenden">×</button></div>${qh}${sg}${empty}</li>`;
@@ -280,7 +291,7 @@ function render() {
 /* ---------- Modus ---------- */
 function setMode(m) {
   if (m === S.mode) return;
-  S.mode = m; VIEW = 'list'; saveS(); hide(); render(); apply();
+  S.mode = m; VIEW = 'list'; saveS(); hide(); hintSeen(); render(); apply();
   if (map && !S.bez && map.setMaxBounds) map.setMaxBounds(cityBounds());
   if (m === 'pruef') { loadPGIndex(); if (S.pg) showPG(S.pg, true); setSheet(S.pg ? 'half' : 'full'); }
   else setSheet('peek');
@@ -335,8 +346,11 @@ document.addEventListener('keydown', e => {
 /* ---------- Karte ---------- */
 const dark = () => { const t = document.documentElement.dataset.theme; return t ? t === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches; };
 const PAL = () => dark()
-  ? {bg:'#0f1714',park:'#16301f',water:'#123a4f',rail:'#56625c',case:'#05080a',minor:'#3a4741',sec:'#58676a',major:'#8a6d2c',mway:'#a35d32',label:'#d8e2dc',halo:'#0f1714',bez:'#9fb2a8',sel:'#ffffff'}
-  : {bg:'#f3f2ee',park:'#dcebd6',water:'#bcdbe7',rail:'#b3b6b4',case:'#d3cfc6',minor:'#ffffff',sec:'#ffffff',major:'#f6e6bd',mway:'#f1cfa2',label:'#3c4043',halo:'#ffffff',bez:'#5f6b66',sel:'#16181d'};
+  ? {pgc: PGC_D, kids: .55, bg:'#0f1714',park:'#16301f',water:'#123a4f',rail:'#56625c',case:'#05080a',minor:'#3a4741',sec:'#58676a',major:'#8a6d2c',mway:'#a35d32',label:'#d8e2dc',halo:'#0f1714',bez:'#9fb2a8',sel:'#ffffff'}
+  : {pgc: PGC, kids: 1, bg:'#f3f2ee',park:'#dcebd6',water:'#bcdbe7',rail:'#b3b6b4',case:'#d3cfc6',minor:'#ffffff',sec:'#ffffff',major:'#f6e6bd',mway:'#f1cfa2',label:'#3c4043',halo:'#ffffff',bez:'#5f6b66',sel:'#16181d'};
+const pgRamp = c => ['interpolate', ['linear'], ['get', 'm'], 0, c[0], 9, c[1], 15, c[2], 21, c[3], 24, c[4]];
+/* Legende der Prüfgebiet-Skala in den Farben des aktuellen Modus */
+const pgScale = () => { const c = PAL().pgc; document.querySelectorAll('.pgscale span').forEach((el, i) => el.style.setProperty('--c', c[i])); };
 const base = location.href.replace(/[#?].*$/, '').replace(/[^/]*$/, '');
 const gl = (() => { try { const c = document.createElement('canvas'); return !!(c.getContext('webgl2') || c.getContext('webgl')); } catch (e) { return false; } })();
 if (!gl || !window.maplibregl) { $('load').innerHTML = '<b>Die Karte braucht WebGL.</b><span>Bitte in einem aktuellen Browser öffnen.</span>'; }
@@ -358,7 +372,26 @@ const map = (gl && window.maplibregl) ? new maplibregl.Map({
   attributionControl: {compact: true, customAttribution: '© OpenStreetMap-Mitwirkende · © Mapillary · LH München · Unfallatlas · <a href="#about">Alle Quellen</a>'},
   style: {version: 8, glyphs: 'gfmfont://{fontstack}/{range}', sources: {}, layers: [{id: 'bg', type: 'background', paint: {'background-color': P.bg}}]}
 }) : null;
-if (map) map.addControl(new maplibregl.NavigationControl({visualizePitch: true}), 'top-right');
+if (map) {
+  map.addControl(new maplibregl.NavigationControl({visualizePitch: true}), 'top-right');
+  /* Standort-Knopf unten rechts, in Daumenreichweite (wie Google und Apple Maps) */
+  if (maplibregl.GeolocateControl) {
+    const geo = new maplibregl.GeolocateControl({fitBoundsOptions: {maxZoom: 15.5}, showAccuracyCircle: true});
+    map.addControl(geo, 'bottom-right');
+    /* „Was ist in meiner Nähe?“: Ausschnitt so wählen, dass die nächsten Stellen der gewählten Themen zu sehen sind */
+    geo.on('geolocate', pos => {
+      if (S.mode !== 'gefahr' || !S.on.length) return;
+      const me = [pos.coords.longitude, pos.coords.latitude];
+      const near = S.on.flatMap(id => wOf(id).k.flatMap(k => navList(k) || [])).map(x => [dist2(x.ll, me), x.ll]).sort((a, b) => a[0] - b[0]).slice(0, 3);
+      if (!near.length) return;
+      const pts = [me, ...near.map(x => x[1])], b = bboxOf([{coordinates: pts}]);
+      map.once('moveend', () => map.fitBounds(b, {padding: fitPad(), maxZoom: 16, duration: 600}));
+    });
+  }
+  /* Kompass nur zeigen, wenn die Karte gedreht oder gekippt ist (Handy: kein Zoom-Knopf, dafür zwei Finger) */
+  const rot = () => map.getContainer().classList.toggle('rot', Math.abs(map.getBearing()) > 1 || map.getPitch() > 1);
+  map.on('rotate', rot); map.on('pitch', rot);
+}
 
 /* Laden in zwei Schritten (Bytes, dann JSON), damit die nächste Datei schon kommt, während die vorige verarbeitet wird */
 async function getBytes(url, label) {
@@ -429,19 +462,22 @@ if (map) map.on('load', async () => {
   add({id: 'h_unfall', type: 'circle', source: 'unf', minzoom: 13, paint: {'circle-radius': ['interpolate', ['linear'], ['zoom'], 14, 3, 18, 7], 'circle-color': ['match', ['get', 'kat'], 1, '#000000', 2, '#c92a2a', '#ff8787'], 'circle-stroke-color': '#fff', 'circle-stroke-width': 1, 'circle-opacity': ['interpolate', ['linear'], ['zoom'], 13.5, 0, 14.5, 1]}});
   /* Prüfgebiet: Straßen nach Minuten ab Startpunkt */
   map.addSource('pg', {...GJ, data: FC()});
-  add({id: 'pg_fill', type: 'fill', source: 'pg', filter: ['==', ['get', 'k'], 'grenze'], paint: {'fill-color': PGLINE, 'fill-opacity': ['case', ['==', ['get', 'm'], 15], .1, .05]}});
-  add({id: 'h_pg_zeit', type: 'line', source: 'pg', filter: ['==', ['get', 'k'], 'zeit'], layout: {'line-cap': 'round'}, paint: {'line-color': ['interpolate', ['linear'], ['get', 'm'], 0, PGC[0], 9, PGC[1], 15, PGC[2], 21, PGC[3], 24, PGC[4]], 'line-width': w(1.2, 5), 'line-opacity': .8}});
-  add({id: 'h_pg_grenze', type: 'line', source: 'pg', filter: ['all', ['==', ['get', 'k'], 'grenze'], ['==', ['get', 'm'], 15]], paint: {'line-color': PGC[0], 'line-width': 3}});
-  add({id: 'h_pg_grenze2', type: 'line', source: 'pg', filter: ['all', ['==', ['get', 'k'], 'grenze'], ['!=', ['get', 'm'], 15]], paint: {'line-color': PGC[0], 'line-width': 2.5, 'line-dasharray': [3, 2]}});
-  add({id: 'h_pg_start', type: 'circle', source: 'pg', filter: ['==', ['get', 'k'], 'pgstart'], paint: {'circle-color': PGC[0], 'circle-radius': 8, 'circle-stroke-color': '#fff', 'circle-stroke-width': 3}});
+  add({id: 'pg_fill', type: 'fill', source: 'pg', filter: ['==', ['get', 'k'], 'grenze'], paint: {'fill-color': P.pgc[1], 'fill-opacity': ['case', ['==', ['get', 'm'], 15], .1, .05]}});
+  add({id: 'h_pg_zeit', type: 'line', source: 'pg', filter: ['==', ['get', 'k'], 'zeit'], layout: {'line-cap': 'round'}, paint: {'line-color': pgRamp(P.pgc), 'line-width': w(1.2, 5), 'line-opacity': .8}});
+  add({id: 'h_pg_grenze', type: 'line', source: 'pg', filter: ['all', ['==', ['get', 'k'], 'grenze'], ['==', ['get', 'm'], 15]], paint: {'line-color': P.pgc[0], 'line-width': 3}});
+  add({id: 'h_pg_grenze2', type: 'line', source: 'pg', filter: ['all', ['==', ['get', 'k'], 'grenze'], ['!=', ['get', 'm'], 15]], paint: {'line-color': P.pgc[0], 'line-width': 2.5, 'line-dasharray': [3, 2]}});
+  add({id: 'h_pg_start', type: 'circle', source: 'pg', filter: ['==', ['get', 'k'], 'pgstart'], paint: {'circle-color': P.pgc[0], 'circle-radius': 8, 'circle-stroke-color': '#fff', 'circle-stroke-width': 3}});
   /* Häufige Prüfungsstraßen: Stufe 1 (hell) bis 6 (kräftig) */
   map.addSource('dichte', {...GJ, data: FC()});
   add({id: 'h_dichte', type: 'line', source: 'dichte', layout: {'line-cap': 'round', visibility: 'none'}, paint: {'line-color': ['match', ['get', 's'], 1, '#d3f9d8', 2, '#8ce99a', 3, '#40c057', 4, '#1c7ed6', 5, '#1864ab', '#0b3d91'], 'line-width': ['interpolate', ['linear'], ['zoom'], 11, ['*', .4, ['get', 's']], 18, ['+', 4, ['get', 's']]], 'line-opacity': .85}});
   /* Punkte */
+  /* Haltestellen: Punkt umso größer, je öfter Bus bzw. Tram fahren (Takt laut MVV-Fahrplan, Feld tph) */
+  const takt = ['interpolate', ['linear'], ['coalesce', ['get', 'tph'], 4], 2, .75, 6, 1, 20, 1.6];
+  const rad = (k, stops) => ['interpolate', ['linear'], ['zoom'], ...stops.flatMap(([z, r]) => [z, k === 'bus' || k === 'tramhalt' ? ['*', r, takt] : r])];
   for (const k of ['spielplatz', 'bus', 'ampel', 'zebra', 'kita', 'schule', 'rvl', 'stop', 'tramx', 'tramhalt', 'bue', 'minikreisel', 'beruhigung', 'fuzo_pt', 'vfa', 'vfs', 'kinderschild', 'engstelle', 'gruenpfeil', 'abbiegen', 'busfahrbahn']) {
     if (!C[k]) continue;
     /* auf jeder Zoomstufe sichtbar: herausgezoomt kleine Punkte, nah größere mit Rand */
-    add({id: 'h_' + k + '_pt', type: 'circle', source: 'hz', ...(SIGN_OF[k] ? {maxzoom: SIGNZ} : {}), filter: ['all', ['==', ['get', 'k'], k], ['==', ['geometry-type'], 'Point']], paint: k === 'vfa' ? {'circle-color': '#fff', 'circle-radius': ['interpolate', ['linear'], ['zoom'], 10, 1.8, 12, 2.8, 14, 4.5, 16, 7, 18, 10], 'circle-stroke-color': C.vfa.c, 'circle-stroke-width': ['interpolate', ['linear'], ['zoom'], 10, 1, 14, 2, 18, 3.5]} : {'circle-color': C[k].c, 'circle-radius': ['interpolate', ['linear'], ['zoom'], 10, 1.6, 12, 2.6, 14, 4.5, 16, 7, 18, 10], 'circle-stroke-color': '#fff', 'circle-stroke-width': ['interpolate', ['linear'], ['zoom'], 11, 0, 13, 1], 'circle-opacity': .9}});
+    add({id: 'h_' + k + '_pt', type: 'circle', source: 'hz', ...(SIGN_OF[k] ? {maxzoom: SIGNZ} : {}), filter: ['all', ['==', ['get', 'k'], k], ['==', ['geometry-type'], 'Point']], paint: k === 'vfa' ? {'circle-color': '#fff', 'circle-radius': ['interpolate', ['linear'], ['zoom'], 10, 1.8, 12, 2.8, 14, 4.5, 16, 7, 18, 10], 'circle-stroke-color': C.vfa.c, 'circle-stroke-width': ['interpolate', ['linear'], ['zoom'], 10, 1, 14, 2, 18, 3.5]} : {'circle-color': C[k].c, 'circle-radius': rad(k, [[10, 1.6], [12, 2.6], [14, 4.5], [16, 7], [18, 10]]), 'circle-stroke-color': '#fff', 'circle-stroke-width': ['interpolate', ['linear'], ['zoom'], 11, 0, 13, 1], 'circle-opacity': .9}});
   }
   /* Nah herangezoomt: Verkehrszeichen statt Punkten (Linien und Flächen bekommen das Zeichen zusätzlich) */
   const isz = ['interpolate', ['linear'], ['zoom'], SIGNZ, .8, 16, 1, 18, 1.25];
@@ -518,7 +554,9 @@ function loadDichte() {
 
 /* ---------- Prüfgebiet: erst Startpunkt wählen, dann Fläche laden ---------- */
 let pgLoading = null, PGFS = null, NEAR = null, PGSEQ = 0;
-const BELEG = ['Nicht belegt', 'Von Fahrschulen genannt', 'Belegt'];
+/* Woher wissen wir, dass hier Prüfungen starten? Ohne Beleg kein Etikett (kein Daten-Jargon in der Liste) */
+const BELEG = ['', 'Laut Fahrschulen', 'Bestätigt'];
+const belegBadge = b => BELEG[b] ? `<span class="badge b${b}">${BELEG[b]}</span>` : '';
 function loadPGIndex() {
   pgLoading = pgLoading || getJSON('data/pruefgebiet.json', 'g').then(d => { PG = d; if (map && !S.bez && map.setMaxBounds) map.setMaxBounds(cityBounds()); render(); return d; })
     .catch(() => { pgLoading = null; $('pg-tuev').innerHTML = '<li class="note">Startpunkte konnten nicht geladen werden.</li>'; });
@@ -542,7 +580,7 @@ function renderPick() {
   if (!PG) { $('pg-tuev').innerHTML = '<li class="note">Lade Startpunkte …</li>'; return; }
   $('pg-tuev').innerHTML = [...PG.starts].sort((a, b) => b.b - a.b).map(s => {
     const p = tuevParts(s), bz = bezirkAt(s.c);
-    return `<li><button role="option" data-pg="${esc(s.id)}" aria-selected="false"><b>${esc(p.title)}</b><small>${esc(p.street)}${bz ? ' · ' + esc(bz) : ''}</small><span class="badge b${s.b}">${BELEG[s.b]}</span></button></li>`;
+    return `<li><button role="option" data-pg="${esc(s.id)}" aria-selected="false"><b>${esc(p.title)}</b><small>${esc(p.street)}${bz ? ' · ' + esc(bz) : ''}</small>${belegBadge(s.b)}</button></li>`;
   }).join('');
   renderFS();
 }
@@ -579,21 +617,21 @@ async function showPG(id, fit) {
   try {
     await loadPGIndex(); if (!PG) return;
     $('pgname').textContent = pgTitle(id); renderSum();
-    const [a, b] = PG.modell.grenzen_min, weit = x => x.rand ? 'reicht über unser Kartennetz hinaus' : `rund ${nf(x.km)} km Luftlinie`;
+    const [a, b] = PG.modell.grenzen_min, weit = x => x.rand ? 'weiter, als unsere Karte reicht' : `etwa ${nf(x.km)} km weit (Luftlinie)`;
     let feats, st, h, badge;
     if (id.startsWith('fs')) {
       const f = PG.fahrschulen[+id.slice(2)]; if (!f) throw new Error('unbekannt');
       PGFS = PGFS || await getJSON('data/pg/fahrschulen.json', 'g');
       feats = PGFS.features.filter(x => x.properties.i === f.i); st = {n: f.n, c: f.c};
       badge = '<span class="badge">Fahrschule</span>';
-      h = `${f.a ? esc(f.a) + '. ' : ''}Laut einer Münchner Fahrschule startet nur die erste Prüfung des Tages am TÜV, weitere an der Fahrschule. Dunkel: bis ${fmtMin(a)} Hinweg, hell: bis ${fmtMin(b)}.`;
+      h = `${f.a ? esc(f.a) + '. ' : ''}Laut einer Münchner Fahrschule startet nur die erste Prüfung des Tages am TÜV, weitere an der Fahrschule.`;
     } else {
       st = PG.starts.find(x => x.id === id); if (!st) throw new Error('unbekannt');
       feats = (await getJSON('data/pg/' + id + '.json', 'g')).features;
       const g = Object.fromEntries(feats.filter(f => f.properties.k === 'grenze').map(f => [f.properties.m, f.properties]));
-      badge = `<span class="badge b${st.b}">${BELEG[st.b]}</span>`;
+      badge = belegBadge(st.b);
       h = `${esc(tuevParts(st).street)}. ${esc(st.bt)}` + (st.src ? ` (<a href="${esc(st.src)}" target="_blank" rel="noopener">Quelle</a>)` : '') + '.' +
-        (g[a] ? ` 30-Minuten-Fahrt: Wendepunkt bis ${fmtMin(a)} entfernt, ${weit(g[a])}.` : '') + (g[b] ? ` 45 Minuten: bis ${fmtMin(b)}, ${weit(g[b])}.` : '');
+        (g[a] ? ` In einer 30-Minuten-Prüfung kommst du ${weit(g[a])}` : '') + (g[b] ? (g[a] ? ', in 45 Minuten ' : ' In 45 Minuten kommst du ') + weit(g[b]) : '') + (g[a] || g[b] ? '.' : '');
     }
     if (seq !== PGSEQ) return;
     feats = feats.concat([{type: 'Feature', geometry: {type: 'Point', coordinates: st.c}, properties: {k: 'pgstart', n: st.n}}]);
@@ -606,7 +644,12 @@ async function showPG(id, fit) {
 }
 function fmtMin(m) { return String(m).replace('.', ',') + ' Minuten'; }
 /* Rand beim Zoomen: auf dem Handy liegen oben Suche/Chips und unten das Blatt */
-function fitPad() { return mobile() ? {top: 130, bottom: Math.round(($('app').offsetHeight || 800) * .5) + 10, left: 20, right: 20} : 40; }
+function fitPad() {
+  if (!mobile()) return 40;
+  /* Tablet: Blatt schwebt links (400 px), Karte rechts frei */
+  if ((window.innerWidth || 0) >= 600) return {top: 130, bottom: 40, left: 430, right: 30};
+  return {top: 130, bottom: Math.round(($('app').offsetHeight || 800) * .5) + 10, left: 20, right: 20};
+}
 
 function apply() {
   if (!map || !map.getLayer('road')) return;
@@ -646,7 +689,7 @@ function kids() {
   else why = k >= .9 ? 'Spitzenzeit: Schulbeginn, sehr viele Kinder auf dem Weg.' : k >= .6 ? 'Viele Kinder unterwegs: Schulschluss oder Kita-Abholzeit.' : k >= .3 ? 'Einige Kinder unterwegs.' : 'Wenige Kinder unterwegs.';
   $('kinfo').textContent = why;
   $('khout').textContent = `${pad(h)}:00 Uhr`;
-  if (map && map.getLayer('kids')) map.setPaintProperty('kids', 'circle-opacity', .05 + .35 * k);
+  if (map && map.getLayer('kids')) map.setPaintProperty('kids', 'circle-opacity', (.05 + .35 * k) * PAL().kids);
 }
 for (const id of ['kday', 'khour']) $(id).addEventListener('input', kids);
 $('bday').addEventListener('input', () => { apply(); render(); });
@@ -757,7 +800,7 @@ document.addEventListener('keydown', e => {
   e.preventDefault(); e.stopPropagation(); step(e.key === 'ArrowRight' ? 1 : -1);
 }, true);
 function onClick(e) {
-  const b = 10, ids = map.getStyle().layers.map(l => l.id).filter(id => (id.startsWith('h_') || id === 'oneway') && map.getLayoutProperty(id, 'visibility') !== 'none');
+  const b = 10, ids = map.getStyle().layers.map(l => l.id).filter(id => (id.startsWith('h_') || id === 'oneway' || id === 'speed') && map.getLayoutProperty(id, 'visibility') !== 'none');
   const fs = map.queryRenderedFeatures([[e.point.x - b, e.point.y - b], [e.point.x + b, e.point.y + b]], {layers: ids});
   if (!fs.length) { hide(); return; }
   const order = f => f.layer.type === 'circle' || f.layer.type === 'symbol' ? 0 : f.layer.type === 'line' ? 1 : 2;
@@ -766,7 +809,8 @@ function onClick(e) {
   fs.sort((a, b) => order(a) - order(b) || px(a) - px(b));
   const f = fs[0], ll = f.geometry.type === 'Point' ? f.geometry.coordinates : [e.lngLat.lng, e.lngLat.lat];
   setSel([f.geometry]);
-  show(f.layer.id === 'h_unfall' ? {k: 'unfall', ...f.properties} : f.layer.id === 'oneway' ? {k: 'einbahn', n: f.properties.n} : f.properties, ll);
+  const fp = f.properties;
+  show(f.layer.id === 'h_unfall' ? {k: 'unfall', ...fp} : f.layer.id === 'oneway' ? {k: 'einbahn', n: fp.n} : f.layer.id === 'speed' ? {k: 'tempo', n: fp.n, v: fp.v, vs: fp.vs, ...(fp.vs ? {why: 'Erlaubtes Höchsttempo, vom Schild auf einem Straßenfoto abgelesen.'} : {})} : fp, ll);
   reveal(ll);
 }
 /* Angetippte Stelle aus dem verdeckten Bereich (Karte bzw. Blatt) schieben */
@@ -776,6 +820,7 @@ function reveal(ll) {
   if (pt.y > H - cover - 24 || pt.y < (mobile() ? 150 : 20)) map.easeTo({center: ll, offset: [0, -cover / 2 + (mobile() ? 40 : 0)], duration: 400});
 }
 function show(p, ll, keepNav) {
+  hintSeen();
   if (!keepNav) startNav(p, ll || [11.565, 48.14]);
   const c = C[p.k] || C.beleg; let h = `<div class="k" style="color:${c.c}">${esc(c.t)}${p.ev && p.ev !== 'belegt' ? ' · ' + esc(p.ev) : ''}</div>`;
   if (p.k === 'unfall') {
@@ -788,17 +833,21 @@ function show(p, ll, keepNav) {
     if (p.k === 'zeit') title = `Etwa ${p.m} bis ${p.m + 3} Minuten ab Startpunkt`;
     if (p.k === 'dichte') title = `Stufe ${p.s} von 6`;
     if (p.k === 'grenze') title = `Grenze: ${fmtMin(p.m)} Hinweg`;
-    h += `<h3>${esc(title)}</h3>${p.art ? `<p>${esc(p.art)}</p>` : ''}<p>${esc(p.why || c.why)}</p>`;
+    h += `<h3>${esc(title)}</h3>`;
+    if (p.k === 'tempo' && p.v) h += `<p><b>${p.v <= 10 ? 'Schrittgeschwindigkeit' : `Tempo ${p.v}`}</b> · ${p.vs ? '<span class="seen">Schild gesehen</span>' : 'laut Kartendaten'}</p>`;
+    h += `${p.art ? `<p>${esc(p.art)}</p>` : ''}<p>${esc(p.why || c.why)}</p>`;
     if (p.k === 'rvl' && p.b) h += `<p><b>Durch Warnschild (Zeichen 102) bestätigt</b></p>`;
     if (p.tph && (p.k === 'bus' || p.k === 'tramhalt')) { const n = Math.max(1, Math.round(p.tph)), tr = p.k === 'tramhalt'; h += `<p><b>Etwa ${n} ${tr ? (n === 1 ? 'Tram' : 'Trams') : (n === 1 ? 'Bus' : 'Busse')} pro Stunde</b>${p.lin ? ` (${p.lin.includes(',') ? 'Linien' : 'Linie'} ${esc(p.lin.replace(/,/g, ', '))})` : ''}, werktags 7 bis 19 Uhr laut Fahrplan.</p><p class="note">Quelle: Münchner Verkehrs- und Tarifverbund GmbH (MVV), Soll-Fahrplan (CC BY 4.0).</p>`; }
     const tip = p.k === 'uschwer' ? (LEHRE[p.ut] || '') + ' ' + c.tip : p.tip || c.tip; if (tip) h += `<p class="tip"><b>So machst du es richtig:</b> ${esc(tip)}</p>`;
-    if (p.q === 'foto' || ['vfa', 'vfs', 'kinderschild', 'engstelle'].includes(p.k)) h += `<p class="note">Quelle: Mapillary, automatisch auf Straßenfotos erkannt (CC BY-SA 4.0). Schilder vor Ort gehen vor.</p>`;
+    if (p.q === 'foto' || p.vs || ['vfa', 'vfs', 'kinderschild', 'engstelle'].includes(p.k)) h += `<p class="note">Quelle: Mapillary, automatisch auf Straßenfotos erkannt (CC BY-SA 4.0). Schilder vor Ort gehen vor.</p>`;
     if (p.src && /^https:\/\//.test(p.src)) h += `<p class="note">Quelle: <a href="${esc(p.src)}" target="_blank" rel="noopener">${esc(new URL(p.src).hostname.replace('www.', ''))}</a></p>`;
   }
   const k = p.k === 'unfall' ? 'unfall' : p.k;
+  /* Vorige/Nächste direkt unter dem Titel: im halb offenen Blatt ohne Scrollen erreichbar */
   if (NAV && NAV.k === k) {
     const where = S.bez ? 'in ' + bezName() : 'in ganz München';
-    h += `<div class="cnav"><button class="ghost" id="cprev" aria-keyshortcuts="ArrowLeft" title="Vorige Stelle (Taste ←)">‹ Vorige</button><button class="ghost" id="cnext" aria-keyshortcuts="ArrowRight" title="Nächste Stelle (Taste →)">Nächste ›</button><span class="note">${nf(NAV.list.length)} Stellen dieser Art ${esc(where)}, die nächstgelegene zuerst</span></div>`;
+    const nav = `<div class="cnav"><button class="ghost" id="cprev" aria-keyshortcuts="ArrowLeft" title="Vorige Stelle (Taste ←)">‹ Vorige</button><button class="ghost" id="cnext" aria-keyshortcuts="ArrowRight" title="Nächste Stelle (Taste →)">Nächste ›</button><span class="note">${nf(NAV.list.length)} ${esc(where)}</span></div>`;
+    const i = h.indexOf('</h3>'); h = i < 0 ? h + nav : h.slice(0, i + 5) + nav + h.slice(i + 5);
   }
   if (ll) h += `<p class="street"><a href="https://www.mapillary.com/app/?lat=${ll[1].toFixed(6)}&lng=${ll[0].toFixed(6)}&z=17" target="_blank" rel="noopener">In Straßenansicht öffnen<span aria-hidden="true"> ↗</span></a> <span class="note">Mapillary, neuer Tab</span></p>`;
   $('cb').innerHTML = h; $('card').hidden = false;
@@ -855,6 +904,7 @@ function bboxOf(geoms) {
 function pick(i) {
   const x = HITS[i]; if (!x) return;
   $('res').innerHTML = ''; $('q').value = x.n; $('qx').hidden = false; $('q').blur(); $('q').setAttribute('aria-expanded', 'false');
+  hintSeen();
   if (x.t === 'b') { hide(); setBez(x.z); return; }
   if (S.bez) setBez(0);
   if (x.t === 's') {
@@ -887,7 +937,8 @@ document.addEventListener('pointerdown', e => { if (e.target && e.target.closest
 let HINT = false;
 try { HINT = !localStorage.getItem('gfm-hint'); } catch (e) {}
 function hintSeen() { if (!HINT) return; HINT = false; $('hint').hidden = true; try { localStorage.setItem('gfm-hint', '1'); } catch (e) {} }
-$('hint').hidden = !HINT;
+/* Nur im Modus Gefahrstellen; verschwindet von selbst, sobald man ein Thema wählt, eine Stelle antippt oder den Modus wechselt */
+$('hint').hidden = !HINT || S.mode === 'pruef';
 $('hintx').addEventListener('click', hintSeen);
 
 /* ---------- Über die App & Daten ---------- */
@@ -908,11 +959,17 @@ function recolor() {
   map.setPaintProperty('labels', 'text-color', q.label); map.setPaintProperty('labels', 'text-halo-color', q.halo);
   map.setPaintProperty('bezirk', 'line-color', q.bez);
   if (map.getLayer('mask')) map.setPaintProperty('mask', 'fill-color', q.bg);
+  if (map.getLayer('h_pg_zeit')) {
+    map.setPaintProperty('h_pg_zeit', 'line-color', pgRamp(q.pgc)); map.setPaintProperty('pg_fill', 'fill-color', q.pgc[1]);
+    for (const l of ['h_pg_grenze', 'h_pg_grenze2']) map.setPaintProperty(l, 'line-color', q.pgc[0]);
+    map.setPaintProperty('h_pg_start', 'circle-color', q.pgc[0]);
+  }
+  pgScale(); kids();
   if (map.getLayer('sel_pt')) { map.setPaintProperty('sel_pt', 'circle-stroke-color', q.sel); map.setPaintProperty('sel_line', 'line-color', q.sel); }
 }
 new MutationObserver(recolor).observe(document.documentElement, {attributes: true, attributeFilter: ['data-theme']});
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change', recolor);
 
-render(); setSheet(S.mode === 'pruef' ? (S.pg ? 'half' : 'full') : 'peek');
+render(); pgScale(); setSheet(S.mode === 'pruef' ? (S.pg ? 'half' : 'full') : 'peek');
 if (S.mode === 'pruef') loadPGIndex();
 }
