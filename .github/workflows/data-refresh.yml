@@ -49,7 +49,7 @@ jobs:
       - run: npm ci
       - name: Rohdaten-Cache holen
         # .cache ist nicht im Repo. Overture (~150 MB), Kitas und Unfallatlas werden nur bei Bedarf neu geladen.
-        uses: actions/cache@v4
+        uses: actions/cache/restore@v4
         with:
           path: .cache
           key: rohdaten-${{ github.run_id }}
@@ -136,6 +136,14 @@ jobs:
           [ "${{ steps.gtfs.outcome }}" = "failure" ] && git checkout -- pipeline/gtfs/ || true
           git status --short
 
+      - name: Rohdaten-Cache sichern
+        # gleich nach den Abrufen, damit er auch bleibt, wenn später Bauen oder der PR scheitern
+        if: always() && hashFiles('.cache/overture_release.txt') != ''
+        uses: actions/cache/save@v4
+        with:
+          path: .cache
+          key: rohdaten-${{ github.run_id }}
+
       # ---------- Bauen und prüfen: Pflicht ----------
       - name: Daten bauen
         id: build
@@ -201,13 +209,18 @@ jobs:
             echo
             cat "$LOGS/bericht.md"
             echo
-            echo "Hinweis: Von GitHub Actions erstellte PRs lösen die CI nicht selbst aus; die Tests oben liefen im selben Lauf."
+            if [ "${{ secrets.DATA_PR_TOKEN != '' }}" != "true" ]; then
+              echo "Hinweis: Mit dem Standard-Token erstellte PRs lösen die CI nicht selbst aus; die Tests oben liefen im selben Lauf."
+            fi
           } > "$LOGS/pr-body.md"
           git status --short | head -50
 
       - name: Pull Request
         uses: peter-evans/create-pull-request@v6
         with:
+          # Mit GITHUB_TOKEN muss in den Repo-Einstellungen „Allow GitHub Actions to create and approve pull requests“ an sein,
+          # und die CI startet am PR nicht. Ein Secret DATA_PR_TOKEN (fein granularer Token: Contents + Pull requests schreiben) behebt beides.
+          token: ${{ secrets.DATA_PR_TOKEN || github.token }}
           branch: ${{ env.TEST_LAUF == 'true' && 'data/auto-refresh-test' || 'data/auto-refresh' }}
           base: ${{ env.TEST_LAUF == 'true' && github.ref_name || 'dev' }}
           title: "Daten: automatische Aktualisierung"
