@@ -9,6 +9,7 @@ Lizenz: ODbL, „© OpenStreetMap-Mitwirkende“.
 """
 import json
 import os
+import socket
 import sys
 import time
 import urllib.parse
@@ -33,9 +34,14 @@ out tags geom qt;
   node["highway"~"^(give_way|stop)$"](area.m);
   node["traffic_sign"~"DE:(205|206|301|306)"](area.m);
 );
-out tags qt;
+out qt;
 """
 KEEP = ("highway", "junction", "priority_road", "name", "ref", "traffic_sign", "direction", "oneway", "maxspeed")
+
+
+# GitHub-Runner haben oft keine IPv6-Route: nur IPv4-Adressen verwenden
+_gai = socket.getaddrinfo
+socket.getaddrinfo = lambda host, port, family=0, *a, **k: _gai(host, port, socket.AF_INET, *a, **k)
 
 
 def fetch():
