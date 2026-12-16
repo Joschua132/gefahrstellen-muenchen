@@ -202,6 +202,45 @@ def main():
     # ---------- Grundkarte ----------
     road_geoms = [r["g"] for r in roads]
     road_tree = STRtree(road_geoms)
+    # Kreuzungen: Overture-Knoten mit mindestens 3 Armen von Kfz-Straßen (Ende eines Segments zählt 1 Arm,
+    # ein durchgehendes Segment 2). Dienen als Plausibilitätsprüfung für Schilder und Abbiegestellen.
+    arms = collections.Counter()
+    for r in roads:
+        for c in r["connectors"] or []:
+            arms[c["connector_id"]] += 1 if c["at"] in (0, 1) else 2
+    con = {r["id"]: wkb.loads(r["geometry"]) for r in pq.read_table(os.path.join(CACHE, "connector.parquet"), columns=["id", "geometry"]).to_pylist()}
+    jct_ids = [cid for cid, n in arms.items() if n >= 3 and cid in con]
+    jct = [con[cid] for cid in jct_ids]
+    jct_tree = STRtree(jct)
+    jct_index = {cid: i for i, cid in enumerate(jct_ids)}
+
+    def nahe(tree, geoms, p, rad):
+        return tree is not None and any(geoms[i].distance(p) < m2d(rad) for i in tree.query(p.buffer(m2d(rad))))
+
+    def nearest_road(p, rad):
+        c = [(road_geoms[i].distance(p), i) for i in road_tree.query(p.buffer(m2d(rad)))]
+        c = [x for x in c if x[0] <= m2d(rad)]
+        return roads[min(c)[1]] if c else None
+
+    def autobahn(r):
+        """Autobahn-Fahrbahn (Rampen zählen nicht: an ihrem Ende stehen echte Stopp- und Vorfahrt-Schilder)."""
+        return r["class"] == "motorway" and "is_link" not in r["f"]
+
+    def an_kreuzung(p, rad=35):
+        """Schild-Punkt gehört zu einer Kfz-Kreuzung: Kfz-Straße (keine Autobahn) höchstens 15 m entfernt,
+        Kreuzung höchstens rad Meter. Sonst gehört das Schild meist zu einer Grundstücksausfahrt, einem
+        Parkplatz, einem Radweg oder einer Parallelstraße (Mapillary-Positionen sind geschätzt)."""
+        r = nearest_road(p, 15)
+        return r is not None and not autobahn(r) and nahe(jct_tree, jct, p, rad)
+
+    def dedupe(items, rad):
+        """Behält von Punkten (erstes Element je Eintrag), die näher als rad Meter liegen, nur den ersten."""
+        kept, out = [], []
+        for it in items:
+            if not any(it[0].distance(k) < m2d(rad) for k in kept):
+                kept.append(it[0])
+                out.append(it)
+        return out
     vs = tempo_from_signs(roads, road_geoms, road_tree, mly)
     roadf, tempo_stat = [], collections.Counter()
     for i, r in enumerate(roads):
@@ -345,22 +384,33 @@ def main():
         add(p, "bue", n=streets_near(p, 20, 1))
 
     # Punkte aus OSM: Ampeln, Zebrastreifen, Stoppschilder, Bushaltestellen
-    ctrl = []
+    ctrl, sig, zeb, stp = [], [], [], []
     for r in infra:
         c, tg, g = r["class"], r["tags"], r["g"]
         if c in ("traffic_signals", "give_way", "stop") or (c == "crossing" and tg.get("crossing") == "traffic_signals"):
             ctrl.append(g)
+        if c == "traffic_signals" or (c == "crossing" and tg.get("crossing") == "traffic_signals"):
+            sig.append(g)
         if c == "traffic_signals":
             add(g, "ampel", n=streets_near(g, 20))
         elif c == "crossing" and "zebra" in (tg.get("crossing"), tg.get("crossing_ref"), tg.get("crossing:markings")):
-            add(g, "zebra", n=streets_near(g, 20, 1))
+            zeb.append((g,))
         elif c == "stop":
-            add(g, "stop", n=streets_near(g, 20))
+            stp.append((g,))
         elif c == "bus_stop":
             add(g, "bus", n=(r["names"] or {}).get("primary"))
+    # Zebrastreifen nur auf Kfz-Straßen (nicht auf Parkplätzen, Betriebsgeländen, Wegen), höchstens einer je 10 m
+    for (g,) in dedupe([z for z in zeb if nearest_road(z[0], 10) is not None], 10):
+        add(g, "zebra", n=streets_near(g, 20, 1))
+    # Stoppschilder: an einer Kfz-Straße (keine Autobahn), höchstens eines je 15 m
+    for (g,) in dedupe([z for z in stp if (r := nearest_road(z[0], 15)) is not None and not autobahn(r)], 15):
+        add(g, "stop", n=streets_near(g, 20))
     for f in city("ampeln"):
-        ctrl.append(shape(f["geometry"]))
+        g = shape(f["geometry"])
+        ctrl.append(g)
+        sig.append(g)
     ctrl_tree = STRtree(ctrl)
+    sig_tree = STRtree(sig)
 
     # Kinder: Schulen (OSM), Kitas (Stadt), Spielplätze (OSM)
     SCH = {"elementary_school", "middle_school", "high_school"}
@@ -400,8 +450,12 @@ def main():
             if len(w["c"]) < 2 or t.get("highway") in ("footway", "cycleway", "path", "service"):
                 continue
             g = LineString(w["c"])
-            if t.get("junction") in ("roundabout", "circular"):
+            if t.get("junction") == "roundabout":
                 kw.append((g, t.get("name")))
+            elif t.get("junction") == "circular":
+                # Kreisförmiger Platz ohne Zeichen 215 (z. B. Karolinenplatz): keine Kreisel-Regeln,
+                # aber auch keine Rechts-vor-links-Schätzung
+                kreis_lines.append(g)
             elif t.get("priority_road") in ("designated", "yes_unposted"):
                 pw[t.get("name") or t.get("ref") or ""].append(g)
             elif any(t.get(k) == "lane" for k in ("busway", "busway:left", "busway:right", "busway:both")) or "lanes:bus" in t or "lanes:psv" in t:
@@ -424,13 +478,16 @@ def main():
                     add(g.simplify(m2d(2)), "vorfahrt", n=nm or streets_near(g.centroid, 15, 1))
         zebras = [f for f in hz if f["properties"]["k"] == "zebra"]
         ztree = STRtree([shape(f["geometry"]) for f in zebras]) if zebras else None
+        osm_zeb = []
         TC = {"bump": "Bodenschwelle", "hump": "Bodenschwelle", "table": "Aufpflasterung", "cushion": "Berliner Kissen",
               "choker": "Fahrbahnverengung", "chicane": "Versatz (Schikane)", "island": "Mittelinsel"}
         for nd in osm["nodes"]:
             t, g = nd["t"], Point(nd["c"])
             ts = t.get("traffic_sign", "")
             if "zebra" in (t.get("crossing"), t.get("crossing_ref"), t.get("crossing:markings")):
-                if ztree is None or not len(ztree.query(g.buffer(m2d(12)))):
+                if (ztree is None or not len(ztree.query(g.buffer(m2d(12))))) and nearest_road(g, 10) is not None \
+                        and not any(g.distance(o) < m2d(10) for o in osm_zeb):
+                    osm_zeb.append(g)
                     add(g, "zebra", n=streets_near(g, 20, 1))
                 continue
             if t.get("traffic_calming") in TC:
@@ -450,14 +507,6 @@ def main():
         # (Ende eines Segments zählt 1 Arm, ein durchgehendes Segment 2). Endet der OSM-Weg mitten
         # auf der Strecke (Spuren ändern sich nur), wird er übersprungen.
         abl = osm.get("abbiegen", [])
-        arms = collections.Counter()
-        for r in roads:
-            for c in r["connectors"] or []:
-                arms[c["connector_id"]] += 1 if c["at"] in (0, 1) else 2
-        jct_ids = {cid for cid, n in arms.items() if n >= 3}
-        jct = [wkb.loads(r["geometry"]) for r in pq.read_table(os.path.join(CACHE, "connector.parquet"), columns=["id", "geometry"]).to_pylist()
-               if r["id"] in jct_ids]
-        jct_tree = STRtree(jct)
         ab_pts = []
         for a in abl:
             e = Point(a["c"][0])
@@ -493,7 +542,7 @@ def main():
     else:
         print("Hinweis: pipeline/osm/osm_muenchen.json fehlt, Kreisel/Vorfahrt übersprungen")
     # Verkehrszeichen von Mapillary
-    mly_ctrl, z102 = [], []
+    mly_ctrl, z102, mly_jct = [], [], set()
     if mly is not None:
         by = collections.defaultdict(list)
         for sg in mly["signs"]:
@@ -507,9 +556,15 @@ def main():
                     if tree is None or not any(old[i].distance(p) < m2d(r) for i in tree.query(p.buffer(m2d(r))))]
         neu = collections.Counter()
         for p in frei(by["stop"], ("stop",), 25):
-            add(p, "stop", n=streets_near(p, 25), q="foto"); neu["stop"] += 1
+            if an_kreuzung(p):
+                add(p, "stop", n=streets_near(p, 25), q="foto"); neu["stop"] += 1
+            else:
+                neu["stop_verworfen"] += 1
         for p in frei(by["vorfahrt_achten"], ("vfa",), 20):
-            add(p, "vfa", n=streets_near(p, 25)); neu["vfa"] += 1
+            if an_kreuzung(p):
+                add(p, "vfa", n=streets_near(p, 25)); neu["vfa"] += 1
+            else:
+                neu["vfa_verworfen"] += 1
         for p in frei(by["vorfahrtstrasse"], ("vfs",), 30):
             add(p, "vfs", n=streets_near(p, 25, 1)); neu["vfs"] += 1
         for p in frei(by["kinder"] + by["schule"], ("kinderschild",), 30):
@@ -518,6 +573,13 @@ def main():
             add(p, "engstelle", n=streets_near(p, 25, 1)); neu["engstelle"] += 1
         mly_ctrl = by["stop"] + by["vorfahrt_achten"] + by["vorfahrtstrasse"]
         z102 = by["kreuzung_rechts_vor_links"]
+        # Schilder, die einer Kreuzung die Rechts-vor-links-Regel nehmen, mit Suchradius (m). Ein Schild zählt
+        # für die Kreuzung, die ihm am nächsten liegt (Mapillary-Positionen sind ungenau).
+        for v, rad in (("stop", 35), ("vorfahrt_achten", 35), ("vorfahrtstrasse", 35), ("kreisverkehr", 40),
+                       ("vorfahrt_einmal", 60), ("spielstrasse", 25), ("ende_spielstrasse", 25)):
+            for p in by[v]:
+                for i in jct_tree.query_nearest(p, max_distance=m2d(rad)):
+                    mly_jct.add(int(i))
         print(f"Mapillary {mly.get('stand')}: {dict(neu)}")
     mly_tree = STRtree(mly_ctrl) if mly_ctrl else None
 
@@ -554,7 +616,42 @@ def main():
     excl_tree = STRtree(excl) if excl else None
 
     # Rechts vor links (Schätzung)
-    con = {r["id"]: r["geometry"] for r in pq.read_table(os.path.join(CACHE, "connector.parquet"), columns=["id", "geometry"]).to_pylist()}
+    bar = [r["g"] for r in infra if r["class"] in ("gate", "lift_gate", "bollard", "block")]
+    bar_tree = STRtree(bar)
+    vb_rand = [g.boundary for g in getattr(vb, "geoms", [vb])]
+    vb_tree = STRtree(vb_rand)
+
+    def gesperrt(r):
+        """Straße für Kfz gesperrt oder privat (Overture access_restrictions); Anlieger frei zählt als offen."""
+        zu = False
+        for a in r.get("access_restrictions") or []:
+            w = a.get("when") or {}
+            if w.get("heading") or w.get("during"):
+                continue
+            md = set(w.get("mode") or [])
+            if a["access_type"] == "denied" and not w.get("using") and (not md or md & {"motor_vehicle", "vehicle", "car"}):
+                zu = True
+            if a["access_type"] in ("allowed", "designated") and "as_private" in (w.get("recognized") or []):
+                zu = True
+            if a["access_type"] in ("allowed", "designated") and md & {"motor_vehicle", "vehicle", "car"} and not w.get("recognized"):
+                return False
+        return zu
+
+    def offener_arm(r, p):
+        """Arm einer Kreuzung, auf dem Autos tatsächlich fahren können."""
+        if gesperrt(r):
+            return False
+        # Poller, Schranke oder Tor auf dem Arm in 15 m: Arm für Autos gesperrt
+        if any(bar[i].distance(r["g"]) < m2d(1) and bar[i].distance(p) < m2d(15) for i in bar_tree.query(p.buffer(m2d(15)))):
+            return False
+        # namenloser Stummel bis 30 m, der im Nichts endet: Zufahrt, keine Straße
+        if name(r) is None and r["g"].length < m2d(30):
+            ends = [c["connector_id"] for c in r["connectors"] or [] if c["at"] in (0, 1)]
+            if any(arms[e] == 1 for e in ends):
+                return False
+        return True
+
+    rvl_stat = collections.Counter()
     deg = collections.defaultdict(list)
     for r in roads:
         if r["f"] & {"is_tunnel", "is_bridge", "is_link"}:
@@ -562,16 +659,29 @@ def main():
         for c in r["connectors"] or []:
             deg[c["connector_id"]].append(r)
     z102_tree = STRtree(z102) if z102 else None
+    rvl = []
     for cid, rs in deg.items():
         if len(rs) < 3 or cid not in con or not all(r["class"] in ("residential", "unclassified") for r in rs):
             continue
-        p = wkb.loads(con[cid])
+        p = con[cid]
+        if nahe(sig_tree, sig, p, 25):
+            rvl_stat["ampel"] += 1
+            continue  # Ampel an der Kreuzung (auch Fußgängerampel im Kreuzungsbereich)
         if any(ctrl[i].distance(p) < m2d(18) for i in ctrl_tree.query(p.buffer(m2d(18)))):
+            rvl_stat["schild_osm"] += 1
             continue
-        if mly_tree is not None and any(mly_ctrl[i].distance(p) < m2d(22) for i in mly_tree.query(p.buffer(m2d(22)))):
-            continue  # Stopp- oder Vorfahrtsschild auf Fotos erkannt
+        if nahe(mly_tree, mly_ctrl, p, 22) or jct_index.get(cid) in mly_jct:
+            rvl_stat["schild_foto"] += 1
+            continue  # Stopp-, Vorfahrt-, Kreisverkehr- oder Spielstraßen-Schild auf Fotos erkannt
         if excl_tree is not None and any(excl[i].distance(p) < m2d(8) for i in excl_tree.query(p.buffer(m2d(8)))):
+            rvl_stat["vorfahrtstr_kreisel"] += 1
             continue  # an einer Vorfahrtstraße oder im Kreisel gilt nicht rechts vor links
+        if nahe(vb_tree, vb_rand, p, 8):
+            rvl_stat["spielstr_rand"] += 1
+            continue  # Ausfahrt aus verkehrsberuhigtem Bereich: § 10 StVO, nicht rechts vor links
+        if sum(offener_arm(r, p) for r in rs) < 3:
+            rvl_stat["arm_gesperrt"] += 1
+            continue  # ein Arm ist privat, gesperrt, mit Poller/Schranke oder nur eine Zufahrt
         names = []
         for r in rs:
             n = name(r)
@@ -579,7 +689,14 @@ def main():
                 names.append(n)
         # Zeichen 102 „Kreuzung oder Einmündung mit Vorfahrt von rechts“ 10–120 m vor der Kreuzung bestätigt die Schätzung
         b = 1 if z102_tree is not None and any(m2d(10) <= z102[i].distance(p) <= m2d(120) for i in z102_tree.query(p.buffer(m2d(120)))) else None
-        add(p, "rvl", n=" / ".join(names[:3]), b=b)
+        rvl.append((p, " / ".join(names[:3]), b))
+    # versetzte Kreuzungen und doppelt erfasste Knoten: eine Stelle je 15 m, bestätigte zuerst
+    rvl.sort(key=lambda x: -(x[2] or 0))
+    kept = dedupe(rvl, 15)
+    rvl_stat["doppelt"] = len(rvl) - len(kept)
+    for p, n, b in kept:
+        add(p, "rvl", n=n, b=b)
+    print("Rechts vor links verworfen:", dict(rvl_stat))
 
     # Baustellen der Stadt (aktuell und in den nächsten 4 Wochen)
     def d(s):

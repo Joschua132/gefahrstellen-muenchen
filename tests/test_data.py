@@ -27,7 +27,7 @@ def meta():
 MIN = {"rvl": 5000, "spiel": 500, "zebra": 300, "ampel": 2000, "tramstr": 100, "bue": 100,
        "schule": 200, "kita": 1000, "bau": 300, "beleg": 40, "fahrrad": 50, "t30zone": 200,
        "kreisel": 10, "minikreisel": 5, "uschwer": 50, "busspur": 10, "beruhigung": 50,
-       "stop": 200, "vfa": 2000, "vfs": 1000, "kinderschild": 300, "engstelle": 50,
+       "stop": 150, "vfa": 2000, "vfs": 1000, "kinderschild": 300, "engstelle": 50,
        "rvl_bestaetigt": 400, "tempo_foto": 40,
        "gruenpfeil": 3, "abbiegen": 1000}
 
@@ -180,3 +180,91 @@ def test_mvv_takt_zugeordnet(meta, hz):
     """Mindestanzahl: Bus- und Tram-Halte mit Takt (Zuordnung ≤ 40 m zum MVV-Fahrplan)."""
     assert meta["takt"].get("bus", 0) >= 1500 and meta["takt"].get("tramhalt", 0) >= 20
     assert all(f["properties"]["k"] in ("bus", "tramhalt") for f in hz if "tph" in f["properties"])
+
+
+# ---------- Datenqualität (Audit Runde 3) ----------
+M = (1 / (111320 * 0.6674) + 1 / 110540) / 2  # Meter in Grad, wie m2d() in pipeline/build.py (cos 48,14° ≈ 0,6674)
+
+
+def _pts(hz, *kats, **filt):
+    from shapely.geometry import shape
+    return [shape(f["geometry"]) for f in hz if f["properties"]["k"] in kats
+            and all(f["properties"].get(a) == b for a, b in filt.items())]
+
+
+@pytest.fixture(scope="module")
+def strassen():
+    from shapely.geometry import shape
+    from shapely.strtree import STRtree
+    rs = load("roads.json")["features"]
+    gs = [shape(f["geometry"]) for f in rs]
+    return gs, [f["properties"] for f in rs], STRtree(gs)
+
+
+def _naechste_strasse(strassen, p, rad):
+    gs, props, tree = strassen
+    c = [(gs[i].distance(p), i) for i in tree.query(p.buffer(rad * M))]
+    c = [x for x in c if x[0] <= rad * M]
+    return props[min(c)[1]] if c else None
+
+
+def test_keine_rvl_neben_ampel(hz):
+    """Rechts vor links gilt nicht an Ampelkreuzungen: keine geschätzte rvl-Stelle unter 20 m neben einer Ampel."""
+    from shapely.strtree import STRtree
+    amp = _pts(hz, "ampel")
+    tree = STRtree(amp)
+    zu_nah = [p for p in _pts(hz, "rvl") if any(amp[i].distance(p) < 20 * M for i in tree.query(p.buffer(20 * M)))]
+    assert not zu_nah, zu_nah[:5]
+
+
+def test_keine_rvl_am_kreisel(hz):
+    """Im und direkt am Kreisverkehr gilt nicht rechts vor links (8 m)."""
+    from shapely.strtree import STRtree
+    kr = _pts(hz, "kreisel", "minikreisel")
+    tree = STRtree(kr)
+    assert not [p for p in _pts(hz, "rvl") if any(kr[i].distance(p) < 8 * M for i in tree.query(p.buffer(8 * M)))]
+
+
+@pytest.mark.parametrize("kat,rad", [("rvl", 10), ("zebra", 10), ("stop", 10), ("vfa", 10), ("tramhalt", 10)])
+def test_keine_duplikate(hz, kat, rad):
+    """Innerhalb einer Ebene keine zwei Punkte unter 10 m für dieselbe Stelle."""
+    from shapely.strtree import STRtree
+    pts = _pts(hz, kat)
+    tree = STRtree(pts)
+    doppelt = [p for i, p in enumerate(pts) if any(j != i and pts[j].distance(p) < rad * M for j in tree.query(p.buffer(rad * M)))]
+    assert not doppelt, (kat, len(doppelt), doppelt[:3])
+
+
+def test_alle_stellen_in_muenchen(hz):
+    """Jede Stelle (außer Autobahn-Baustellen) liegt in einem der 25 Stadtbezirke."""
+    assert all(1 <= f["properties"]["z"] <= 25 for f in hz if f["properties"]["k"] != "abau")
+
+
+def test_zebra_auf_kfz_strasse(hz, strassen):
+    """Zebrastreifen liegen auf einer Kfz-Straße (nicht auf Parkplatz, Betriebsgelände oder Weg)."""
+    weg = [p for p in _pts(hz, "zebra") if _naechste_strasse(strassen, p, 12) is None]
+    assert not weg, weg[:5]
+
+
+@pytest.mark.parametrize("kat,filt", [("vfa", {}), ("stop", {"q": "foto"})])
+def test_schilder_nicht_auf_autobahn_oder_abseits(hz, strassen, kat, filt):
+    """Von Fotos erkannte Stopp-/Vorfahrt-achten-Schilder: Kfz-Straße höchstens 15 m entfernt, keine Autobahn-Fahrbahn
+    (dort gehören sie zu einer Parallelstraße oder sind Fehlerkennungen; Rampen sind erlaubt)."""
+    schlecht = []
+    for p in _pts(hz, kat, **filt):
+        r = _naechste_strasse(strassen, p, 16)
+        if r is None or (r["c"] == 0 and not r.get("l")):
+            schlecht.append(p)
+    assert not schlecht, (kat, len(schlecht), schlecht[:3])
+
+
+def test_kreisel_nur_echte_kreisverkehre(hz):
+    """Kreisförmige Plätze ohne Zeichen 215 (OSM junction=circular, z. B. Karolinenplatz) sind kein Kreisverkehr."""
+    from shapely.geometry import LineString
+    path = os.path.join(os.path.dirname(__file__), "..", "pipeline", "osm", "osm_muenchen.json")
+    with open(path, encoding="utf-8") as fh:
+        osm = json.load(fh)
+    circ = [LineString(w["c"]) for w in osm["ways"] if w["t"].get("junction") == "circular" and len(w["c"]) > 1]
+    kr = _pts(hz, "kreisel")
+    assert kr
+    assert not [k for k in kr for c in circ if k.distance(c.interpolate(0.5, normalized=True)) < 3 * M]
