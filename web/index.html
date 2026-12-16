@@ -2,76 +2,112 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Gefahrstellen München</title>
-<meta name="claude:search" content="Interaktive Straßenkarte von ganz München für Fahrschüler: Man wählt oben seine Schwachstellen als Filter-Chips, etwa Rechts vor links, Spielstraßen, Einbahnstraßen, Kreisverkehre, Tempolimits, Tram, Zebrastreifen, Kinder an Schulen und Kitas, Baustellen oder Unfälle, und sieht alle passenden Stellen im Stadtnetz mit Gesamtzahl und Datenqualität. Ein Stadtbezirk lässt sich auswählen und wird hervorgehoben. Ähnlich wie Google Maps als Übungsatlas für die Führerscheinprüfung.">
+<meta name="claude:search" content="Interaktive Straßenkarte von ganz München für Fahrschüler: Im Modus Gefahrstellen wählt man Themen wie Rechts vor links, Stoppschilder, Vorfahrt, Kreisverkehre, Einbahnstraßen oder Spielstraßen und sieht alle passenden Stellen mit Fahrtipp nach StVO. Im Modus Prüfgebiet wählt man zuerst die TÜV-Stelle oder Fahrschule, an der die Prüfung startet, und sieht das geschätzte Prüfgebiet. Ähnlich wie Google Maps als Übungsatlas für die Führerscheinprüfung.">
 <link rel="stylesheet" href="vendor/maplibre-gl.css">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;600;800&display=swap">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
 <div id="app">
- <div id="top">
-  <h1>Gefahrstellen München</h1>
-  <div class="search">
-   <input type="search" id="q" placeholder="Straße oder Stelle suchen" autocomplete="off" aria-label="Straße oder Stelle suchen">
-   <ul id="res"></ul>
-  </div>
-  <div class="area">
-   <label for="bez" class="vh">Gebiet</label>
-   <select id="bez"><option value="0">Ganz München</option></select>
-   <button id="bezx" class="ghost" hidden>Ganz München zeigen</button>
-  </div>
-  <div id="weak" class="chips" role="group" aria-label="Schwachstellen"></div>
+ <div id="side">
+  <header id="top">
+   <div class="brand"><h1>Gefahrstellen München</h1><button id="info" class="icon" aria-label="Über die App und die Daten" aria-haspopup="dialog">i</button></div>
+   <div class="search" role="search">
+    <svg class="lupe" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/></svg>
+    <input type="search" id="q" placeholder="Straße oder Bezirk suchen" autocomplete="off" spellcheck="false" aria-label="Straße, Bezirk oder Stelle suchen" role="combobox" aria-controls="res" aria-expanded="false" aria-autocomplete="list">
+    <button id="qx" class="qx" aria-label="Suche leeren" hidden>×</button>
+    <button id="info2" class="icon m-only" aria-label="Über die App und die Daten" aria-haspopup="dialog">i</button>
+    <ul id="res" role="listbox" aria-label="Suchtreffer"></ul>
+   </div>
+   <div class="seg" role="tablist" aria-label="Ansicht">
+    <button role="tab" id="mode-gefahr" data-mode="gefahr" aria-selected="true">Gefahrstellen</button>
+    <button role="tab" id="mode-pruef" data-mode="pruef" aria-selected="false">Prüfgebiet</button>
+   </div>
+   <div id="weak" class="chips" role="group" aria-label="Themen"></div>
+  </header>
+  <section id="sheet" aria-label="Auswahl">
+   <div id="tog" class="handle" role="button" tabindex="0" aria-label="Blatt größer oder kleiner ziehen"><span class="grip"></span><span id="sum">Auswahl</span></div>
+   <div class="sc" id="sc">
+    <div id="card" role="region" aria-label="Stelle" aria-live="polite" hidden><button class="x" id="cx" aria-label="Schließen">×</button><div id="cb"></div></div>
+
+    <!-- Modus Gefahrstellen: gewählte Themen -->
+    <section id="view" class="pane">
+     <h2 id="vt">Ganz München</h2>
+     <ul id="vl" class="topics"></ul>
+     <button id="more2" class="ghost wide">Alle Themen anzeigen</button>
+    </section>
+
+    <!-- Alle Themen, gruppiert -->
+    <section id="all" class="pane" hidden>
+     <div class="pane-head"><button id="allback" class="icon back" aria-label="Zurück">‹</button><h2>Alle Themen</h2><button id="allnone" class="link">Alle aus</button></div>
+     <div id="groups"></div>
+    </section>
+
+    <!-- Modus Prüfgebiet -->
+    <section id="pg-pick" class="pane" hidden>
+     <h2>Wo startet deine Prüfung?</h2>
+     <p class="note">Wähle die TÜV-Stelle oder deine Fahrschule. Davon hängt ab, welche Straßen in der Prüfung vorkommen.</p>
+     <h3 class="sub">TÜV-SÜD-Stellen</h3>
+     <ul id="pg-tuev" class="rows" role="listbox" aria-label="TÜV-SÜD-Stellen"></ul>
+     <h3 class="sub">Meine Fahrschule</h3>
+     <div class="pgsearch">
+      <input type="search" id="pgq" placeholder="Name oder Straße der Fahrschule" autocomplete="off" aria-label="Fahrschule suchen" aria-controls="pg-fs">
+      <button id="pgnear" class="ghost">In meiner Nähe</button>
+     </div>
+     <ul id="pg-fs" class="rows" role="listbox" aria-label="Fahrschulen"></ul>
+     <p id="pgfsnote" class="note">Tippe mindestens zwei Buchstaben. Laut einer Münchner Fahrschule startet nur die erste Prüfung des Tages am TÜV, weitere an der Fahrschule.</p>
+    </section>
+    <section id="pg-cur" class="pane" hidden>
+     <div class="pg-current">
+      <div><div class="kicker">Startpunkt</div><b id="pgname"></b><div id="pgbadge"></div></div>
+      <button id="pgchange" class="ghost">Anderer Startpunkt</button>
+     </div>
+     <p id="pginfo" class="pginfo">Wird geladen …</p>
+     <div class="pgscale" aria-label="Minuten Hinweg ab Startpunkt"><span style="--c:#440154">0</span><span style="--c:#3b528b">9</span><span style="--c:#21918c">15</span><span style="--c:#5ec962">21</span><span style="--c:#bddf26">24 Min</span></div>
+     <p class="note">Geschätzt aus dem Straßennetz: so weit kommst du in der halben Prüfungszeit. Durchgezogen = 30-Minuten-Fahrt, gestrichelt = 45 Minuten.</p>
+     <details class="how"><summary>Wie gerechnet?</summary><p class="note">Typisches Tagestempo je Straßenart, 12 Sekunden je Ampel, Einbahnstraßen beachtet. Die Fahrt endet wieder am Start, deshalb zählt nur der halbe Weg. Mindestfahrzeit laut FeV Anlage 7: 30 Minuten. Straßennetz bis rund 30 km um München.</p></details>
+     <label class="switch"><input type="checkbox" id="pghz" role="switch"><span>Gefahrstellen einblenden</span></label>
+    </section>
+   </div>
+  </section>
  </div>
  <div id="map">
   <div id="load"><b>Lade Straßennetz München …</b><span id="pr"></span></div>
-  <div id="card" role="dialog" aria-live="polite"><button class="x" id="cx" aria-label="Schließen">×</button><div id="cb"></div></div>
- </div>
- <div id="sheet">
-  <button id="tog" class="handle" aria-expanded="false"><span class="grip"></span><span id="sum">Auswahl</span></button>
-  <div class="sc">
-   <section id="view">
-    <h2 id="vt">Ganz München</h2>
-    <ul id="vl"></ul>
-    <p class="note">Gesamtzahl der Stellen. Die Markierung zeigt, wie verlässlich die Daten sind.</p>
-   </section>
-   <section id="opt-tempo" class="opt" hidden>
-    <h3>Tempolimits</h3>
-    <div class="row" id="speeds"></div>
-    <p class="note">Farbe auf der Straße zeigt das erlaubte Tempo laut Kartendaten. Grün getönt: amtliche Tempo-30-Zonen der Stadt.</p>
-   </section>
-   <section id="opt-kinder" class="opt" hidden>
-    <h3>Wann sind viele Kinder unterwegs?</h3>
-    <div class="row"><label class="sel">Tag <input type="date" id="kday"></label><label class="sel">Uhrzeit <input type="range" id="khour" min="5" max="21" step="1"></label></div>
-    <p id="kinfo" class="kinfo"></p>
-    <p class="note">Geschätzt: Kreise mit 300 m um Schulen und Kitas, stärker zu den Zeiten, in denen laut Destatis die meisten Kinderunfälle passieren. Schulferien Bayern sind berücksichtigt.</p>
-   </section>
-   <section id="opt-bau" class="opt" hidden>
-    <h3>Baustellen</h3>
-    <label class="sel">Stand am <input type="date" id="bday"></label>
-    <p class="note">Baustellen der Stadt München (täglich aktualisiert) und der Autobahn GmbH.</p>
-   </section>
-   <section id="opt-pruef" class="opt" hidden>
-    <h3>Prüfgebiet ab TÜV</h3>
-    <label class="pgsel">Startpunkt <select id="pgstart" aria-label="Startpunkt der Prüfung"></select></label>
-    <p id="pginfo" class="note">Wird geladen …</p>
-    <div class="pgscale"><span style="--c:#0b6e4f">0</span><span style="--c:#74b816">9</span><span style="--c:#f59f00">15</span><span style="--c:#e8590c">21</span><span style="--c:#c92a2a">24 Min</span></div>
-    <p class="note">Geschätzt aus dem Straßennetz: typisches Tagestempo je Straßenart, 12 Sekunden je Ampel, Einbahnstraßen beachtet. Die Fahrt endet wieder am Start, deshalb zählt nur der halbe Weg. Mindestfahrzeit laut FeV Anlage 7: 30 Minuten. Straßennetz bis rund 30 km um München.</p>
-   </section>
-   <section id="opt-unfall" class="opt" hidden>
-    <h3>Unfälle mit Verletzten</h3>
-    <div class="row" id="utyp"></div>
-    <p class="note">Unfallatlas 2021 bis 2025. Herausgezoomt als Wärmekarte, nah als Punkte.</p>
-   </section>
-   <section class="legend">
-    <h3>Datenqualität</h3>
-    <ul id="ql"></ul>
-   </section>
-   <p class="note" id="src">Daten: © OpenStreetMap-Mitwirkende (ODbL) über Overture Maps und Overpass · © Mapillary (CC BY-SA 4.0) · Landeshauptstadt München, Open Data (dl-de/by-2-0) · Unfallatlas, Statistische Ämter des Bundes und der Länder (dl-de/by-2-0) · Autobahn GmbH · OpenHolidays API. Schilder vor Ort gehen immer vor. Kein Ersatz für die Fahrschule.</p>
-  </div>
  </div>
 </div>
+
+<!-- Optionen je Thema: werden beim Anzeigen unter das jeweilige Thema gehängt -->
+<div id="opts" hidden>
+ <div id="opt-tempo" class="opt">
+  <div class="row" id="speeds"></div>
+  <p class="note">Farbe auf der Straße = erlaubtes Tempo laut Kartendaten. Grün getönt: amtliche Tempo-30-Zonen.</p>
+ </div>
+ <div id="opt-kinder" class="opt">
+  <div class="row"><label class="sel">Tag <input type="date" id="kday"></label><label class="sel">Uhrzeit <input type="range" id="khour" min="5" max="21" step="1"> <output id="khout"></output></label></div>
+  <p id="kinfo" class="kinfo"></p>
+  <p class="note">Geschätzt: 300 m um Schulen und Kitas, stärker zu den Zeiten mit den meisten Kinderunfällen (Destatis). Schulferien Bayern berücksichtigt.</p>
+ </div>
+ <div id="opt-bau" class="opt">
+  <label class="sel">Stand am <input type="date" id="bday"></label>
+  <p class="note">Stadt München (täglich aktualisiert) und Autobahn GmbH.</p>
+ </div>
+ <div id="opt-unfall" class="opt">
+  <div class="row" id="utyp"></div>
+  <p class="note">Unfallatlas 2021 bis 2025. Herausgezoomt als Wärmekarte, nah als Punkte.</p>
+ </div>
+</div>
+
+<dialog id="about" aria-labelledby="abouth">
+ <form method="dialog"><button class="x" aria-label="Schließen">×</button></form>
+ <h2 id="abouth">Über die App &amp; Daten</h2>
+ <p>Übungsatlas für Fahrschüler in München: Wo sind Stellen, die in der Prüfung oft drankommen, und wie fährst du dort richtig?</p>
+ <p><b>Schilder vor Ort gehen immer vor. Kein Ersatz für die Fahrschule.</b></p>
+ <h3>Wie verlässlich sind die Daten?</h3>
+ <ul id="ql" class="ql"></ul>
+ <h3>Quellen</h3>
+ <p class="note">© OpenStreetMap-Mitwirkende (ODbL) über Overture Maps und Overpass · © Mapillary (CC BY-SA 4.0) · Landeshauptstadt München, Open Data (dl-de/by-2-0) · Unfallatlas, Statistische Ämter des Bundes und der Länder (dl-de/by-2-0) · Autobahn GmbH · OpenHolidays API.</p>
+</dialog>
 <script src="vendor/maplibre-gl.js"></script>
 <script src="app.js"></script>
 </body>
