@@ -37,6 +37,7 @@ const C = {
   zeit:{t:'Prüfgebiet (geschätzt)',c:'#3b528b',why:'So viele Minuten braucht man ungefähr von der Prüfstelle bis hierher, mit typischem Tagesverkehr und Ampeln.',tip:'Die Prüfung endet wieder an der Prüfstelle. Straßen mit wenigen Minuten kommen in fast jeder Prüfung vor: Diese Gegend solltest du besonders gut kennen.'},
   pgstart:{t:'Startpunkt der Prüfung',c:'#3b528b',why:'Von hier aus ist das Prüfgebiet berechnet.',tip:'Lerne die Umgebung des Startpunkts besonders gut: Ausfahrt vom Gelände, erste Kreuzungen, nächste Schnellstraße.'},
   grenze:{t:'Rand des Prüfgebiets (geschätzt)',c:'#3b528b',why:'Bis hierhin und wieder zurück passt in die Fahrzeit der Prüfung.',tip:'Weiter draußen wird es selten. Übe vor allem innerhalb dieser Linie, auch Schnellstraße und Autobahn, weil sie Teil der Prüfung sind.'},
+  dichte:{t:'Häufige Prüfungsstraße (geschätzt)',c:'#1864ab',why:'Nah an TÜV-Stellen und Fahrschulen, von denen Prüfungen starten. Je kräftiger die Farbe, desto öfter führt eine Prüfungsfahrt hier vermutlich entlang. Berechnet aus Fahrzeiten, keine echten Prüfungsrouten.',tip:'Diese Straßen besonders oft üben: Spurwahl, Abbiegen, Vorfahrt und Tempolimit sollten hier sicher sitzen.'},
   unfall:{t:'Unfall mit Verletzten',c:'#c92a2a',why:'',tip:''},
   beleg:{t:'Belegte Gefahrstelle',c:'#d7263d',why:'',tip:''},
   fsunfall:{t:'Prüfung & Fahrschule',c:'#7b2cbf',why:'',tip:''},
@@ -69,7 +70,8 @@ const W = [
   {id:'busspur',t:'Busspuren',c:'#0ca678',k:['busspur'],q:'teil',g:'strasse'},
   {id:'beruhigung',t:'Schwellen & Engstellen',c:'#5c7cfa',k:['beruhigung','engstelle'],q:'osm',g:'strasse'},
   {id:'unfall',t:'Unfälle',c:'#c92a2a',k:[],q:'amt',g:'aktuell'},
-  {id:'beleg',t:'Belegte Gefahrstellen',c:'#d7263d',k:['beleg','fsunfall','tuev'],q:'rech',g:'aktuell'}
+  {id:'beleg',t:'Belegte Gefahrstellen',c:'#d7263d',k:['beleg','fsunfall','tuev'],q:'rech',g:'aktuell'},
+  {id:'dichte',t:'Häufige Prüfungsstraßen',c:'#1864ab',k:[],q:'est',g:'aktuell'}
 ];
 /* Wie verlässlich ist eine Ebene? Sichtbar am Thema nur bei „geschätzt“ und „lückenhaft“, alles im Dialog „Über die App & Daten“ */
 const QD = {
@@ -366,6 +368,9 @@ if (map) map.on('load', async () => {
   add({id: 'h_pg_grenze', type: 'line', source: 'pg', filter: ['all', ['==', ['get', 'k'], 'grenze'], ['==', ['get', 'm'], 15]], paint: {'line-color': PGC[0], 'line-width': 3}});
   add({id: 'h_pg_grenze2', type: 'line', source: 'pg', filter: ['all', ['==', ['get', 'k'], 'grenze'], ['!=', ['get', 'm'], 15]], paint: {'line-color': PGC[0], 'line-width': 2.5, 'line-dasharray': [3, 2]}});
   add({id: 'h_pg_start', type: 'circle', source: 'pg', filter: ['==', ['get', 'k'], 'pgstart'], paint: {'circle-color': PGC[0], 'circle-radius': 8, 'circle-stroke-color': '#fff', 'circle-stroke-width': 3}});
+  /* Häufige Prüfungsstraßen: Stufe 1 (hell) bis 6 (kräftig) */
+  map.addSource('dichte', {...GJ, data: FC()});
+  add({id: 'h_dichte', type: 'line', source: 'dichte', layout: {'line-cap': 'round', visibility: 'none'}, paint: {'line-color': ['match', ['get', 's'], 1, '#d3f9d8', 2, '#8ce99a', 3, '#40c057', 4, '#1c7ed6', 5, '#1864ab', '#0b3d91'], 'line-width': ['interpolate', ['linear'], ['zoom'], 11, ['*', .4, ['get', 's']], 18, ['+', 4, ['get', 's']]], 'line-opacity': .85}});
   /* Punkte */
   for (const k of ['spielplatz', 'bus', 'ampel', 'zebra', 'kita', 'schule', 'rvl', 'stop', 'tramx', 'tramhalt', 'bue', 'minikreisel', 'beruhigung', 'fuzo_pt', 'vfa', 'vfs', 'kinderschild', 'engstelle']) {
     if (!C[k]) continue;
@@ -403,6 +408,7 @@ function layersFor(id) {
   if (id === 'kinder') out.push('kids');
   if (id === 'unfall') out.push('u_heat', 'h_unfall');
   if (id === 'bau') out.push('h_bau_pt');
+  if (id === 'dichte') out.push('h_dichte');
   return out;
 }
 /* Unfalldaten erst laden, wenn die Ebene zum ersten Mal eingeschaltet wird */
@@ -414,6 +420,15 @@ function loadUnf() {
     TOT = {}; render();
   }).catch(() => { unfLoading = null; });
   return unfLoading;
+}
+
+/* Häufige Prüfungsstraßen erst laden, wenn die Ebene zum ersten Mal eingeschaltet wird */
+let dichteLoading = null, DICHTE = null;
+function loadDichte() {
+  dichteLoading = dichteLoading || getJSON('data/pruefdichte.json', 'd').then(d => {
+    DICHTE = d; map.getSource('dichte').setData(d);
+  }).catch(() => { dichteLoading = null; });
+  return dichteLoading;
 }
 
 /* ---------- Prüfgebiet: erst Startpunkt wählen, dann Fläche laden ---------- */
@@ -512,6 +527,7 @@ function apply() {
   if (!map || !map.getLayer('road')) return;
   const hzOn = S.mode === 'gefahr' || S.pgHz;
   if (hzOn && S.on.includes('unfall') && !UNF) loadUnf();
+  if (hzOn && S.on.includes('dichte') && !DICHTE) loadDichte();
   for (const g of W) for (const l of layersFor(g.id)) if (map.getLayer(l)) map.setLayoutProperty(l, 'visibility', hzOn && S.on.includes(g.id) ? 'visible' : 'none');
   /* zuletzt gewähltes Thema oben */
   if (LAST && S.on.includes(LAST) && map.moveLayer) { for (const l of layersFor(LAST)) { const L = map.getLayer(l); if (L && L.type !== 'fill') map.moveLayer(l, 'mask'); } LAST = null; }
@@ -633,6 +649,7 @@ function show(p) {
   } else {
     let title = p.n || c.t; if (p.k === 'fahrrad' && p.von) title += ` (${p.von} bis ${p.bis})`;
     if (p.k === 'zeit') title = `Etwa ${p.m} bis ${p.m + 3} Minuten ab Startpunkt`;
+    if (p.k === 'dichte') title = `Stufe ${p.s} von 6`;
     if (p.k === 'grenze') title = `Grenze: ${fmtMin(p.m)} Hinweg`;
     h += `<h3>${esc(title)}</h3>${p.art ? `<p>${esc(p.art)}</p>` : ''}<p>${esc(p.why || c.why)}</p>`;
     if (p.k === 'rvl' && p.b) h += `<p><b>Durch Warnschild (Zeichen 102) bestätigt</b></p>`;
