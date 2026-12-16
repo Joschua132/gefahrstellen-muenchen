@@ -333,6 +333,10 @@ def main():
         with open(osm_path, encoding="utf-8") as fh:
             osm = json.load(fh)
         from shapely.geometry import LineString
+
+        def merge(gs):
+            u = shapely.union_all(gs)
+            return shapely.ops.linemerge(u) if u.geom_type == "MultiLineString" else u
         kw, pw = [], collections.defaultdict(list)
         for w in osm["ways"]:
             t = w["t"]
@@ -348,12 +352,12 @@ def main():
             merged = shapely.union_all([g.buffer(m2d(2)) for g, _ in kw])
             for comp in getattr(merged, "geoms", [merged]):
                 parts = [(g, n) for g, n in kw if g.intersects(comp)]
-                line = shapely.ops.linemerge(shapely.union_all([g for g, _ in parts]))
+                line = merge([g for g, _ in parts])
                 nm = next((n for _, n in parts if n), None) or streets_near(comp.centroid, 40, 2)
                 kreis_lines.append(line)
                 add(line.simplify(m2d(1)), "kreisel", n=nm, d=round(shapely.minimum_bounding_radius(line) * 2 / m2d(1)))
         for nm, gs in pw.items():
-            line = shapely.ops.linemerge(shapely.union_all(gs))
+            line = merge(gs)
             prio_lines.append(line)
             for g in getattr(line, "geoms", [line]):
                 if g.length > m2d(30):
