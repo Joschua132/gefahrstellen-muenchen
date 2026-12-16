@@ -1,0 +1,33 @@
+# Datenkatalog
+
+Jede Quelle der App mit Inhalt, Zugriff, Aktualität und Lizenz. Neue Quellen kommen nur mit Eintrag hier in die Pipeline.
+
+Stand des Katalogs: 16.12.2026, Overture-Release `2026-11-18.0`. Das Repo ist öffentlich, deshalb müssen alle Namensnennungen aus der letzten Spalte auch in der App sichtbar sein.
+
+| Ebene in der App | Quelle | Zugriff | Aktualität | Lizenz / Namensnennung |
+|---|---|---|---|---|
+| Straßennetz, Straßennamen, Tempo, Einbahnstraßen, Tunnel, Auffahrten | Overture Maps `transportation/segment` (aus OpenStreetMap) | S3 `overturemaps-us-west-2`, GeoParquet, Filter auf Bounding Box | monatlich | ODbL, „© OpenStreetMap-Mitwirkende“ |
+| Ampeln, Zebrastreifen, Stoppschilder, Vorfahrt-Schilder, Bushaltestellen, Tram-Haltepunkte, Bahnsteige | Overture Maps `base/infrastructure` | wie oben | monatlich | ODbL |
+| Wasser, Parks, Spielplätze | Overture Maps `base/water`, `base/land_use` | wie oben | monatlich | ODbL |
+| Schulen | Overture Maps `places/place` (Kategorien elementary/middle/high_school) | wie oben | monatlich | ODbL / CDLA (Places) |
+| Kitas | Stadt München, „Kita-Einrichtungen“ (Referat für Bildung und Sport) | CSV über opendata.muenchen.de | jährlich (Stand 1.4.2026) | dl-de/by-2-0 |
+| Baustellen | Stadt München, Mobilitätsreferat, `mor_wfs:baustellen_opendata` | WFS geoportal.muenchen.de, GeoJSON, `srsName=EPSG:4326` | täglich, 4-Wochen-Fenster | dl-de/by-2-0 |
+| Ampeln (amtlich, für Rechts-vor-links-Ausschluss) | `mor_wfs:lsa_opendata` | WFS | unregelmäßig | dl-de/by-2-0 |
+| Fahrradstraßen | `mor_wfs:rad_fahrradstrassen_line` | WFS | unregelmäßig | dl-de/by-2-0 |
+| Spielstraßen (amtliche Flächen) | `mor_wfs:fussver_verkehrsberuhigte_bereiche_flaechen_poly` | WFS | unregelmäßig | dl-de/by-2-0 |
+| Tempo-30-Zonen | `mor_wfs:rad_rsp_tempo30zone_poly` (Status 2 = in Betrieb) | WFS | zuletzt 15.05.2026 | dl-de/by-2-0 |
+| Fußgängerzonen | `mor_wfs:rad_rsp_fussg_zone` | WFS | unregelmäßig | dl-de/by-2-0 |
+| Stadtbezirke | `gsm_wfs:vablock_stadtbezirk` | WFS | selten | dl-de/by-2-0 |
+| Unfälle mit Verletzten | Unfallatlas der Statistischen Ämter, Filter AGS 09 1 62 000 | ZIP/CSV opengeodata.nrw.de | jährlich im Juli (2016–2025 verfügbar) | dl-de/by-2-0 |
+| Autobahn-Baustellen | Autobahn GmbH, `verkehr.autobahn.de/o/autobahn/{A}/services/roadworks` | JSON ohne Key | live | keine Lizenz angegeben, Quelle nennen |
+| Schulferien Bayern | OpenHolidays API | JSON ohne Key | jährlich | offen, Quelle nennen |
+
+## Nicht genutzt und warum
+- **Google Maps / Street View / Roads API**: Speichern und Anzeigen auf Nicht-Google-Karten verboten, Tempolimits im EWR seit 07/2025 nicht mehr anzeigbar.
+- **TomTom / HERE**: Gratis-Kontingente zu klein für das ganze Netz, Speicherrechte ungeklärt.
+- **Mobilithek DATEX II (BayernInfo)**: Baustellen und dynamische Tempolimits alle 3 Minuten, braucht Registrierung und XML-Umwandlung. Kandidat für später.
+
+## Lücken
+- Kreisverkehre, Vorfahrtstraßen (`priority_road`), Fahrstreifen: nur in OSM-Rohdaten (Geofabrik/Overpass), nicht in Overture. Aus der Agent-Umgebung nicht erreichbar, in GitHub Actions schon.
+- Zeitlich begrenzte Tempo-30-Strecken vor Schulen: kein offener Datensatz der Stadt gefunden.
+- Kita-Öffnungszeiten und Schulbeginn je Schule: keine offene Quelle; Kinder-Ebene nutzt die Destatis-Stundenverteilung als Näherung.
