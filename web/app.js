@@ -21,6 +21,10 @@ const C = {
   kreisel:{t:'Kreisverkehr',c:'#3b5bdb',why:'Kreisverkehr laut OpenStreetMap (Zeichen 215).',tip:'Beim Einfahren nicht blinken. Steht davor „Vorfahrt gewähren“, haben Fahrzeuge im Kreis Vorfahrt. Beim Ausfahren rechts blinken und auf Fußgänger und Radler an der Ausfahrt achten. Im Kreis nicht halten (§ 9a StVO).'},
   minikreisel:{t:'Mini-Kreisel',c:'#3b5bdb',why:'Kleiner Kreisel mit überfahrbarer Mittelinsel laut OpenStreetMap.',tip:'Regeln wie im Kreisverkehr. Über die Mittelinsel dürfen nur große Fahrzeuge, wenn es nicht anders geht. Mit dem Auto außen herum fahren (§ 9a StVO).'},
   vorfahrt:{t:'Vorfahrtstraße (lückenhaft)',c:'#e8a200',why:'Vorfahrtstraße (Zeichen 306) laut OpenStreetMap. In München ist nur ein kleiner Teil erfasst: Fehlt die Linie, heißt das nichts.',tip:'Vorfahrt gilt bis Zeichen 307. Trotzdem bremsbereit bleiben. Knickt die Vorfahrt ab und du folgst ihr, blinken (§ 9 Abs. 1 StVO).'},
+  vfa:{t:'Vorfahrt gewähren',c:'#c2255c',why:'Schild „Vorfahrt gewähren“ (Zeichen 205), auf Straßenfotos erkannt.',tip:'Langsam heranfahren und bremsbereit sein. Wer auf der anderen Straße kommt, hat Vorfahrt: Er darf weder warten noch bremsen müssen (§ 8 StVO). Anhalten nur, wenn nötig, dann vortasten.'},
+  vfs:{t:'Vorfahrtstraße (Schild)',c:'#e8a200',why:'Schild „Vorfahrtstraße“ (Zeichen 306), auf Straßenfotos erkannt.',tip:'Du hast Vorfahrt bis zum Zeichen 307. Trotzdem bremsbereit bleiben: Nicht jeder hält sich daran. Biegt die Vorfahrtstraße ab, zeigt ein Zusatzzeichen den Verlauf, dann blinken.'},
+  kinderschild:{t:'Warnschild Kinder',c:'#d6336c',why:'Gefahrzeichen „Kinder“ (Zeichen 136), auf Straßenfotos erkannt.',tip:'Tempo runter und bremsbereit. Kinder können zwischen parkenden Autos plötzlich auf die Fahrbahn laufen (§ 3 Abs. 2a StVO).'},
+  engstelle:{t:'Engstelle',c:'#5c7cfa',why:'Schild für eine verengte Fahrbahn (Zeichen 120, 121 oder 208), auf Straßenfotos erkannt.',tip:'Bei Zeichen 208 (roter Pfeil auf deiner Seite) hat der Gegenverkehr Vorrang: warten. Ohne Schild gilt: Wer das Hindernis auf seiner Seite hat, lässt den Gegenverkehr durch.'},
   stop:{t:'Stoppschild',c:'#e03131',why:'Halt. Vorfahrt gewähren.',tip:'An der Haltlinie komplett anhalten, die Räder müssen stehen. Rollend durchfahren ist in der Prüfung ein schwerer Fehler (Zeichen 206).'},
   tunnel:{t:'Tunnel',c:'#5f3dc4',why:'Straßentunnel, etwa am Mittleren Ring.',tip:'Abblendlicht an, auch am Tag (§ 17 StVO). Abstand halten, nicht wenden, nicht halten, Spur halten.'},
   auffahrt:{t:'Auffahrt & Einfädeln',c:'#1098ad',why:'Auf- oder Abfahrt einer Autobahn oder Schnellstraße.',tip:'Beschleunigungsstreifen ganz nutzen, Spiegel und Schulterblick, dann zügig einfädeln. Der Verkehr auf der Hauptfahrbahn hat Vorfahrt (§ 18 Abs. 3 StVO).'},
@@ -41,22 +45,22 @@ const W = [
   {id:'spiel',t:'Spielstraßen',c:'#2f9e44',k:['spiel','spielf'],q:'amt'},
   {id:'einbahn',t:'Einbahnstraßen',c:'#ae3ec9',k:[],q:'osm'},
   {id:'tempo',t:'Tempolimits',c:'#f59f00',k:['t30zone'],q:'osm'},
-  {id:'kinder',t:'Kinder, Schulen, Kitas',c:'#e64980',k:['schule','kita','spielplatz'],q:'osm'},
+  {id:'kinder',t:'Kinder, Schulen, Kitas',c:'#e64980',k:['schule','kita','spielplatz','kinderschild'],q:'osm'},
   {id:'zebra',t:'Zebrastreifen',c:'#495057',k:['zebra'],q:'teil'},
   {id:'ampel',t:'Ampeln',c:'#fd7e14',k:['ampel'],q:'osm'},
   {id:'tram',t:'Straßenbahn',c:'#f08c00',k:['tramstr','tramx','tramhalt'],q:'est'},
   {id:'rad',t:'Fahrradstraßen',c:'#0c8599',k:['fahrrad'],q:'amt'},
   {id:'bue',t:'Bahnübergänge',c:'#a61e4d',k:['bue'],q:'est'},
   {id:'kreisel',t:'Kreisverkehre',c:'#3b5bdb',k:['kreisel','minikreisel'],q:'osm'},
-  {id:'vorfahrt',t:'Vorfahrtstraßen (lückenhaft)',c:'#e8a200',k:['vorfahrt'],q:'teil'},
-  {id:'stop',t:'Stoppschilder',c:'#e03131',k:['stop'],q:'teil'},
+  {id:'vorfahrt',t:'Vorfahrt-Schilder',c:'#c2255c',k:['vfa','vfs','vorfahrt'],q:'foto'},
+  {id:'stop',t:'Stoppschilder',c:'#e03131',k:['stop'],q:'foto'},
   {id:'schnell',t:'Tunnel & Auffahrten',c:'#5f3dc4',k:['tunnel','auffahrt'],q:'osm'},
   {id:'bus',t:'Bushaltestellen',c:'#0ca678',k:['bus'],q:'osm'},
   {id:'fuzo',t:'Fußgängerzonen',c:'#868e96',k:['fuzo'],q:'amt'},
   {id:'bau',t:'Baustellen',c:'#ff6b00',k:['bau','abau'],q:'amt'},
   {id:'uschwer',t:'Unfallschwerpunkte',c:'#7d0000',k:['uschwer'],q:'est'},
   {id:'busspur',t:'Busspuren',c:'#0ca678',k:['busspur'],q:'teil'},
-  {id:'beruhigung',t:'Schwellen & Engstellen',c:'#5c7cfa',k:['beruhigung'],q:'osm'},
+  {id:'beruhigung',t:'Schwellen & Engstellen',c:'#5c7cfa',k:['beruhigung','engstelle'],q:'osm'},
   {id:'unfall',t:'Unfälle',c:'#c92a2a',k:[],q:'amt'},
   {id:'beleg',t:'Belegte Gefahrstellen',c:'#d7263d',k:['beleg','fsunfall','tuev'],q:'rech'}
 ];
@@ -65,6 +69,7 @@ const QD = {
   amt:['Amtlich','#0b6e4f','Daten der Stadt München oder der Statistischen Ämter.'],
   osm:['OpenStreetMap','#1971c2','Von Freiwilligen erfasst, in München meist gut gepflegt.'],
   teil:['Nur teilweise erfasst','#e8a200','In OpenStreetMap fehlen viele dieser Stellen. Fehlt ein Punkt, heißt das nichts.'],
+  foto:['Auf Fotos erkannt','#0b7285','Von Mapillary automatisch auf Straßenfotos erkannt. Meist richtig, einzelne Fehler und Lücken sind möglich.'],
   est:['Geschätzt','#ae3ec9','Aus Kartendaten berechnet. Schilder vor Ort gehen vor.'],
   rech:['Recherche','#d7263d','Einzeln belegt, mit Quelle.']
 };
@@ -142,7 +147,7 @@ if (window.maplibregl) maplibregl.addProtocol('gfmfont', async params => {
 const map = (gl && window.maplibregl) ? new maplibregl.Map({
   container: 'map', center: [11.565, 48.14], zoom: 12, minZoom: 10, maxZoom: 19,
   maxBounds: [[11.2, 47.98], [11.9, 48.33]],
-  attributionControl: {compact: true, customAttribution: '© OpenStreetMap-Mitwirkende · Overture Maps · LH München · Unfallatlas'},
+  attributionControl: {compact: true, customAttribution: '© OpenStreetMap-Mitwirkende · Overture Maps · © Mapillary · LH München · Unfallatlas'},
   style: {version: 8, glyphs: 'gfmfont://{fontstack}/{range}', sources: {}, layers: [{id: 'bg', type: 'background', paint: {'background-color': P.bg}}]}
 }) : null;
 if (map) map.addControl(new maplibregl.NavigationControl({visualizePitch: true}), 'top-right');
@@ -199,10 +204,10 @@ if (map) map.on('load', async () => {
   add({id: 'u_heat', type: 'heatmap', source: 'unf', maxzoom: 15, paint: {'heatmap-radius': ['interpolate', ['linear'], ['zoom'], 10, 4, 15, 18], 'heatmap-opacity': ['interpolate', ['linear'], ['zoom'], 13, .8, 15, 0], 'heatmap-intensity': ['interpolate', ['linear'], ['zoom'], 10, .6, 15, 1.5], 'heatmap-color': ['interpolate', ['linear'], ['heatmap-density'], 0, 'rgba(0,0,0,0)', .2, '#ffd8a8', .5, '#ff922b', .8, '#e03131', 1, '#862e9c']}});
   add({id: 'h_unfall', type: 'circle', source: 'unf', minzoom: 13, paint: {'circle-radius': ['interpolate', ['linear'], ['zoom'], 14, 3, 18, 7], 'circle-color': ['match', ['get', 'kat'], 1, '#000000', 2, '#c92a2a', '#ff8787'], 'circle-stroke-color': '#fff', 'circle-stroke-width': 1, 'circle-opacity': ['interpolate', ['linear'], ['zoom'], 13.5, 0, 14.5, 1]}});
   /* Punkte */
-  for (const k of ['spielplatz', 'bus', 'ampel', 'zebra', 'kita', 'schule', 'rvl', 'stop', 'tramx', 'tramhalt', 'bue', 'minikreisel', 'beruhigung', 'fuzo_pt']) {
+  for (const k of ['spielplatz', 'bus', 'ampel', 'zebra', 'kita', 'schule', 'rvl', 'stop', 'tramx', 'tramhalt', 'bue', 'minikreisel', 'beruhigung', 'fuzo_pt', 'vfa', 'vfs', 'kinderschild', 'engstelle']) {
     if (!C[k]) continue;
     /* auf jeder Zoomstufe sichtbar: herausgezoomt kleine Punkte, nah größere mit Rand */
-    add({id: 'h_' + k + '_pt', type: 'circle', source: 'hz', filter: ['all', ['==', ['get', 'k'], k], ['==', ['geometry-type'], 'Point']], paint: {'circle-color': C[k].c, 'circle-radius': ['interpolate', ['linear'], ['zoom'], 10, 1.6, 12, 2.6, 14, 4.5, 16, 7, 18, 10], 'circle-stroke-color': '#fff', 'circle-stroke-width': ['interpolate', ['linear'], ['zoom'], 11, 0, 13, 1], 'circle-opacity': .9}});
+    add({id: 'h_' + k + '_pt', type: 'circle', source: 'hz', filter: ['all', ['==', ['get', 'k'], k], ['==', ['geometry-type'], 'Point']], paint: k === 'vfa' ? {'circle-color': '#fff', 'circle-radius': ['interpolate', ['linear'], ['zoom'], 10, 1.8, 12, 2.8, 14, 4.5, 16, 7, 18, 10], 'circle-stroke-color': C.vfa.c, 'circle-stroke-width': ['interpolate', ['linear'], ['zoom'], 10, 1, 14, 2, 18, 3.5]} : {'circle-color': C[k].c, 'circle-radius': ['interpolate', ['linear'], ['zoom'], 10, 1.6, 12, 2.6, 14, 4.5, 16, 7, 18, 10], 'circle-stroke-color': '#fff', 'circle-stroke-width': ['interpolate', ['linear'], ['zoom'], 11, 0, 13, 1], 'circle-opacity': .9}});
   }
   /* Unfallschwerpunkte: Kreisgröße nach Zahl der Unfälle */
   add({id: 'h_uschwer_pt', type: 'circle', source: 'hz', filter: ['==', ['get', 'k'], 'uschwer'], paint: {'circle-color': C.uschwer.c, 'circle-opacity': .8, 'circle-stroke-color': '#fff', 'circle-stroke-width': 1.5, 'circle-radius': ['interpolate', ['linear'], ['zoom'], 10, ['interpolate', ['linear'], ['get', 'u'], 15, 3, 45, 7], 16, ['interpolate', ['linear'], ['get', 'u'], 15, 9, 45, 18]]}});
@@ -368,6 +373,7 @@ function show(p) {
     h += `<h3>${esc(title)}</h3>${p.art ? `<p>${esc(p.art)}</p>` : ''}<p>${esc(p.why || c.why)}</p>`;
     const LEHRE = {2: 'Beim Abbiegen Schulterblick und Fußgänger/Radler durchlassen.', 3: 'Vorfahrt klären: Schilder lesen, langsam vortasten.', 4: 'Hier queren oft Fußgänger: bremsbereit fahren.', 6: 'Abstand halten und Spurwechsel mit Schulterblick.', 1: 'Geschwindigkeit an die Strecke anpassen.', 5: 'Mit öffnenden Türen und ausparkenden Autos rechnen.'};
     const tip = p.k === 'uschwer' ? (LEHRE[p.ut] || '') + ' ' + c.tip : p.tip || c.tip; if (tip) h += `<p class="tip"><b>So machst du es richtig:</b> ${esc(tip)}</p>`;
+    if (p.q === 'foto' || ['vfa', 'vfs', 'kinderschild', 'engstelle'].includes(p.k)) h += `<p class="note">Quelle: Mapillary, automatisch auf Straßenfotos erkannt (CC BY-SA 4.0). Schilder vor Ort gehen vor.</p>`;
     if (p.src && /^https:\/\//.test(p.src)) h += `<p class="note">Quelle: <a href="${esc(p.src)}" target="_blank" rel="noopener">${esc(new URL(p.src).hostname.replace('www.', ''))}</a></p>`;
   }
   $('cb').innerHTML = h; $('card').style.display = 'block';

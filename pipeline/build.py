@@ -388,6 +388,39 @@ def main():
         print(f"OSM {osm.get('stand')}: {len(kreis_lines)} Kreisel, {len(prio_lines)} Vorfahrt-Züge")
     else:
         print("Hinweis: pipeline/osm/osm_muenchen.json fehlt, Kreisel/Vorfahrt übersprungen")
+    # Verkehrszeichen von Mapillary: automatisch auf Straßenfotos erkannt (CC BY-SA 4.0)
+    mly_path = os.path.join(os.path.dirname(__file__), "mapillary", "schilder_muenchen.json")
+    mly_ctrl = []
+    if os.path.exists(mly_path):
+        with open(mly_path, encoding="utf-8") as fh:
+            mly = json.load(fh)
+        by = collections.defaultdict(list)
+        for sg in mly["signs"]:
+            by[sg["v"]].append(Point(sg["c"]))
+
+        def frei(pts, kats, r):
+            """Fasst Schilder in r Metern zusammen und lässt Stellen weg, die es schon gibt."""
+            old = [shape(f["geometry"]) for f in hz if f["properties"]["k"] in kats]
+            tree = STRtree(old) if old else None
+            return [p for p in cluster(pts, r)
+                    if tree is None or not any(old[i].distance(p) < m2d(r) for i in tree.query(p.buffer(m2d(r))))]
+        neu = collections.Counter()
+        for p in frei(by["stop"], ("stop",), 25):
+            add(p, "stop", n=streets_near(p, 25), q="foto"); neu["stop"] += 1
+        for p in frei(by["vorfahrt_achten"], ("vfa",), 20):
+            add(p, "vfa", n=streets_near(p, 25)); neu["vfa"] += 1
+        for p in frei(by["vorfahrtstrasse"], ("vfs",), 30):
+            add(p, "vfs", n=streets_near(p, 25, 1)); neu["vfs"] += 1
+        for p in frei(by["kinder"] + by["schule"], ("kinderschild",), 30):
+            add(p, "kinderschild", n=streets_near(p, 25, 1)); neu["kinderschild"] += 1
+        for p in frei(by["engstelle"] + by["gegenverkehr_vorrang"], ("engstelle", "beruhigung"), 25):
+            add(p, "engstelle", n=streets_near(p, 25, 1)); neu["engstelle"] += 1
+        mly_ctrl = by["stop"] + by["vorfahrt_achten"] + by["vorfahrtstrasse"]
+        print(f"Mapillary {mly.get('stand')}: {dict(neu)}")
+    else:
+        print("Hinweis: pipeline/mapillary/schilder_muenchen.json fehlt, Schilder übersprungen")
+    mly_tree = STRtree(mly_ctrl) if mly_ctrl else None
+
     excl = prio_lines + kreis_lines
     excl_tree = STRtree(excl) if excl else None
 
@@ -405,6 +438,8 @@ def main():
         p = wkb.loads(con[cid])
         if any(ctrl[i].distance(p) < m2d(18) for i in ctrl_tree.query(p.buffer(m2d(18)))):
             continue
+        if mly_tree is not None and any(mly_ctrl[i].distance(p) < m2d(22) for i in mly_tree.query(p.buffer(m2d(22)))):
+            continue  # Stopp- oder Vorfahrtsschild auf Fotos erkannt
         if excl_tree is not None and any(excl[i].distance(p) < m2d(8) for i in excl_tree.query(p.buffer(m2d(8)))):
             continue  # an einer Vorfahrtstraße oder im Kreisel gilt nicht rechts vor links
         names = []
