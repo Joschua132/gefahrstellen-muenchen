@@ -21,6 +21,7 @@ jobs:
         working-directory: pipeline
         run: |
           python fetch_overture.py
+          python fetch_osm.py || echo "OSM-Abruf fehlgeschlagen, vorhandene Datei bleibt"
           if [ "$(date +%u)" = "1" ] || [ "${{ github.event_name }}" = "workflow_dispatch" ]; then python fetch_open.py; else python fetch_open.py --fast; fi
       - name: Daten bauen
         working-directory: pipeline
