@@ -27,6 +27,9 @@ const C = {
   bus:{t:'Bushaltestelle',c:'#0ca678',why:'Bushaltestelle.',tip:'Fährt ein Bus mit Warnblinker an die Haltestelle heran: nicht überholen. Steht er mit Warnblinker: nur mit Schrittgeschwindigkeit vorbei, auch im Gegenverkehr. Blinkt der Bus innerorts zum Abfahren: Abfahren ermöglichen, notfalls warten (§ 20 StVO).'},
   bau:{t:'Baustelle (Stadt)',c:'#ff6b00',why:'',tip:'Auf geänderte Spuren, Baustellenampeln und gelbe Markierungen achten: Gelb geht vor Weiß. Tempo anpassen.'},
   abau:{t:'Baustelle (Autobahn)',c:'#ff6b00',why:'',tip:'Gelbe Markierung gilt, Abstand halten, Tempolimit genau einhalten.'},
+  uschwer:{t:'Unfallschwerpunkt (berechnet)',c:'#7d0000',why:'Hier haben sich in fünf Jahren mindestens 15 Unfälle mit Verletzten gehäuft.',tip:'Besonders vorausschauend fahren: Tempo raus, Blick auf Abbieger, Radler und Fußgänger.'},
+  busspur:{t:'Busspur (lückenhaft)',c:'#0ca678',why:'Fahrstreifen nur für Linienbusse (Zeichen 245), laut OpenStreetMap. Viele Busspuren fehlen noch in den Daten.',tip:'Nicht befahren (Zeichen 245). Ist die Linie zur Busspur gestrichelt, darfst du sie zum Rechtsabbiegen überqueren: vorher Spiegel und Schulterblick, Busse und Radler haben Vorrang.'},
+  beruhigung:{t:'Schwelle oder Engstelle',c:'#5c7cfa',why:'Bauliche Verkehrsberuhigung laut OpenStreetMap: Schwelle, Aufpflasterung, Verengung oder Versatz.',tip:'Rechtzeitig abbremsen und langsam drüber. An Engstellen gilt: Wer das Hindernis auf seiner Seite hat, lässt den Gegenverkehr durch (§ 6 StVO).'},
   unfall:{t:'Unfall mit Verletzten',c:'#c92a2a',why:'',tip:''},
   beleg:{t:'Belegte Gefahrstelle',c:'#d7263d',why:'',tip:''},
   fsunfall:{t:'Prüfung & Fahrschule',c:'#7b2cbf',why:'',tip:''},
@@ -51,6 +54,9 @@ const W = [
   {id:'bus',t:'Bushaltestellen',c:'#0ca678',k:['bus'],q:'osm'},
   {id:'fuzo',t:'Fußgängerzonen',c:'#868e96',k:['fuzo'],q:'amt'},
   {id:'bau',t:'Baustellen',c:'#ff6b00',k:['bau','abau'],q:'amt'},
+  {id:'uschwer',t:'Unfallschwerpunkte',c:'#7d0000',k:['uschwer'],q:'est'},
+  {id:'busspur',t:'Busspuren',c:'#0ca678',k:['busspur'],q:'teil'},
+  {id:'beruhigung',t:'Schwellen & Engstellen',c:'#5c7cfa',k:['beruhigung'],q:'osm'},
   {id:'unfall',t:'Unfälle',c:'#c92a2a',k:[],q:'amt'},
   {id:'beleg',t:'Belegte Gefahrstellen',c:'#d7263d',k:['beleg','fsunfall','tuev'],q:'rech'}
 ];
@@ -184,7 +190,7 @@ if (map) map.on('load', async () => {
   add({id: 'oneway', type: 'line', source: 'roads', filter: ['!=', ['coalesce', ['get', 'o'], 0], 0], layout: {visibility: 'none', 'line-cap': 'round'}, paint: {'line-color': C.einbahn.c, 'line-width': w(1.5, 7), 'line-opacity': .8}});
   add({id: 'oneway-arrow', type: 'symbol', source: 'roads', minzoom: 14.5, filter: ['!=', ['coalesce', ['get', 'o'], 0], 0], layout: {visibility: 'none', 'symbol-placement': 'line', 'symbol-spacing': 90, 'text-field': ['case', ['==', ['get', 'o'], 1], '→', '←'], 'text-font': ['NotoSansMedium'], 'text-size': 16, 'text-keep-upright': false, 'text-allow-overlap': true}, paint: {'text-color': '#ffffff', 'text-halo-color': C.einbahn.c, 'text-halo-width': 2}});
   /* Linien-Gefahrstellen */
-  for (const k of ['spiel', 'fahrrad', 'tramstr', 'tunnel', 'auffahrt', 'abau', 'kreisel', 'vorfahrt']) add({id: 'h_' + k, type: 'line', source: 'hz', filter: ['all', ['==', ['get', 'k'], k], ['match', ['geometry-type'], ['LineString', 'MultiLineString'], true, false]], layout: {'line-cap': 'round'}, paint: {'line-color': C[k].c, 'line-width': w(k === 'tramstr' ? 2 : 3, k === 'tramstr' ? 6 : 12), 'line-opacity': .85, ...(k === 'tramstr' ? {'line-dasharray': [2, 1]} : {})}});
+  for (const k of ['spiel', 'fahrrad', 'tramstr', 'tunnel', 'auffahrt', 'abau', 'kreisel', 'vorfahrt', 'busspur']) add({id: 'h_' + k, type: 'line', source: 'hz', filter: ['all', ['==', ['get', 'k'], k], ['match', ['geometry-type'], ['LineString', 'MultiLineString'], true, false]], layout: {'line-cap': 'round'}, paint: {'line-color': C[k].c, 'line-width': w(k === 'tramstr' ? 2 : 3, k === 'tramstr' ? 6 : 12), 'line-opacity': .85, ...(k === 'tramstr' ? {'line-dasharray': [2, 1]} : {})}});
   add({id: 'bezirk', type: 'line', source: 'base', filter: ['==', ['get', 'k'], 'bezirk'], paint: {'line-color': P.bez, 'line-width': ['case', ['==', ['get', 'z'], S.bez], 3, .8], 'line-dasharray': [3, 2], 'line-opacity': .7}});
   /* Straßennamen */
   add({id: 'labels', type: 'symbol', source: 'roads', minzoom: 13, filter: ['has', 'n'], layout: {'symbol-placement': 'line', 'text-field': ['get', 'n'], 'text-font': ['NotoSansRegular'], 'text-size': ['interpolate', ['linear'], ['zoom'], 13, 10, 18, 14], 'text-max-angle': 30, 'symbol-sort-key': ['get', 'c']}, paint: {'text-color': P.label, 'text-halo-color': P.halo, 'text-halo-width': 1.6}});
@@ -193,11 +199,13 @@ if (map) map.on('load', async () => {
   add({id: 'u_heat', type: 'heatmap', source: 'unf', maxzoom: 15, paint: {'heatmap-radius': ['interpolate', ['linear'], ['zoom'], 10, 4, 15, 18], 'heatmap-opacity': ['interpolate', ['linear'], ['zoom'], 13, .8, 15, 0], 'heatmap-intensity': ['interpolate', ['linear'], ['zoom'], 10, .6, 15, 1.5], 'heatmap-color': ['interpolate', ['linear'], ['heatmap-density'], 0, 'rgba(0,0,0,0)', .2, '#ffd8a8', .5, '#ff922b', .8, '#e03131', 1, '#862e9c']}});
   add({id: 'h_unfall', type: 'circle', source: 'unf', minzoom: 13, paint: {'circle-radius': ['interpolate', ['linear'], ['zoom'], 14, 3, 18, 7], 'circle-color': ['match', ['get', 'kat'], 1, '#000000', 2, '#c92a2a', '#ff8787'], 'circle-stroke-color': '#fff', 'circle-stroke-width': 1, 'circle-opacity': ['interpolate', ['linear'], ['zoom'], 13.5, 0, 14.5, 1]}});
   /* Punkte */
-  for (const k of ['spielplatz', 'bus', 'ampel', 'zebra', 'kita', 'schule', 'rvl', 'stop', 'tramx', 'tramhalt', 'bue', 'minikreisel', 'fuzo_pt']) {
+  for (const k of ['spielplatz', 'bus', 'ampel', 'zebra', 'kita', 'schule', 'rvl', 'stop', 'tramx', 'tramhalt', 'bue', 'minikreisel', 'beruhigung', 'fuzo_pt']) {
     if (!C[k]) continue;
     /* auf jeder Zoomstufe sichtbar: herausgezoomt kleine Punkte, nah größere mit Rand */
     add({id: 'h_' + k + '_pt', type: 'circle', source: 'hz', filter: ['all', ['==', ['get', 'k'], k], ['==', ['geometry-type'], 'Point']], paint: {'circle-color': C[k].c, 'circle-radius': ['interpolate', ['linear'], ['zoom'], 10, 1.6, 12, 2.6, 14, 4.5, 16, 7, 18, 10], 'circle-stroke-color': '#fff', 'circle-stroke-width': ['interpolate', ['linear'], ['zoom'], 11, 0, 13, 1], 'circle-opacity': .9}});
   }
+  /* Unfallschwerpunkte: Kreisgröße nach Zahl der Unfälle */
+  add({id: 'h_uschwer_pt', type: 'circle', source: 'hz', filter: ['==', ['get', 'k'], 'uschwer'], paint: {'circle-color': C.uschwer.c, 'circle-opacity': .8, 'circle-stroke-color': '#fff', 'circle-stroke-width': 1.5, 'circle-radius': ['interpolate', ['linear'], ['zoom'], 10, ['interpolate', ['linear'], ['get', 'u'], 15, 3, 45, 7], 16, ['interpolate', ['linear'], ['get', 'u'], 15, 9, 45, 18]]}});
   add({id: 'h_bau_pt', type: 'circle', source: 'baupt', maxzoom: 14, filter: ['==', ['get', 'k'], 'bau'], paint: {'circle-color': C.bau.c, 'circle-radius': 3.5, 'circle-stroke-color': '#fff', 'circle-stroke-width': 1}});
   for (const k of ['beleg', 'fsunfall', 'tuev']) add({id: 'h_' + k + '_pt', type: 'circle', source: 'hz', filter: ['==', ['get', 'k'], k], paint: {'circle-color': C[k].c, 'circle-radius': ['interpolate', ['linear'], ['zoom'], 10, 6, 16, 12], 'circle-stroke-color': '#fff', 'circle-stroke-width': 3}});
 
@@ -358,7 +366,8 @@ function show(p) {
   } else {
     let title = p.n || c.t; if (p.k === 'fahrrad' && p.von) title += ` (${p.von} bis ${p.bis})`;
     h += `<h3>${esc(title)}</h3>${p.art ? `<p>${esc(p.art)}</p>` : ''}<p>${esc(p.why || c.why)}</p>`;
-    const tip = p.tip || c.tip; if (tip) h += `<p class="tip"><b>So machst du es richtig:</b> ${esc(tip)}</p>`;
+    const LEHRE = {2: 'Beim Abbiegen Schulterblick und Fußgänger/Radler durchlassen.', 3: 'Vorfahrt klären: Schilder lesen, langsam vortasten.', 4: 'Hier queren oft Fußgänger: bremsbereit fahren.', 6: 'Abstand halten und Spurwechsel mit Schulterblick.', 1: 'Geschwindigkeit an die Strecke anpassen.', 5: 'Mit öffnenden Türen und ausparkenden Autos rechnen.'};
+    const tip = p.k === 'uschwer' ? (LEHRE[p.ut] || '') + ' ' + c.tip : p.tip || c.tip; if (tip) h += `<p class="tip"><b>So machst du es richtig:</b> ${esc(tip)}</p>`;
     if (p.src && /^https:\/\//.test(p.src)) h += `<p class="note">Quelle: <a href="${esc(p.src)}" target="_blank" rel="noopener">${esc(new URL(p.src).hostname.replace('www.', ''))}</a></p>`;
   }
   $('cb').innerHTML = h; $('card').style.display = 'block';
