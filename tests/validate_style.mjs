@@ -12,7 +12,7 @@ globalThis.Blob=class{constructor(c){this.c=c}async text(){return Buffer.concat(
 globalThis.fetch=async u=>{const b=fs.readFileSync(WEB+u);let done=false;return{ok:true,body:{getReader:()=>({read:async()=>done?{done:true}:(done=true,{done:false,value:b})})}}};
 const layers=[],sources={};let handlers={};let style;
 globalThis.window={};
-globalThis.maplibregl={addProtocol(){},NavigationControl:class{},Map:class{constructor(o){style=o.style}addControl(){}on(e,f){handlers[e]=f}addSource(i,s){sources[i]={type:s.type,data:{type:'FeatureCollection',features:[]}}}addLayer(l){layers.push(l)}getLayer(i){return layers.find(l=>l.id===i)||style.layers.find(l=>l.id===i)}setLayoutProperty(i,k,v){const l=this.getLayer(i);if(!l)throw new Error('no layer '+i);(l.layout=l.layout||{})[k]=v}setPaintProperty(i,k,v){const l=this.getLayer(i);if(!l)throw new Error('no layer '+i);(l.paint=l.paint||{})[k]=v}setFilter(i,f){const l=this.getLayer(i);if(!l)throw new Error('no layer '+i);l.filter=f}getBounds(){return{contains:()=>true}}fitBounds(){}flyTo(){}getStyle(){return{layers}}}};
+globalThis.maplibregl={addProtocol(){},NavigationControl:class{},Map:class{constructor(o){style=o.style}addControl(){}on(e,f){handlers[e]=f}addSource(i,s){sources[i]={type:s.type,data:{type:'FeatureCollection',features:[]}}}addLayer(l){layers.push(l)}getLayer(i){return layers.find(l=>l.id===i)||style.layers.find(l=>l.id===i)}setLayoutProperty(i,k,v){const l=this.getLayer(i);if(!l)throw new Error('no layer '+i);(l.layout=l.layout||{})[k]=v}setPaintProperty(i,k,v){const l=this.getLayer(i);if(!l)throw new Error('no layer '+i);(l.paint=l.paint||{})[k]=v}setFilter(i,f){const l=this.getLayer(i);if(!l)throw new Error('no layer '+i);l.filter=f}getBounds(){return{contains:()=>true}}fitBounds(){}flyTo(){}setMaxBounds(){}once(){}getSource(i){return{setData(d){sources[i].data=d}}}getStyle(){return{layers}}}};
 window.maplibregl=globalThis.maplibregl;
 eval(fs.readFileSync(WEB+'app.js','utf8'));
 await handlers.load();
@@ -21,4 +21,5 @@ style.sources=sources; style.layers=[...style.layers,...layers];
 const errs=validateStyleMin(style);
 console.log('layers',style.layers.length,'errors',errs.length);if(errs.length)process.exitCode=1;for(const e of errs.slice(0,20))console.log(e.message);
 console.log('view:',els.vl.innerHTML.slice(0,300));
+console.log('chips:',els.weak.innerHTML.slice(0,200));
 console.log('kinfo:',els.kinfo.textContent);

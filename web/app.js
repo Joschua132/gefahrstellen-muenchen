@@ -34,26 +34,34 @@ const C = {
 };
 /* Schwachstellen-Auswahl: jede fasst eine oder mehrere Kategorien zusammen */
 const W = [
-  {id:'rvl',t:'Rechts vor links',c:'#1971c2',k:['rvl']},
-  {id:'spiel',t:'Spielstraßen',c:'#2f9e44',k:['spiel','spielf']},
-  {id:'einbahn',t:'Einbahnstraßen',c:'#ae3ec9',k:[]},
-  {id:'tempo',t:'Tempolimits',c:'#f59f00',k:['t30zone']},
-  {id:'kinder',t:'Kinder, Schulen, Kitas',c:'#e64980',k:['schule','kita','spielplatz']},
-  {id:'zebra',t:'Zebrastreifen',c:'#495057',k:['zebra']},
-  {id:'ampel',t:'Ampeln',c:'#fd7e14',k:['ampel']},
-  {id:'tram',t:'Straßenbahn',c:'#f08c00',k:['tramstr','tramx','tramhalt']},
-  {id:'rad',t:'Fahrradstraßen',c:'#0c8599',k:['fahrrad']},
-  {id:'bue',t:'Bahnübergänge',c:'#a61e4d',k:['bue']},
-  {id:'kreisel',t:'Kreisverkehre',c:'#3b5bdb',k:['kreisel','minikreisel']},
-  {id:'vorfahrt',t:'Vorfahrtstraßen (lückenhaft)',c:'#e8a200',k:['vorfahrt']},
-  {id:'stop',t:'Stoppschilder',c:'#e03131',k:['stop']},
-  {id:'schnell',t:'Tunnel & Auffahrten',c:'#5f3dc4',k:['tunnel','auffahrt']},
-  {id:'bus',t:'Bushaltestellen',c:'#0ca678',k:['bus']},
-  {id:'fuzo',t:'Fußgängerzonen',c:'#868e96',k:['fuzo']},
-  {id:'bau',t:'Baustellen',c:'#ff6b00',k:['bau','abau']},
-  {id:'unfall',t:'Unfälle',c:'#c92a2a',k:[]},
-  {id:'beleg',t:'Belegte Gefahrstellen',c:'#d7263d',k:['beleg','fsunfall','tuev']}
+  {id:'rvl',t:'Rechts vor links',c:'#1971c2',k:['rvl'],q:'est'},
+  {id:'spiel',t:'Spielstraßen',c:'#2f9e44',k:['spiel','spielf'],q:'amt'},
+  {id:'einbahn',t:'Einbahnstraßen',c:'#ae3ec9',k:[],q:'osm'},
+  {id:'tempo',t:'Tempolimits',c:'#f59f00',k:['t30zone'],q:'osm'},
+  {id:'kinder',t:'Kinder, Schulen, Kitas',c:'#e64980',k:['schule','kita','spielplatz'],q:'osm'},
+  {id:'zebra',t:'Zebrastreifen',c:'#495057',k:['zebra'],q:'teil'},
+  {id:'ampel',t:'Ampeln',c:'#fd7e14',k:['ampel'],q:'osm'},
+  {id:'tram',t:'Straßenbahn',c:'#f08c00',k:['tramstr','tramx','tramhalt'],q:'est'},
+  {id:'rad',t:'Fahrradstraßen',c:'#0c8599',k:['fahrrad'],q:'amt'},
+  {id:'bue',t:'Bahnübergänge',c:'#a61e4d',k:['bue'],q:'est'},
+  {id:'kreisel',t:'Kreisverkehre',c:'#3b5bdb',k:['kreisel','minikreisel'],q:'osm'},
+  {id:'vorfahrt',t:'Vorfahrtstraßen (lückenhaft)',c:'#e8a200',k:['vorfahrt'],q:'teil'},
+  {id:'stop',t:'Stoppschilder',c:'#e03131',k:['stop'],q:'teil'},
+  {id:'schnell',t:'Tunnel & Auffahrten',c:'#5f3dc4',k:['tunnel','auffahrt'],q:'osm'},
+  {id:'bus',t:'Bushaltestellen',c:'#0ca678',k:['bus'],q:'osm'},
+  {id:'fuzo',t:'Fußgängerzonen',c:'#868e96',k:['fuzo'],q:'amt'},
+  {id:'bau',t:'Baustellen',c:'#ff6b00',k:['bau','abau'],q:'amt'},
+  {id:'unfall',t:'Unfälle',c:'#c92a2a',k:[],q:'amt'},
+  {id:'beleg',t:'Belegte Gefahrstellen',c:'#d7263d',k:['beleg','fsunfall','tuev'],q:'rech'}
 ];
+/* Wie verlässlich ist eine Ebene? */
+const QD = {
+  amt:['Amtlich','#0b6e4f','Daten der Stadt München oder der Statistischen Ämter.'],
+  osm:['OpenStreetMap','#1971c2','Von Freiwilligen erfasst, in München meist gut gepflegt.'],
+  teil:['Nur teilweise erfasst','#e8a200','In OpenStreetMap fehlen viele dieser Stellen. Fehlt ein Punkt, heißt das nichts.'],
+  est:['Geschätzt','#ae3ec9','Aus Kartendaten berechnet. Schilder vor Ort gehen vor.'],
+  rech:['Recherche','#d7263d','Einzeln belegt, mit Quelle.']
+};
 const SPEEDS = [[10,'≤ 20','#7048e8'],[30,'30','#37b24d'],[40,'40','#94d82d'],[50,'50','#fab005'],[60,'60–70','#f76707'],[80,'≥ 80','#e03131']];
 const UTYP = {1:'Fahrunfall',2:'Abbiegen',3:'Einbiegen / Kreuzen',4:'Fußgänger quert',5:'Ruhender Verkehr',6:'Längsverkehr',7:'Sonstiges'};
 const UART = {1:'Zusammenstoß mit anfahrendem/haltendem Fahrzeug',2:'Auffahren auf Vorausfahrenden',3:'Seitlicher Zusammenstoß gleiche Richtung',4:'Gegenverkehr',5:'Einbiegen / Kreuzen',6:'Zusammenstoß mit Fußgänger',7:'Aufprall auf Hindernis',8:'Abkommen rechts',9:'Abkommen links',0:'Sonstige Art'};
@@ -76,11 +84,13 @@ const now = new Date();
 $('kday').value = isoDay(now); $('bday').value = isoDay(now);
 $('khour').value = Math.min(21, Math.max(5, now.getHours()));
 
-let META = null, HZ = null, UNF = null;
+let META = null, HZ = null, UNF = null, BAS = null;
 
 /* ---------- Seitenleiste ---------- */
 function renderWeak() {
-  $('weak').innerHTML = W.map(w => `<button data-w="${w.id}" style="--c:${w.c}" aria-pressed="${S.on.includes(w.id)}"><span class="dot"></span>${esc(w.t)}</button>`).join('');
+  const T = totals();
+  $('weak').innerHTML = W.map(w => `<button data-w="${w.id}" style="--c:${w.c}" aria-pressed="${S.on.includes(w.id)}"><span class="dot"></span>${esc(w.t)}${T[w.id] != null ? `<small>${nf(T[w.id])}</small>` : ''}</button>`).join('');
+  const n = S.on.length; $('sum').textContent = n ? `${n} ${n === 1 ? 'Schwachstelle' : 'Schwachstellen'} gewählt · Details` : 'Schwachstelle oben wählen';
   for (const id of ['tempo','kinder','bau','unfall']) $('opt-' + id).hidden = !S.on.includes(id);
 }
 $('weak').addEventListener('click', e => {
@@ -99,7 +109,7 @@ $('utyp').innerHTML = Object.entries(UTYP).map(([v,l]) => `<button class="chip" 
 $('utyp').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return; const v = +b.dataset.v;
   S.utyp = S.utyp.includes(v) ? S.utyp.filter(x => x !== v) : [...S.utyp, v];
-  b.setAttribute('aria-pressed', S.utyp.includes(v)); saveS(); apply(); count();
+  b.setAttribute('aria-pressed', S.utyp.includes(v)); saveS(); apply(); renderWeak(); count();
 });
 renderWeak();
 
@@ -107,7 +117,7 @@ renderWeak();
 const dark = () => { const t = document.documentElement.dataset.theme; return t ? t === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches; };
 const PAL = () => dark()
   ? {bg:'#0f1714',park:'#16301f',water:'#123a4f',rail:'#56625c',case:'#05080a',minor:'#3a4741',sec:'#58676a',major:'#8a6d2c',mway:'#a35d32',label:'#d8e2dc',halo:'#0f1714',bez:'#9fb2a8'}
-  : {bg:'#f2efe9',park:'#cfe8c8',water:'#aad3df',rail:'#a5a9a7',case:'#c6c1b6',minor:'#ffffff',sec:'#ffffff',major:'#fcd68a',mway:'#f6a96b',label:'#3c4043',halo:'#ffffff',bez:'#5f6b66'};
+  : {bg:'#f3f2ee',park:'#dcebd6',water:'#bcdbe7',rail:'#b3b6b4',case:'#d3cfc6',minor:'#ffffff',sec:'#ffffff',major:'#f6e6bd',mway:'#f1cfa2',label:'#3c4043',halo:'#ffffff',bez:'#5f6b66'};
 const base = location.href.replace(/[#?].*$/, '').replace(/[^/]*$/, '');
 const gl = (() => { try { const c = document.createElement('canvas'); return !!(c.getContext('webgl2') || c.getContext('webgl')); } catch (e) { return false; } })();
 if (!gl || !window.maplibregl) { $('load').innerHTML = '<b>Die Karte braucht WebGL.</b><span>Bitte in einem aktuellen Browser öffnen.</span>'; }
@@ -142,7 +152,6 @@ const showProg = () => { const el = $('pr'); if (el) el.textContent = (Object.va
 
 const w = (a, b) => ['interpolate', ['exponential', 1.6], ['zoom'], 11, a, 18, b];
 const meters = m => ['interpolate', ['exponential', 2], ['zoom'], 10, m * 1024 / 104500, 20, m * 1048576 / 104500];
-const PT = {rvl:12.5, bus:14, zebra:13, ampel:13, stop:12.5, spielplatz:13.5, kita:11.5, schule:11, tramx:12, tramhalt:11, bue:11};
 
 if (map) map.on('load', async () => {
   let roads, bas;
@@ -166,7 +175,7 @@ if (map) map.on('load', async () => {
   add({id: 'rail', type: 'line', source: 'base', filter: ['==', ['get', 'k'], 'rail'], paint: {'line-color': P.rail, 'line-width': w(0.8, 3), 'line-dasharray': [4, 2]}});
   /* Flächen unter den Straßen */
   for (const k of ['t30zone', 'fuzo', 'spielf', 'bau']) add({id: 'h_' + k, type: 'fill', source: 'hz', filter: ['==', ['get', 'k'], k], paint: {'fill-color': C[k].c, 'fill-opacity': k === 't30zone' ? .12 : .35, 'fill-outline-color': C[k].c}});
-  add({id: 'kids', type: 'circle', source: 'hz', minzoom: 11, filter: ['match', ['get', 'k'], ['schule', 'kita'], true, false], paint: {'circle-radius': meters(300), 'circle-color': '#e64980', 'circle-opacity': .12, 'circle-blur': .6}});
+  add({id: 'kids', type: 'circle', source: 'hz', filter: ['match', ['get', 'k'], ['schule', 'kita'], true, false], paint: {'circle-radius': meters(300), 'circle-color': '#e64980', 'circle-opacity': .12, 'circle-blur': .6}});
   /* Straßen wie in Google Maps: Hülle + Füllung je Klasse */
   const cls = (a, b, c, d, e) => ['match', ['get', 'c'], [0, 1], a, 2, b, 3, c, 4, d, e];
   add({id: 'rcase', type: 'line', source: 'roads', layout: {'line-cap': 'round', 'line-join': 'round'}, paint: {'line-color': P.case, 'line-width': ['interpolate', ['exponential', 1.6], ['zoom'], 11, cls(2.6, 2.2, 1.8, 1.4, .8), 18, cls(28, 24, 20, 17, 14)]}});
@@ -182,20 +191,24 @@ if (map) map.on('load', async () => {
   add({id: 'blabels', type: 'symbol', source: 'base', maxzoom: 13.5, filter: ['==', ['get', 'k'], 'bezirk'], layout: {'symbol-placement': 'line', 'symbol-spacing': 400, 'text-field': ['get', 'n'], 'text-font': ['NotoSansItalic'], 'text-size': 12}, paint: {'text-color': P.bez, 'text-halo-color': P.halo, 'text-halo-width': 1.5}});
   /* Unfälle */
   add({id: 'u_heat', type: 'heatmap', source: 'unf', maxzoom: 15, paint: {'heatmap-radius': ['interpolate', ['linear'], ['zoom'], 10, 4, 15, 18], 'heatmap-opacity': ['interpolate', ['linear'], ['zoom'], 13, .8, 15, 0], 'heatmap-intensity': ['interpolate', ['linear'], ['zoom'], 10, .6, 15, 1.5], 'heatmap-color': ['interpolate', ['linear'], ['heatmap-density'], 0, 'rgba(0,0,0,0)', .2, '#ffd8a8', .5, '#ff922b', .8, '#e03131', 1, '#862e9c']}});
-  add({id: 'h_unfall', type: 'circle', source: 'unf', minzoom: 13.5, paint: {'circle-radius': ['interpolate', ['linear'], ['zoom'], 14, 3, 18, 7], 'circle-color': ['match', ['get', 'kat'], 1, '#000000', 2, '#c92a2a', '#ff8787'], 'circle-stroke-color': '#fff', 'circle-stroke-width': 1, 'circle-opacity': ['interpolate', ['linear'], ['zoom'], 13.5, 0, 14.5, 1]}});
+  add({id: 'h_unfall', type: 'circle', source: 'unf', minzoom: 13, paint: {'circle-radius': ['interpolate', ['linear'], ['zoom'], 14, 3, 18, 7], 'circle-color': ['match', ['get', 'kat'], 1, '#000000', 2, '#c92a2a', '#ff8787'], 'circle-stroke-color': '#fff', 'circle-stroke-width': 1, 'circle-opacity': ['interpolate', ['linear'], ['zoom'], 13.5, 0, 14.5, 1]}});
   /* Punkte */
   for (const k of ['spielplatz', 'bus', 'ampel', 'zebra', 'kita', 'schule', 'rvl', 'stop', 'tramx', 'tramhalt', 'bue', 'minikreisel', 'fuzo_pt']) {
     if (!C[k]) continue;
-    add({id: 'h_' + k + '_pt', type: 'circle', source: 'hz', minzoom: PT[k] || 11, filter: ['all', ['==', ['get', 'k'], k], ['==', ['geometry-type'], 'Point']], paint: {'circle-color': C[k].c, 'circle-radius': ['interpolate', ['linear'], ['zoom'], 12, 2.5, 16, 7, 18, 10], 'circle-stroke-color': '#fff', 'circle-stroke-width': 1}});
+    /* auf jeder Zoomstufe sichtbar: herausgezoomt kleine Punkte, nah größere mit Rand */
+    add({id: 'h_' + k + '_pt', type: 'circle', source: 'hz', filter: ['all', ['==', ['get', 'k'], k], ['==', ['geometry-type'], 'Point']], paint: {'circle-color': C[k].c, 'circle-radius': ['interpolate', ['linear'], ['zoom'], 10, 1.6, 12, 2.6, 14, 4.5, 16, 7, 18, 10], 'circle-stroke-color': '#fff', 'circle-stroke-width': ['interpolate', ['linear'], ['zoom'], 11, 0, 13, 1], 'circle-opacity': .9}});
   }
   add({id: 'h_bau_pt', type: 'circle', source: 'baupt', maxzoom: 14, filter: ['==', ['get', 'k'], 'bau'], paint: {'circle-color': C.bau.c, 'circle-radius': 3.5, 'circle-stroke-color': '#fff', 'circle-stroke-width': 1}});
   for (const k of ['beleg', 'fsunfall', 'tuev']) add({id: 'h_' + k + '_pt', type: 'circle', source: 'hz', filter: ['==', ['get', 'k'], k], paint: {'circle-color': C[k].c, 'circle-radius': ['interpolate', ['linear'], ['zoom'], 10, 6, 16, 12], 'circle-stroke-color': '#fff', 'circle-stroke-width': 3}});
 
-  apply(); count(); recolor();
+  /* Gewählter Stadtbezirk: Umgebung abgedunkelt */
+  map.addSource('mask', {type: 'geojson', data: {type: 'FeatureCollection', features: []}});
+  add({id: 'mask', type: 'fill', source: 'mask', paint: {'fill-color': P.bg, 'fill-opacity': .72}});
+  add({id: 'mask-line', type: 'line', source: 'mask', paint: {'line-color': '#0b6e4f', 'line-width': 3}});
+  BAS = bas;
+  apply(); renderWeak(); count(); recolor(); area(false);
   $('load').remove();
-  map.on('moveend', count);
   map.on('click', onClick);
-  if (S.bez) fly(S.bez, false);
 });
 
 /* Welche Kartenebenen gehören zu welcher Schwachstelle */
@@ -215,7 +228,7 @@ function loadUnf() {
   unfLoading = unfLoading || getJSON('data/unfaelle.json', 'u').then(d => {
     UNF = d;
     map.getSource('unf').setData({type: 'FeatureCollection', features: d.rows.map(r => ({type: 'Feature', geometry: {type: 'Point', coordinates: [r[0], r[1]]}, properties: {j: r[2], m: r[3], h: r[4], wd: r[5], kat: r[6], art: r[7], typ: r[8], rad: r[9], fuss: r[11]}}))});
-    count();
+    renderWeak(); count();
   }).catch(() => { unfLoading = null; });
   return unfLoading;
 }
@@ -252,40 +265,77 @@ function kids() {
   if (map && map.getLayer('kids')) map.setPaintProperty('kids', 'circle-opacity', .05 + .35 * k);
 }
 for (const id of ['kday', 'khour']) $(id).addEventListener('input', kids);
-$('bday').addEventListener('input', () => { apply(); count(); });
+$('bday').addEventListener('input', () => { apply(); renderWeak(); count(); });
 
-/* Zähler für Ausschnitt oder Stadtbezirk */
+/* Gesamtzahlen je Schwachstelle: ganz München oder gewählter Bezirk */
 function anchor(g) { return g.type === 'Point' ? g.coordinates : g.type === 'LineString' ? g.coordinates[0] : g.type === 'Polygon' || g.type === 'MultiLineString' ? g.coordinates[0][0] : g.coordinates[0][0][0]; }
+let TOT = {};
+function totals() {
+  if (!HZ || !META) return {};
+  const key = S.bez + '|' + S.utyp.join() + '|' + (UNF ? 1 : 0) + '|' + ($('bday').value || '');
+  if (TOT.key === key) return TOT.v;
+  const n = {}, day = $('bday').value || isoDay(new Date());
+  for (const f of HZ.features) {
+    const p = f.properties;
+    if (S.bez && p.z !== S.bez) continue;
+    if (p.k === 'bau' && !((p.s || '0000') <= day && (p.e || '9999') >= day)) continue;
+    n[p.k] = (n[p.k] || 0) + 1;
+  }
+  const v = {};
+  for (const g of W) v[g.id] = g.k.length ? g.k.reduce((a, k) => a + (n[k] || 0), 0) : null;
+  v.einbahn = S.bez ? null : META.anzahl.einbahn;
+  v.tempo = null;  /* Tempo ist eine Straßenfärbung, keine Anzahl */
+  v.unfall = UNF && !S.bez ? UNF.rows.filter(r => S.utyp.includes(r[8])).length : null;
+  TOT = {key, v};
+  return v;
+}
 function count() {
   if (!HZ || !map) return;
-  const bb = map.getBounds(), z = S.bez, n = {};
-  const inside = (f, c) => z ? f.properties.z === z : bb.contains(c);
-  for (const f of HZ.features) { const k = f.properties.k; if (inside(f, anchor(f.geometry))) n[k] = (n[k] || 0) + 1; }
-  let un = 0;
-  if (S.on.includes('unfall') && UNF) for (const r of UNF.rows) if (S.utyp.includes(r[8]) && (z ? false : bb.contains([r[0], r[1]]))) un++;
-  const li = [];
+  const T = totals(), li = [];
   for (const g of W) {
     if (!S.on.includes(g.id)) continue;
-    let v = g.k.reduce((a, k) => a + (n[k] || 0), 0);
-    if (g.id === 'unfall') { if (z) continue; v = un; }
-    if (g.id === 'einbahn') { li.push(`<li><span>${esc(g.t)}</span><b>${nf(META.anzahl.einbahn)} Abschnitte (Stadt)</b></li>`); continue; }
-    if (g.id === 'tempo') continue;
-    li.push(`<li><span>${esc(g.t)}</span><b>${nf(v)}</b></li>`);
+    const q = QD[g.q] || QD.osm;
+    let v = T[g.id] != null ? nf(T[g.id]) : '–';
+    if (g.id === 'tempo') v = 'alle Straßen';
+    if (g.id === 'einbahn' && S.bez) v = 'siehe Karte';
+    if (g.id === 'unfall' && !UNF) v = 'lädt …';
+    if (g.id === 'unfall' && S.bez) v = 'siehe Karte';
+    li.push(`<li style="--c:${g.c}"><i></i><span>${esc(g.t)}</span><b>${v}</b><span class="q" style="--qc:${q[1]}">${esc(q[0])}</span></li>`);
   }
-  $('vt').textContent = z ? 'Im Bezirk ' + (META.bezirke.find(b => b[0] === z) || [0, ''])[1] : 'In diesem Kartenausschnitt';
-  $('vl').innerHTML = li.join('') || '<li>Wähle oben eine Schwachstelle.</li>';
+  const bn = S.bez ? (META.bezirke.find(b => b[0] === S.bez) || [0, ''])[1] : '';
+  $('vt').textContent = S.bez ? 'Im Bezirk ' + bn : 'In ganz München';
+  $('vl').innerHTML = li.join('') || '<li class="empty">Wähle oben eine Schwachstelle.</li>';
+  $('ql').innerHTML = Object.values(QD).map(q => `<li><span class="q" style="--qc:${q[1]}"><b>${esc(q[0])}</b></span> ${esc(q[2])}</li>`).join('');
 }
 
-/* Stadtbezirk wählen */
-function fly(z, animate = true) {
-  const b = META.bezirke.find(x => x[0] === z); if (!b) return;
-  map.fitBounds([[b[2][0], b[2][1]], [b[2][2], b[2][3]]], {padding: 30, animate});
+/* Stadtbezirk wählen: hervorheben, Karte darauf begrenzen */
+const CITY = [[11.2, 47.98], [11.9, 48.33]];
+function area(animate = true) {
+  const b = S.bez && META.bezirke.find(x => x[0] === S.bez);
+  $('bez').classList.toggle('on', !!b); $('bezx').hidden = !b;
+  const src = map.getSource && map.getSource('mask');
+  if (!b) {
+    if (src) src.setData({type: 'FeatureCollection', features: []});
+    if (map.setMaxBounds) map.setMaxBounds(CITY);
+    if (animate) map.flyTo({center: [11.565, 48.14], zoom: 11.5});
+    return;
+  }
+  const rings = [];
+  for (const f of (BAS ? BAS.features : [])) {
+    if (f.properties.k !== 'bezirk' || f.properties.z !== S.bez) continue;
+    const g = f.geometry, ls = g.type === 'LineString' ? [g.coordinates] : g.coordinates;
+    for (const r of ls) if (r.length > 3) { const c = r.slice(); const a = c[0], e = c[c.length - 1]; if (a[0] !== e[0] || a[1] !== e[1]) c.push(a); rings.push(c); }
+  }
+  const world = [[10.5, 47.5], [12.6, 47.5], [12.6, 48.8], [10.5, 48.8], [10.5, 47.5]];
+  if (src) src.setData({type: 'Feature', properties: {}, geometry: {type: 'Polygon', coordinates: [world, ...rings]}});
+  const [x0, y0, x1, y1] = b[2], px = (x1 - x0) * .35, py = (y1 - y0) * .35;
+  if (map.setMaxBounds) map.setMaxBounds(null);
+  map.fitBounds([[x0, y0], [x1, y1]], {padding: 40, animate});
+  const lock = () => map.setMaxBounds && map.setMaxBounds([[x0 - px, y0 - py], [x1 + px, y1 + py]]);
+  if (animate && map.once) map.once('moveend', lock); else lock();
 }
-$('bez').addEventListener('change', e => {
-  S.bez = +e.target.value; saveS(); apply();
-  if (S.bez) fly(S.bez); else map.flyTo({center: [11.565, 48.14], zoom: 12});
-  count();
-});
+$('bez').addEventListener('change', e => { S.bez = +e.target.value; saveS(); apply(); area(); renderWeak(); count(); });
+$('bezx').addEventListener('click', () => { S.bez = 0; $('bez').value = '0'; saveS(); apply(); area(); renderWeak(); count(); });
 
 /* Detailkarte */
 function onClick(e) {
@@ -327,12 +377,12 @@ $('res').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return; const f = HZ.features[+b.dataset.i];
   const w0 = W.find(g => g.k.includes(f.properties.k));
   if (w0 && !S.on.includes(w0.id)) { S.on.push(w0.id); saveS(); renderWeak(); apply(); }
-  map.flyTo({center: anchor(f.geometry), zoom: 17}); show(f.properties); side.classList.remove('open');
+  map.flyTo({center: anchor(f.geometry), zoom: 17}); show(f.properties); sheet.classList.remove('open'); $('res').innerHTML = ''; $('q').blur();
 });
 
-/* Mobil: Seitenleiste als Blatt */
-const side = $('side'), tog = $('tog');
-tog.onclick = () => { const o = side.classList.toggle('open'); tog.setAttribute('aria-expanded', o); };
+/* Handy: unteres Blatt auf- und zuklappen */
+const sheet = $('sheet'), tog = $('tog');
+tog.onclick = () => { const o = sheet.classList.toggle('open'); tog.setAttribute('aria-expanded', o); };
 
 /* Hell/Dunkel */
 function recolor() {
@@ -344,6 +394,7 @@ function recolor() {
   map.setPaintProperty('road', 'line-color', cls(q.mway, q.major, q.major, q.sec, q.minor));
   map.setPaintProperty('labels', 'text-color', q.label); map.setPaintProperty('labels', 'text-halo-color', q.halo);
   map.setPaintProperty('bezirk', 'line-color', q.bez);
+  if (map.getLayer('mask')) map.setPaintProperty('mask', 'fill-color', q.bg);
 }
 new MutationObserver(recolor).observe(document.documentElement, {attributes: true, attributeFilter: ['data-theme']});
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change', recolor);
