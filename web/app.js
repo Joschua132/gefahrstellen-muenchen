@@ -34,9 +34,13 @@ const C = {
   uschwer:{t:'Unfallschwerpunkt (berechnet)',c:'#7d0000',why:'Hier haben sich in fünf Jahren mindestens 15 Unfälle mit Verletzten gehäuft.',tip:'Besonders vorausschauend fahren: Tempo raus, Blick auf Abbieger, Radler und Fußgänger.'},
   busspur:{t:'Busspur (lückenhaft)',c:'#0ca678',why:'Fahrstreifen nur für Linienbusse (Zeichen 245), laut OpenStreetMap. Viele Busspuren fehlen noch in den Daten.',tip:'Nicht befahren (Zeichen 245). Ist die Linie zur Busspur gestrichelt, darfst du sie zum Rechtsabbiegen überqueren: vorher Spiegel und Schulterblick, Busse und Radler haben Vorrang.'},
   beruhigung:{t:'Schwelle oder Engstelle',c:'#5c7cfa',why:'Bauliche Verkehrsberuhigung laut OpenStreetMap: Schwelle, Aufpflasterung, Verengung oder Versatz.',tip:'Rechtzeitig abbremsen und langsam drüber. An Engstellen gilt: Wer das Hindernis auf seiner Seite hat, lässt den Gegenverkehr durch (§ 6 StVO).'},
+  gruenpfeil:{t:'Grünpfeil (lückenhaft)',c:'#2b8a3e',why:'Ampel mit grünem Pfeilschild (Zeichen 720) laut OpenStreetMap. Viele Grünpfeile fehlen noch in den Daten.',tip:'Bei Rot rechts abbiegen erst nach vollem Halt an der Haltlinie, dann langsam vortasten. Fußgänger und Radverkehr sowie der Querverkehr mit Grün haben Vorrang: niemanden behindern oder gefährden (§ 37 Abs. 2 Nr. 1 StVO). Du musst nicht fahren: Im Zweifel auf Grün warten.'},
+  abbiegen:{t:'Mehrspurig abbiegen (lückenhaft)',c:'#1c7ed6',why:'Mehrere Fahrstreifen mit Abbiegepfeilen vor der Kreuzung laut OpenStreetMap. Nicht überall sind die Pfeile erfasst.',tip:'Früh auf Wegweiser und Pfeile auf der Fahrbahn (Zeichen 297) achten und rechtzeitig einordnen: Spiegel, Blinker, Schulterblick (§ 9 Abs. 1 StVO). Sind die Fahrstreifen durch Linien getrennt, musst du dem Pfeil deines Streifens folgen. Falsch eingeordnet? Nicht über die durchgezogene Linie wechseln, sondern weiterfahren und neu planen.'},
+  busfahrbahn:{t:'Bus hält auf der Fahrbahn (lückenhaft)',c:'#087f5b',why:'Bushaltestelle ohne Busbucht laut OpenStreetMap: Der Bus hält auf deinem Fahrstreifen. Bei vielen Haltestellen fehlt die Angabe.',tip:'Hält der Bus vor dir: nicht hektisch überholen, auf Fahrgäste achten, die vor oder hinter dem Bus über die Straße gehen. Mit Warnblinker nur mit Schrittgeschwindigkeit vorbei, auch im Gegenverkehr. Blinkt er zum Abfahren: Abfahren ermöglichen, notfalls warten (§ 20 StVO).'},
   zeit:{t:'Prüfgebiet (geschätzt)',c:'#3b528b',why:'So viele Minuten braucht man ungefähr von der Prüfstelle bis hierher, mit typischem Tagesverkehr und Ampeln.',tip:'Die Prüfung endet wieder an der Prüfstelle. Straßen mit wenigen Minuten kommen in fast jeder Prüfung vor: Diese Gegend solltest du besonders gut kennen.'},
   pgstart:{t:'Startpunkt der Prüfung',c:'#3b528b',why:'Von hier aus ist das Prüfgebiet berechnet.',tip:'Lerne die Umgebung des Startpunkts besonders gut: Ausfahrt vom Gelände, erste Kreuzungen, nächste Schnellstraße.'},
   grenze:{t:'Rand des Prüfgebiets (geschätzt)',c:'#3b528b',why:'Bis hierhin und wieder zurück passt in die Fahrzeit der Prüfung.',tip:'Weiter draußen wird es selten. Übe vor allem innerhalb dieser Linie, auch Schnellstraße und Autobahn, weil sie Teil der Prüfung sind.'},
+  dichte:{t:'Häufige Prüfungsstraße (geschätzt)',c:'#1864ab',why:'Nah an TÜV-Stellen und Fahrschulen, von denen Prüfungen starten. Je kräftiger die Farbe, desto öfter führt eine Prüfungsfahrt hier vermutlich entlang. Berechnet aus Fahrzeiten, keine echten Prüfungsrouten.',tip:'Diese Straßen besonders oft üben: Spurwahl, Abbiegen, Vorfahrt und Tempolimit sollten hier sicher sitzen.'},
   unfall:{t:'Unfall mit Verletzten',c:'#c92a2a',why:'',tip:''},
   beleg:{t:'Belegte Gefahrstelle',c:'#d7263d',why:'',tip:''},
   fsunfall:{t:'Prüfung & Fahrschule',c:'#7b2cbf',why:'',tip:''},
@@ -68,8 +72,11 @@ const W = [
   {id:'uschwer',t:'Unfallschwerpunkte',c:'#7d0000',k:['uschwer'],q:'est',g:'aktuell'},
   {id:'busspur',t:'Busspuren',c:'#0ca678',k:['busspur'],q:'teil',g:'strasse'},
   {id:'beruhigung',t:'Schwellen & Engstellen',c:'#5c7cfa',k:['beruhigung','engstelle'],q:'osm',g:'strasse'},
+  {id:'gruenpfeil',t:'Grünpfeil',c:'#2b8a3e',k:['gruenpfeil'],q:'teil',g:'vorfahrt'},
+  {id:'abbiegen',t:'Mehrspurig abbiegen',c:'#1c7ed6',k:['abbiegen'],q:'teil',g:'vorfahrt'},
   {id:'unfall',t:'Unfälle',c:'#c92a2a',k:[],q:'amt',g:'aktuell'},
-  {id:'beleg',t:'Belegte Gefahrstellen',c:'#d7263d',k:['beleg','fsunfall','tuev'],q:'rech',g:'aktuell'}
+  {id:'beleg',t:'Belegte Gefahrstellen',c:'#d7263d',k:['beleg','fsunfall','tuev'],q:'rech',g:'aktuell'},
+  {id:'dichte',t:'Häufige Prüfungsstraßen',c:'#1864ab',k:[],q:'est',g:'aktuell'}
 ];
 /* Wie verlässlich ist eine Ebene? Sichtbar am Thema nur bei „geschätzt“ und „lückenhaft“, alles im Dialog „Über die App & Daten“ */
 const QD = {
@@ -366,8 +373,11 @@ if (map) map.on('load', async () => {
   add({id: 'h_pg_grenze', type: 'line', source: 'pg', filter: ['all', ['==', ['get', 'k'], 'grenze'], ['==', ['get', 'm'], 15]], paint: {'line-color': PGC[0], 'line-width': 3}});
   add({id: 'h_pg_grenze2', type: 'line', source: 'pg', filter: ['all', ['==', ['get', 'k'], 'grenze'], ['!=', ['get', 'm'], 15]], paint: {'line-color': PGC[0], 'line-width': 2.5, 'line-dasharray': [3, 2]}});
   add({id: 'h_pg_start', type: 'circle', source: 'pg', filter: ['==', ['get', 'k'], 'pgstart'], paint: {'circle-color': PGC[0], 'circle-radius': 8, 'circle-stroke-color': '#fff', 'circle-stroke-width': 3}});
+  /* Häufige Prüfungsstraßen: Stufe 1 (hell) bis 6 (kräftig) */
+  map.addSource('dichte', {...GJ, data: FC()});
+  add({id: 'h_dichte', type: 'line', source: 'dichte', layout: {'line-cap': 'round', visibility: 'none'}, paint: {'line-color': ['match', ['get', 's'], 1, '#d3f9d8', 2, '#8ce99a', 3, '#40c057', 4, '#1c7ed6', 5, '#1864ab', '#0b3d91'], 'line-width': ['interpolate', ['linear'], ['zoom'], 11, ['*', .4, ['get', 's']], 18, ['+', 4, ['get', 's']]], 'line-opacity': .85}});
   /* Punkte */
-  for (const k of ['spielplatz', 'bus', 'ampel', 'zebra', 'kita', 'schule', 'rvl', 'stop', 'tramx', 'tramhalt', 'bue', 'minikreisel', 'beruhigung', 'fuzo_pt', 'vfa', 'vfs', 'kinderschild', 'engstelle']) {
+  for (const k of ['spielplatz', 'bus', 'ampel', 'zebra', 'kita', 'schule', 'rvl', 'stop', 'tramx', 'tramhalt', 'bue', 'minikreisel', 'beruhigung', 'fuzo_pt', 'vfa', 'vfs', 'kinderschild', 'engstelle', 'gruenpfeil', 'abbiegen', 'busfahrbahn']) {
     if (!C[k]) continue;
     /* auf jeder Zoomstufe sichtbar: herausgezoomt kleine Punkte, nah größere mit Rand */
     add({id: 'h_' + k + '_pt', type: 'circle', source: 'hz', filter: ['all', ['==', ['get', 'k'], k], ['==', ['geometry-type'], 'Point']], paint: k === 'vfa' ? {'circle-color': '#fff', 'circle-radius': ['interpolate', ['linear'], ['zoom'], 10, 1.8, 12, 2.8, 14, 4.5, 16, 7, 18, 10], 'circle-stroke-color': C.vfa.c, 'circle-stroke-width': ['interpolate', ['linear'], ['zoom'], 10, 1, 14, 2, 18, 3.5]} : {'circle-color': C[k].c, 'circle-radius': ['interpolate', ['linear'], ['zoom'], 10, 1.6, 12, 2.6, 14, 4.5, 16, 7, 18, 10], 'circle-stroke-color': '#fff', 'circle-stroke-width': ['interpolate', ['linear'], ['zoom'], 11, 0, 13, 1], 'circle-opacity': .9}});
@@ -403,6 +413,7 @@ function layersFor(id) {
   if (id === 'kinder') out.push('kids');
   if (id === 'unfall') out.push('u_heat', 'h_unfall');
   if (id === 'bau') out.push('h_bau_pt');
+  if (id === 'dichte') out.push('h_dichte');
   return out;
 }
 /* Unfalldaten erst laden, wenn die Ebene zum ersten Mal eingeschaltet wird */
@@ -414,6 +425,15 @@ function loadUnf() {
     TOT = {}; render();
   }).catch(() => { unfLoading = null; });
   return unfLoading;
+}
+
+/* Häufige Prüfungsstraßen erst laden, wenn die Ebene zum ersten Mal eingeschaltet wird */
+let dichteLoading = null, DICHTE = null;
+function loadDichte() {
+  dichteLoading = dichteLoading || getJSON('data/pruefdichte.json', 'd').then(d => {
+    DICHTE = d; map.getSource('dichte').setData(d);
+  }).catch(() => { dichteLoading = null; });
+  return dichteLoading;
 }
 
 /* ---------- Prüfgebiet: erst Startpunkt wählen, dann Fläche laden ---------- */
@@ -512,6 +532,7 @@ function apply() {
   if (!map || !map.getLayer('road')) return;
   const hzOn = S.mode === 'gefahr' || S.pgHz;
   if (hzOn && S.on.includes('unfall') && !UNF) loadUnf();
+  if (hzOn && S.on.includes('dichte') && !DICHTE) loadDichte();
   for (const g of W) for (const l of layersFor(g.id)) if (map.getLayer(l)) map.setLayoutProperty(l, 'visibility', hzOn && S.on.includes(g.id) ? 'visible' : 'none');
   /* zuletzt gewähltes Thema oben */
   if (LAST && S.on.includes(LAST) && map.moveLayer) { for (const l of layersFor(LAST)) { const L = map.getLayer(l); if (L && L.type !== 'fill') map.moveLayer(l, 'mask'); } LAST = null; }
@@ -633,8 +654,11 @@ function show(p) {
   } else {
     let title = p.n || c.t; if (p.k === 'fahrrad' && p.von) title += ` (${p.von} bis ${p.bis})`;
     if (p.k === 'zeit') title = `Etwa ${p.m} bis ${p.m + 3} Minuten ab Startpunkt`;
+    if (p.k === 'dichte') title = `Stufe ${p.s} von 6`;
     if (p.k === 'grenze') title = `Grenze: ${fmtMin(p.m)} Hinweg`;
     h += `<h3>${esc(title)}</h3>${p.art ? `<p>${esc(p.art)}</p>` : ''}<p>${esc(p.why || c.why)}</p>`;
+    if (p.k === 'rvl' && p.b) h += `<p><b>Durch Warnschild (Zeichen 102) bestätigt</b></p>`;
+    if (p.tph && (p.k === 'bus' || p.k === 'tramhalt')) { const n = Math.max(1, Math.round(p.tph)), tr = p.k === 'tramhalt'; h += `<p><b>Etwa ${n} ${tr ? (n === 1 ? 'Tram' : 'Trams') : (n === 1 ? 'Bus' : 'Busse')} pro Stunde</b>${p.lin ? ` (${p.lin.includes(',') ? 'Linien' : 'Linie'} ${esc(p.lin.replace(/,/g, ', '))})` : ''}, werktags 7 bis 19 Uhr laut Fahrplan.</p><p class="note">Quelle: Münchner Verkehrs- und Tarifverbund GmbH (MVV), Soll-Fahrplan (CC BY 4.0).</p>`; }
     const tip = p.k === 'uschwer' ? (LEHRE[p.ut] || '') + ' ' + c.tip : p.tip || c.tip; if (tip) h += `<p class="tip"><b>So machst du es richtig:</b> ${esc(tip)}</p>`;
     if (p.q === 'foto' || ['vfa', 'vfs', 'kinderschild', 'engstelle'].includes(p.k)) h += `<p class="note">Quelle: Mapillary, automatisch auf Straßenfotos erkannt (CC BY-SA 4.0). Schilder vor Ort gehen vor.</p>`;
     if (p.src && /^https:\/\//.test(p.src)) h += `<p class="note">Quelle: <a href="${esc(p.src)}" target="_blank" rel="noopener">${esc(new URL(p.src).hostname.replace('www.', ''))}</a></p>`;

@@ -97,6 +97,15 @@ CAR = ["motorway", "trunk", "primary", "secondary", "tertiary", "unclassified", 
 CODE = {c: i for i, c in enumerate(CAR)}
 
 
+PFEIL = {"left": "←", "slight_left": "↖", "sharp_left": "↙", "through": "↑", "right": "→", "slight_right": "↗",
+         "sharp_right": "↘", "reverse": "↶", "merge_to_left": "↑", "merge_to_right": "↑", "none": "↑", "": "↑"}
+
+
+def pfeile(lanes):
+    """OSM turn:lanes ("left|through;right") als Pfeile ("← | ↑→")."""
+    return " | ".join("".join(dict.fromkeys(PFEIL.get(x, "↑") for x in lane.split(";"))) for lane in lanes.split("|"))
+
+
 def cluster(points, d):
     """Fasst Punkte zusammen, die näher als d Meter beieinander liegen."""
     cell, grid, out = m2d(d), {}, []
@@ -107,6 +116,40 @@ def cluster(points, d):
             out.append(p)
             grid.setdefault((cx, cy), []).append(p)
     return out
+
+
+TEMPO_SIGN = re.compile(r"^tempo_(\d+)$")
+TEMPO_OK = {20, 30, 40, 50, 60, 70, 80, 100, 120}  # übliche Stufen; seltene Werte sind oft Fehlerkennungen
+# Spielstraßen: Schrittgeschwindigkeit, ein Tempo-Schild gehört dort zur Nachbarstraße.
+# Autobahnen ohne Tempo in OSM haben oft Wechselverkehrszeichen: ein Foto zeigt nur einen Moment.
+TEMPO_SKIP = {"living_street", "motorway"}
+
+
+def tempo_from_signs(roads, geoms, tree, mly, rad=20, margin=3):
+    """Tempo aus Mapillary-Schildern für Segmente ohne Tempo in Overture.
+
+    Konservativ: Schild der nächsten Straße bis rad Meter zuordnen; liegt eine Straße mit
+    anderem Namen fast gleich nah (margin Meter), ist die Zuordnung unklar und wird verworfen.
+    Ein Segment bekommt ein Tempo nur, wenn alle ihm zugeordneten Schilder übereinstimmen.
+    """
+    if mly is None:
+        return {}
+    votes = collections.defaultdict(set)
+    for sg in mly["signs"]:
+        m = TEMPO_SIGN.match(sg["v"])
+        if not m or int(m[1]) not in TEMPO_OK:
+            continue
+        p = Point(sg["c"])
+        near = sorted((geoms[i].distance(p), i) for i in tree.query(p.buffer(m2d(rad))))
+        near = [(d, i) for d, i in near if d <= m2d(rad)]
+        if not near:
+            continue
+        d0, i0 = near[0]
+        if any(d < d0 + m2d(margin) and name(roads[i]) != name(roads[i0]) for d, i in near[1:]):
+            continue
+        if maxspeed(roads[i0]) is None and roads[i0]["class"] not in TEMPO_SKIP:
+            votes[i0].add(int(m[1]))
+    return {i: v.pop() for i, v in votes.items() if len(v) == 1}
 
 
 def main():
@@ -147,10 +190,27 @@ def main():
                 return int(bez[i][0])
         return 0
 
+    # Verkehrszeichen von Mapillary: automatisch auf Straßenfotos erkannt (CC BY-SA 4.0)
+    mly_path = os.path.join(os.path.dirname(__file__), "mapillary", "schilder_muenchen.json")
+    mly = None
+    if os.path.exists(mly_path):
+        with open(mly_path, encoding="utf-8") as fh:
+            mly = json.load(fh)
+    else:
+        print("Hinweis: pipeline/mapillary/schilder_muenchen.json fehlt, Schilder übersprungen")
+
     # ---------- Grundkarte ----------
-    roadf = []
-    for r in roads:
+    road_geoms = [r["g"] for r in roads]
+    road_tree = STRtree(road_geoms)
+    vs = tempo_from_signs(roads, road_geoms, road_tree, mly)
+    roadf, tempo_stat = [], collections.Counter()
+    for i, r in enumerate(roads):
         p = {"c": CODE[r["class"]], "n": name(r), "v": maxspeed(r), "o": oneway(r) or None}
+        tempo_stat["n"] += 1
+        tempo_stat["vorher"] += p["v"] is not None
+        if p["v"] is None and i in vs:
+            p["v"], p["vs"] = vs[i], 1  # vs:1 = Tempo nur aus Schild auf Fotos erkannt
+        tempo_stat["nachher"] += p["v"] is not None
         if "is_tunnel" in r["f"]:
             p["t"] = 1
         if "is_bridge" in r["f"]:
@@ -186,9 +246,6 @@ def main():
         if p["z"] == 0 and cat not in ("abau",):
             return  # außerhalb der Stadtgrenze
         hz.append(feat(geom, **p))
-
-    road_geoms = [r["g"] for r in roads]
-    road_tree = STRtree(road_geoms)
 
     def streets_near(pt, rad=25, k=2):
         names = []
@@ -384,16 +441,60 @@ def main():
                 add(g, "minikreisel", n=streets_near(g, 25, 2))
             elif t.get("highway") in ("give_way", "stop") or any(x in ts for x in ("DE:205", "DE:206", "DE:301", "DE:306")):
                 ctrl.append(g)
+        # Grünpfeil (Zeichen 720): Ampel-Knoten und Schild liegen oft wenige Meter auseinander
+        gp = cluster([Point(x["c"]) for x in osm.get("gruen", [])], 20)
+        for g in gp:
+            add(g, "gruenpfeil", n=streets_near(g, 25, 2))
+        # Mehrspurig abbiegen: Punkt 12 m vor dem Kreuzungsende jeder Fahrtrichtung mit Abbiegestreifen.
+        # Kreuzungsende = höchstens 10 m neben einem Overture-Knoten mit mindestens 3 Straßenarmen
+        # (Ende eines Segments zählt 1 Arm, ein durchgehendes Segment 2). Endet der OSM-Weg mitten
+        # auf der Strecke (Spuren ändern sich nur), wird er übersprungen.
+        abl = osm.get("abbiegen", [])
+        arms = collections.Counter()
+        for r in roads:
+            for c in r["connectors"] or []:
+                arms[c["connector_id"]] += 1 if c["at"] in (0, 1) else 2
+        jct_ids = {cid for cid, n in arms.items() if n >= 3}
+        jct = [wkb.loads(r["geometry"]) for r in pq.read_table(os.path.join(CACHE, "connector.parquet"), columns=["id", "geometry"]).to_pylist()
+               if r["id"] in jct_ids]
+        jct_tree = STRtree(jct)
+        ab_pts = []
+        for a in abl:
+            e = Point(a["c"][0])
+            if not any(jct[i].distance(e) < m2d(10) for i in jct_tree.query(e.buffer(m2d(10)))):
+                continue
+            tail = LineString(a["c"]) if len(a["c"]) > 1 else Point(a["c"][0])
+            g = tail.interpolate(min(m2d(12), tail.length)) if tail.geom_type == "LineString" else tail
+            ab_pts.append((g, a["l"]))
+        keep = {id(g) for g in cluster([g for g, _ in ab_pts], 10)}
+        for g, l in ab_pts:
+            if id(g) in keep:
+                add(g, "abbiegen", n=streets_near(g, 15, 1), art="Fahrstreifen von links: " + pfeile(l))
+        # Bushalte ohne Busbucht: bus_bay=no am Halt selbst, oder Halt höchstens 15 m neben einem
+        # Straßenabschnitt mit bus_bay=no (und keinem mit Busbucht). Haltestellen-Knoten und
+        # Bahnsteig liegen oft dicht beieinander, daher Zusammenfassen auf 15 m.
+        nein = [LineString(w["c"]) for w in osm.get("busbucht", []) if w["v"] == "no" and len(w["c"]) > 1]
+        ja = [LineString(w["c"]) for w in osm.get("busbucht", []) if w["v"] != "no" and len(w["c"]) > 1]
+        nein_tree, ja_tree = STRtree(nein), STRtree(ja)
+
+        def nah(tree, gs, p):
+            return any(gs[i].distance(p) < m2d(15) for i in tree.query(p.buffer(m2d(15))))
+        bl = [(Point(x["c"]), x.get("n")) for x in osm.get("busfahrbahn", [])]
+        bl += [(p, x.get("n")) for x in osm.get("bushalt", []) for p in [Point(x["c"])] if nah(nein_tree, nein, p) and not nah(ja_tree, ja, p)]
+        keep = {id(g) for g in cluster([g for g, _ in bl], 15)}
+        for g, nm in bl:
+            if id(g) in keep:
+                add(g, "busfahrbahn", n=nm or streets_near(g, 20, 1))
+        n_osm = collections.Counter(f["properties"]["k"] for f in hz)
+        print(f"OSM: {n_osm['gruenpfeil']} Grünpfeile, {n_osm['abbiegen']} Abbiegestellen (aus {len(abl)} Fahrtrichtungen), "
+              f"{n_osm['busfahrbahn']} Bushalte auf der Fahrbahn")
         ctrl_tree = STRtree(ctrl)
         print(f"OSM {osm.get('stand')}: {len(kreis_lines)} Kreisel, {len(prio_lines)} Vorfahrt-Züge")
     else:
         print("Hinweis: pipeline/osm/osm_muenchen.json fehlt, Kreisel/Vorfahrt übersprungen")
-    # Verkehrszeichen von Mapillary: automatisch auf Straßenfotos erkannt (CC BY-SA 4.0)
-    mly_path = os.path.join(os.path.dirname(__file__), "mapillary", "schilder_muenchen.json")
-    mly_ctrl = []
-    if os.path.exists(mly_path):
-        with open(mly_path, encoding="utf-8") as fh:
-            mly = json.load(fh)
+    # Verkehrszeichen von Mapillary
+    mly_ctrl, z102 = [], []
+    if mly is not None:
         by = collections.defaultdict(list)
         for sg in mly["signs"]:
             by[sg["v"]].append(Point(sg["c"]))
@@ -416,10 +517,38 @@ def main():
         for p in frei(by["engstelle"] + by["gegenverkehr_vorrang"], ("engstelle", "beruhigung"), 25):
             add(p, "engstelle", n=streets_near(p, 25, 1)); neu["engstelle"] += 1
         mly_ctrl = by["stop"] + by["vorfahrt_achten"] + by["vorfahrtstrasse"]
+        z102 = by["kreuzung_rechts_vor_links"]
         print(f"Mapillary {mly.get('stand')}: {dict(neu)}")
-    else:
-        print("Hinweis: pipeline/mapillary/schilder_muenchen.json fehlt, Schilder übersprungen")
     mly_tree = STRtree(mly_ctrl) if mly_ctrl else None
+
+    # Takt aus dem MVV-Fahrplan (GTFS, CC BY 4.0): Abfahrten je Stunde an Bus- und Tram-Halten
+    takt_path = os.path.join(os.path.dirname(__file__), "gtfs", "takt_muenchen.json")
+    if os.path.exists(takt_path):
+        with open(takt_path, encoding="utf-8") as fh:
+            takt = json.load(fh)
+        treffer = collections.Counter()
+        for mode, kat in (("bus", "bus"), ("tram", "tramhalt")):
+            rows = takt[mode]
+            pts = [Point(r[0], r[1]) for r in rows]
+            if not pts:
+                continue
+            tree = STRtree(pts)
+            for f in hz:
+                if f["properties"]["k"] != kat:
+                    continue
+                p = shape(f["geometry"])
+                near = [i for i in tree.query(p.buffer(m2d(40))) if pts[i].distance(p) <= m2d(40)]
+                if not near:
+                    continue
+                # nächster Haltepunkt (Steig) in 40 m: Takt und Linien dieser Richtung
+                i = min(near, key=lambda i: pts[i].distance(p))
+                f["properties"]["tph"] = rows[i][2]
+                if rows[i][3]:
+                    f["properties"]["lin"] = rows[i][3]
+                treffer[kat] += 1
+        print(f"MVV-Takt {takt.get('werktag')} (Feed {takt.get('feed_version')}): {dict(treffer)} Halte zugeordnet")
+    else:
+        print("Hinweis: pipeline/gtfs/takt_muenchen.json fehlt, Takt übersprungen")
 
     excl = prio_lines + kreis_lines
     excl_tree = STRtree(excl) if excl else None
@@ -432,6 +561,7 @@ def main():
             continue
         for c in r["connectors"] or []:
             deg[c["connector_id"]].append(r)
+    z102_tree = STRtree(z102) if z102 else None
     for cid, rs in deg.items():
         if len(rs) < 3 or cid not in con or not all(r["class"] in ("residential", "unclassified") for r in rs):
             continue
@@ -447,7 +577,9 @@ def main():
             n = name(r)
             if n and n not in names:
                 names.append(n)
-        add(p, "rvl", n=" / ".join(names[:3]))
+        # Zeichen 102 „Kreuzung oder Einmündung mit Vorfahrt von rechts“ 10–120 m vor der Kreuzung bestätigt die Schätzung
+        b = 1 if z102_tree is not None and any(m2d(10) <= z102[i].distance(p) <= m2d(120) for i in z102_tree.query(p.buffer(m2d(120)))) else None
+        add(p, "rvl", n=" / ".join(names[:3]), b=b)
 
     # Baustellen der Stadt (aktuell und in den nächsten 4 Wochen)
     def d(s):
@@ -556,12 +688,20 @@ def main():
         ferien = [[x["startDate"], x["endDate"], x["name"][0]["text"]] for x in json.load(fh)]
     counts = collections.Counter(f["properties"]["k"] for f in hz)
     counts["einbahn"] = sum(1 for f in roadf if f["properties"].get("o"))
+    counts["rvl_bestaetigt"] = sum(1 for f in hz if f["properties"]["k"] == "rvl" and f["properties"].get("b"))
+    counts["tempo_foto"] = tempo_stat["nachher"] - tempo_stat["vorher"]
+    tempo = {k: round(100 * tempo_stat[k] / tempo_stat["n"], 1) for k in ("vorher", "nachher")}
+    print(f"Straßen mit Tempo: vorher {tempo['vorher']} %, nachher {tempo['nachher']} % "
+          f"(+{counts['tempo_foto']} Segmente aus Schildern)")
+    print("Rechts vor links durch Zeichen 102 bestätigt:", counts["rvl_bestaetigt"], "von", counts["rvl"])
     meta = {
         "erstellt": dt.datetime.now(dt.timezone.utc).isoformat(timespec="minutes"),
         "overture": open(os.path.join(CACHE, "overture_release.txt")).read().strip(),
         "ferien": ferien,
         "bezirke": sorted([[int(n), nm, [round(v, 4) for v in g.bounds]] for n, nm, g in bez]),
         "anzahl": counts,
+        "tempo_anteil": tempo,  # Anteil Straßensegmente mit Tempo in %, vor/nach Ergänzung aus Schildern
+        "takt": collections.Counter(f["properties"]["k"] for f in hz if "tph" in f["properties"]),
     }
     files = {"roads.json": {"type": "FeatureCollection", "features": roadf},
              "base.json": {"type": "FeatureCollection", "features": base},

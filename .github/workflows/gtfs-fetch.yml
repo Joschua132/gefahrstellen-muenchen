@@ -1,0 +1,25 @@
+name: MVV-Fahrplan (GTFS) auswerten
+# mvv-muenchen.de ist nur aus GitHub Actions erreichbar. Läuft bei Änderungen am Abruf-Skript
+# auf Daten-Branches, zählt Bus-/Tram-Abfahrten je Haltestelle und committet das Ergebnis auf denselben Branch.
+on:
+  workflow_dispatch:
+  push:
+    branches: ["feat/daten/**"]
+    paths: ["pipeline/fetch_gtfs.py", ".github/workflows/gtfs-fetch.yml"]
+permissions:
+  contents: write
+jobs:
+  gtfs:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: python pipeline/fetch_gtfs.py
+      - name: Ergebnis committen
+        run: |
+          git add pipeline/gtfs/takt_muenchen.json
+          if git diff --cached --quiet; then echo "keine Änderung"; exit 0; fi
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -m "Daten: MVV-Takt je Haltestelle (GTFS)"
+          git pull --rebase
+          git push

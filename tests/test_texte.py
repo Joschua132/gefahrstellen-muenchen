@@ -13,7 +13,7 @@ APP = os.path.join(os.path.dirname(__file__), "..", "web", "app.js")
 ENTRY = re.compile(r"^\s*(\w+):\{t:'([^']*)',c:'[^']*',why:'([^']*)',tip:'([^']*)'", re.M)
 
 # Ebenen, die nicht direkt gemessen, sondern aus Daten abgeleitet werden
-ABGELEITET = {"rvl": "geschätzt", "tramhalt": "geschätzt", "vorfahrt": "lückenhaft", "zeit": "geschätzt", "grenze": "geschätzt"}
+ABGELEITET = {"rvl": "geschätzt", "tramhalt": "geschätzt", "vorfahrt": "lückenhaft", "zeit": "geschätzt", "grenze": "geschätzt", "gruenpfeil": "lückenhaft", "abbiegen": "lückenhaft", "dichte": "geschätzt"}
 # Kategorien ohne festen Tipp (Text kommt aus der Quelle oder dem Einzelfall)
 OHNE_TIPP = {"unfall", "beleg", "fsunfall", "tuev"}
 
