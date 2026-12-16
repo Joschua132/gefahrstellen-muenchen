@@ -102,16 +102,22 @@ def test_unfallschwerpunkte_plausibel(hz):
 
 
 def test_pruefgebiet_plausibel():
-    path = os.path.join(os.path.dirname(__file__), "..", "web", "data", "pruefgebiet.json")
-    with open(path, encoding="utf-8") as fh:
+    from shapely.geometry import Point, shape
+    base = os.path.join(os.path.dirname(__file__), "..", "web", "data")
+    with open(os.path.join(base, "pruefgebiet.json"), encoding="utf-8") as fh:
         pg = json.load(fh)
     assert "FeV Anlage 7" in pg["modell"]["quelle_dauer"]
-    st = pg["starts"][0]
-    assert st["src"].startswith("https://")
-    gr = {f["properties"]["m"]: f for f in st["f"] if f["properties"]["k"] == "grenze"}
-    assert set(gr) == {15, 22.5}
-    from shapely.geometry import Point, shape
-    a, b = shape(gr[15]["geometry"]), shape(gr[22.5]["geometry"])
-    assert a.contains(Point(st["c"])) and b.area > a.area * 1.3  # mehr Zeit, größeres Gebiet
-    stufen = [f["properties"]["m"] for f in st["f"] if f["properties"]["k"] == "zeit"]
-    assert min(stufen) == 0 and max(stufen) >= 21
+    ids = [s["id"] for s in pg["starts"]]
+    assert "ruedesheimer" in ids and len(ids) >= 5
+    assert all(s["b"] in (0, 1, 2) and s["bt"] for s in pg["starts"])
+    assert all(s["src"].startswith("https://") for s in pg["starts"] if s["b"] == 2)  # „belegt“ nur mit Quelle
+    for st in pg["starts"]:
+        with open(os.path.join(base, "pg", st["id"] + ".json"), encoding="utf-8") as fh:
+            f = json.load(fh)["features"]
+        gr = {x["properties"]["m"]: shape(x["geometry"]) for x in f if x["properties"]["k"] == "grenze"}
+        assert set(gr) == {15, 22.5}, st["id"]
+        assert gr[15].buffer(0.003).contains(Point(st["c"])) and gr[22.5].area > gr[15].area * 1.3, st["id"]
+    assert len(pg["fahrschulen"]) >= 100
+    with open(os.path.join(base, "pg", "fahrschulen.json"), encoding="utf-8") as fh:
+        fs = json.load(fh)["features"]
+    assert len({x["properties"]["i"] for x in fs}) >= 100

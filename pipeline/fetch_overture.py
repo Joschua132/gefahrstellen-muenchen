@@ -12,7 +12,7 @@ import pyarrow.fs as fs
 import pyarrow.parquet as pq
 import pyarrow.compute as pc
 
-from config import BBOX, CACHE
+from config import BBOX, BBOX_UMLAND, CACHE
 
 BUCKET = "overturemaps-us-west-2"
 LAYERS = [
@@ -32,14 +32,16 @@ def latest_release():
     return sorted(rel)[-1]
 
 
-def fetch(release, theme, typ):
-    xmin, ymin, xmax, ymax = BBOX
+def fetch(release, theme, typ, bbox=BBOX, suffix="", cols=None, where=None):
+    xmin, ymin, xmax, ymax = bbox
     s3 = fs.S3FileSystem(anonymous=True, region="us-west-2")
     d = ds.dataset(f"{BUCKET}/release/{release}/theme={theme}/type={typ}/", filesystem=s3, format="parquet")
     f = ((pc.field("bbox", "xmin") < xmax) & (pc.field("bbox", "xmax") > xmin)
          & (pc.field("bbox", "ymin") < ymax) & (pc.field("bbox", "ymax") > ymin))
-    t = d.to_table(filter=f)
-    out = os.path.join(CACHE, f"{typ}.parquet")
+    if where is not None:
+        f = f & where
+    t = d.to_table(filter=f, columns=cols)
+    out = os.path.join(CACHE, f"{typ}{suffix}.parquet")
     pq.write_table(t, out)
     print(f"{theme}/{typ}: {t.num_rows} Zeilen -> {out}", flush=True)
 
@@ -52,3 +54,8 @@ if __name__ == "__main__":
         fh.write(release)
     for theme, typ in LAYERS:
         fetch(release, theme, typ)
+    # Umland: nur Autostraßen und ihre Knoten, nur was das Routing braucht
+    car = pc.field("class").isin(["motorway", "trunk", "primary", "secondary", "tertiary", "unclassified", "residential", "living_street"])
+    fetch(release, "transportation", "segment", BBOX_UMLAND, "_umland",
+          ["id", "subtype", "class", "connectors", "speed_limits", "access_restrictions", "geometry"], (pc.field("subtype") == "road") & car)
+    fetch(release, "transportation", "connector", BBOX_UMLAND, "_umland", ["id", "geometry"])

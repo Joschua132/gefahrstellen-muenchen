@@ -35,6 +35,7 @@ const C = {
   busspur:{t:'Busspur (lückenhaft)',c:'#0ca678',why:'Fahrstreifen nur für Linienbusse (Zeichen 245), laut OpenStreetMap. Viele Busspuren fehlen noch in den Daten.',tip:'Nicht befahren (Zeichen 245). Ist die Linie zur Busspur gestrichelt, darfst du sie zum Rechtsabbiegen überqueren: vorher Spiegel und Schulterblick, Busse und Radler haben Vorrang.'},
   beruhigung:{t:'Schwelle oder Engstelle',c:'#5c7cfa',why:'Bauliche Verkehrsberuhigung laut OpenStreetMap: Schwelle, Aufpflasterung, Verengung oder Versatz.',tip:'Rechtzeitig abbremsen und langsam drüber. An Engstellen gilt: Wer das Hindernis auf seiner Seite hat, lässt den Gegenverkehr durch (§ 6 StVO).'},
   zeit:{t:'Prüfgebiet (geschätzt)',c:'#0b6e4f',why:'So viele Minuten braucht man ungefähr von der Prüfstelle bis hierher, mit typischem Tagesverkehr und Ampeln.',tip:'Die Prüfung endet wieder an der Prüfstelle. Straßen mit wenigen Minuten kommen in fast jeder Prüfung vor: Diese Gegend solltest du besonders gut kennen.'},
+  pgstart:{t:'Startpunkt der Prüfung',c:'#0b6e4f',why:'Von hier aus ist das Prüfgebiet berechnet.',tip:'Lerne die Umgebung des Startpunkts besonders gut: Ausfahrt vom Gelände, erste Kreuzungen, nächste Schnellstraße.'},
   grenze:{t:'Rand des Prüfgebiets (geschätzt)',c:'#0b6e4f',why:'Bis hierhin und wieder zurück passt in die Fahrzeit der Prüfung.',tip:'Weiter draußen wird es selten. Übe vor allem innerhalb dieser Linie, auch Schnellstraße und Autobahn, weil sie Teil der Prüfung sind.'},
   unfall:{t:'Unfall mit Verletzten',c:'#c92a2a',why:'',tip:''},
   beleg:{t:'Belegte Gefahrstelle',c:'#d7263d',why:'',tip:''},
@@ -91,7 +92,7 @@ const fmtDay = s => s ? s.split('-').reverse().join('.') : '';
 const nf = n => n.toLocaleString('de-DE');
 
 /* ---------- Zustand (im Browser gemerkt) ---------- */
-let S = {on:['rvl','spiel','beleg'], speeds:[30], utyp:[2,3,4], bez:0};
+let S = {on:['rvl','spiel','beleg'], speeds:[30], utyp:[2,3,4], bez:0, pg:'ruedesheimer'};
 try { S = {...S, ...JSON.parse(localStorage.getItem('gfm2') || '{}')}; } catch (e) {}
 const saveS = () => { try { localStorage.setItem('gfm2', JSON.stringify(S)); } catch (e) {} };
 const now = new Date();
@@ -208,10 +209,11 @@ if (map) map.on('load', async () => {
   add({id: 'h_unfall', type: 'circle', source: 'unf', minzoom: 13, paint: {'circle-radius': ['interpolate', ['linear'], ['zoom'], 14, 3, 18, 7], 'circle-color': ['match', ['get', 'kat'], 1, '#000000', 2, '#c92a2a', '#ff8787'], 'circle-stroke-color': '#fff', 'circle-stroke-width': 1, 'circle-opacity': ['interpolate', ['linear'], ['zoom'], 13.5, 0, 14.5, 1]}});
   /* Prüfgebiet: Straßen nach Minuten ab Prüfstelle */
   map.addSource('pg', {...GJ, data: {type: 'FeatureCollection', features: []}});
-  add({id: 'pg_fill', type: 'fill', source: 'pg', filter: ['all', ['==', ['get', 'k'], 'grenze'], ['==', ['get', 'm'], 15]], paint: {'fill-color': '#0b6e4f', 'fill-opacity': .06}});
+  add({id: 'pg_fill', type: 'fill', source: 'pg', filter: ['==', ['get', 'k'], 'grenze'], paint: {'fill-color': '#0b6e4f', 'fill-opacity': ['case', ['==', ['get', 'm'], 15], .1, .05]}});
   add({id: 'h_pg_zeit', type: 'line', source: 'pg', filter: ['==', ['get', 'k'], 'zeit'], layout: {'line-cap': 'round'}, paint: {'line-color': ['interpolate', ['linear'], ['get', 'm'], 0, '#0b6e4f', 9, '#74b816', 15, '#f59f00', 21, '#e8590c', 24, '#c92a2a'], 'line-width': w(1.2, 5), 'line-opacity': .75}});
   add({id: 'h_pg_grenze', type: 'line', source: 'pg', filter: ['all', ['==', ['get', 'k'], 'grenze'], ['==', ['get', 'm'], 15]], paint: {'line-color': '#0b6e4f', 'line-width': 3}});
   add({id: 'h_pg_grenze2', type: 'line', source: 'pg', filter: ['all', ['==', ['get', 'k'], 'grenze'], ['!=', ['get', 'm'], 15]], paint: {'line-color': '#0b6e4f', 'line-width': 2.5, 'line-dasharray': [3, 2]}});
+  add({id: 'h_pg_start', type: 'circle', source: 'pg', filter: ['==', ['get', 'k'], 'pgstart'], paint: {'circle-color': '#0b6e4f', 'circle-radius': 8, 'circle-stroke-color': '#fff', 'circle-stroke-width': 3}});
   /* Punkte */
   for (const k of ['spielplatz', 'bus', 'ampel', 'zebra', 'kita', 'schule', 'rvl', 'stop', 'tramx', 'tramhalt', 'bue', 'minikreisel', 'beruhigung', 'fuzo_pt', 'vfa', 'vfs', 'kinderschild', 'engstelle']) {
     if (!C[k]) continue;
@@ -242,7 +244,7 @@ function layersFor(id) {
   if (id === 'kinder') out.push('kids');
   if (id === 'unfall') out.push('u_heat', 'h_unfall');
   if (id === 'bau') out.push('h_bau_pt');
-  if (id === 'pruef') out.push('h_pg_zeit', 'h_pg_grenze', 'h_pg_grenze2', 'pg_fill');
+  if (id === 'pruef') out.push('h_pg_zeit', 'h_pg_grenze', 'h_pg_grenze2', 'pg_fill', 'h_pg_start');
   return out;
 }
 /* Unfalldaten erst laden, wenn die Ebene zum ersten Mal eingeschaltet wird */
@@ -256,20 +258,41 @@ function loadUnf() {
   return unfLoading;
 }
 
-/* Prüfgebiet erst laden, wenn es gebraucht wird */
-let pgLoading = null;
+/* Prüfgebiet: Übersicht laden, dann je Startpunkt (TÜV-Stelle oder Fahrschule) die Fläche */
+let pgLoading = null, PGFS = null;
+const BELEG = ['Prüfungen dort nicht belegt', 'Von Fahrschulen genannt', 'Belegt'];
 function loadPG() {
   pgLoading = pgLoading || getJSON('data/pruefgebiet.json', 'g').then(d => {
-    const st = d.starts[0];
-    map.getSource('pg').setData({type: 'FeatureCollection', features: st.f});
-    const g = Object.fromEntries(st.f.filter(f => f.properties.k === 'grenze').map(f => [f.properties.m, f.properties]));
-    const [a, b] = d.modell.grenzen_min, weit = x => x.rand ? 'bis über den Stadtrand hinaus' : `bis etwa ${nf(x.km)} km Luftlinie`;
-    $('pginfo').innerHTML = `<b>${esc(st.n)}</b>` + (g[a] ? `<br>Prüfungsfahrt 30 Minuten: Wendepunkt höchstens ${fmtMin(a)} entfernt, ${weit(g[a])} (durchgezogene Linie).` : '') + (g[b] ? `<br>Prüfungsfahrt 45 Minuten: höchstens ${fmtMin(b)}, ${weit(g[b])} (gestrichelt).` : '');
-    const bb = st.f.find(f => f.properties.k === 'grenze' && f.properties.m === a);
-    if (bb && !S.bez) { const c = bb.geometry.coordinates.flat(Infinity); let x0 = 180, y0 = 90, x1 = -180, y1 = -90; for (let i = 0; i < c.length; i += 2) { x0 = Math.min(x0, c[i]); x1 = Math.max(x1, c[i]); y0 = Math.min(y0, c[i + 1]); y1 = Math.max(y1, c[i + 1]); } map.fitBounds([[x0, y0], [x1, y1]], {padding: 30}); }
+    const sel = $('pgstart');
+    sel.innerHTML = `<optgroup label="TÜV-SÜD-Stellen">${d.starts.map(s => `<option value="${esc(s.id)}">${esc(s.n.replace(/^TÜV SÜD (Service-Center |Fahrerlaubniszentrale, )?/, ''))} · ${esc(BELEG[s.b])}</option>`).join('')}</optgroup>` +
+      `<optgroup label="Fahrschulen (Prüfung kann dort starten)">${d.fahrschulen.map(f => `<option value="fs${f.i}">${esc(f.n)}${f.a ? ' · ' + esc(f.a) : ''}</option>`).join('')}</optgroup>`;
     PG = d;
-  }).catch(() => { pgLoading = null; });
+    sel.value = [...sel.options].some(o => o.value === S.pg) ? S.pg : 'ruedesheimer';
+    return showPG(sel.value);
+  }).catch(e => { pgLoading = null; $('pginfo').textContent = 'Prüfgebiet konnte nicht geladen werden.'; });
   return pgLoading;
+}
+async function showPG(id) {
+  const [a, b] = PG.modell.grenzen_min, weit = x => x.rand ? 'reicht über unser Kartennetz hinaus' : `bis etwa ${nf(x.km)} km Luftlinie`;
+  let feats, st, h;
+  if (id.startsWith('fs')) {
+    PGFS = PGFS || await getJSON('data/pg/fahrschulen.json', 'g');
+    const f = PG.fahrschulen[+id.slice(2)];
+    feats = PGFS.features.filter(x => x.properties.i === f.i); st = {n: f.n, c: f.c};
+    h = `<b>${esc(f.n)}</b>${f.a ? '<br>' + esc(f.a) : ''}<br>Laut einer Münchner Fahrschule startet nur die erste Prüfung des Tages am TÜV, die weiteren an der Fahrschule. Fläche: bis ${fmtMin(a)} (dunkel) und ${fmtMin(b)} Hinweg (hell).`;
+  } else {
+    st = PG.starts.find(x => x.id === id);
+    feats = (await getJSON('data/pg/' + id + '.json', 'g')).features;
+    const g = Object.fromEntries(feats.filter(f => f.properties.k === 'grenze').map(f => [f.properties.m, f.properties]));
+    h = `<b>${esc(st.n)}</b><br><span class="q" style="--qc:${['#868e96', '#e8a200', '#0b6e4f'][st.b]}"><b>${esc(BELEG[st.b])}</b></span> ${esc(st.bt)}` + (st.src ? ` (<a href="${esc(st.src)}" target="_blank" rel="noopener">Quelle</a>)` : '') +
+      (g[a] ? `<br>Prüfungsfahrt 30 Minuten: Wendepunkt höchstens ${fmtMin(a)} entfernt, ${weit(g[a])} (durchgezogen).` : '') + (g[b] ? `<br>Prüfungsfahrt 45 Minuten: höchstens ${fmtMin(b)}, ${weit(g[b])} (gestrichelt).` : '');
+  }
+  feats = feats.concat([{type: 'Feature', geometry: {type: 'Point', coordinates: st.c}, properties: {k: 'pgstart', n: st.n}}]);
+  map.getSource('pg').setData({type: 'FeatureCollection', features: feats});
+  $('pginfo').innerHTML = h;
+  S.pg = id; saveS();
+  const bb = feats.find(f => f.properties.k === 'grenze' && f.properties.m === a);
+  if (bb && !S.bez) { const c = bb.geometry.coordinates.flat(Infinity); let x0 = 180, y0 = 90, x1 = -180, y1 = -90; for (let i = 0; i < c.length; i += 2) { x0 = Math.min(x0, c[i]); x1 = Math.max(x1, c[i]); y0 = Math.min(y0, c[i + 1]); y1 = Math.max(y1, c[i + 1]); } map.fitBounds([[x0, y0], [x1, y1]], {padding: 30}); }
 }
 function fmtMin(m) { return String(m).replace('.', ',') + ' Minuten'; }
 
@@ -377,6 +400,7 @@ function area(animate = true) {
   if (animate && map.once) map.once('moveend', lock); else lock();
 }
 $('bez').addEventListener('change', e => { S.bez = +e.target.value; saveS(); apply(); area(); renderWeak(); count(); });
+$('pgstart').addEventListener('change', e => { if (PG) showPG(e.target.value).catch(() => { $('pginfo').textContent = 'Prüfgebiet konnte nicht geladen werden.'; }); });
 $('bezx').addEventListener('click', () => { S.bez = 0; $('bez').value = '0'; saveS(); apply(); area(); renderWeak(); count(); });
 
 /* Detailkarte */

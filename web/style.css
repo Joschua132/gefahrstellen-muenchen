@@ -103,3 +103,5 @@ input[type=range]{width:150px;accent-color:var(--acc)}
 
 .pgscale{display:flex;gap:0;margin:.4rem 0;font-size:.75rem}
 .pgscale span{flex:1;border-top:5px solid var(--c);padding-top:.15rem;color:#495057}
+.pgsel{display:block;font-size:.85rem;margin:.3rem 0}
+.pgsel select{display:block;width:100%;margin-top:.2rem;padding:.45rem;border:1px solid #ced4da;border-radius:8px;background:#fff;font:inherit}
