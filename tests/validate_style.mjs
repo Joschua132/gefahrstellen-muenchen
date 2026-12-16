@@ -83,4 +83,11 @@ for(const [k,c] of cols){
 const gh={};for(const w of W){if(['stop','dichte','tempo'].includes(w.id))continue;(gh[w.g]=gh[w.g]||[]).push([w.id,hue(w.c)]);}
 const hd=(a,b)=>Math.min(Math.abs(a-b),360-Math.abs(a-b));
 for(const [g,l] of Object.entries(gh))for(const [i,a] of l)for(const [j,b] of l)if(hd(a,b)>45&&!(g==='aktuell'&&(i==='bau'||j==='bau')))fail(`Gruppe ${g}: ${i} und ${j} liegen farblich zu weit auseinander`);
+/* Runde 3: Haltestellen nach Takt, Tempo-Herkunft, Standort-Knopf, Prüfgebiet im Dunkelmodus sichtbar */
+if(!JSON.stringify(layers.find(l=>l.id==='h_bus_pt').paint['circle-radius']).includes('tph'))fail('Bushaltestellen-Punkt soll nach Takt (tph) gewichtet sein');
+if(!/Schild gesehen/.test(src)||!/vs/.test(src))fail('Tempo aus Schild (vs:1) soll im Popup als „Schild gesehen“ erscheinen');
+if(!/GeolocateControl/.test(src))fail('Standort-Knopf fehlt');
+const PGD=eval(src.match(/const PGC_D = (\[[^\]]*\])/)[1]);
+for(const c of PGD){const r=cr(c,'#0f1714');if(r<3)fail(`Prüfgebiet-Farbe ${c} im Dunkelmodus zu dunkel (${r.toFixed(2)})`);const h=hue(c);if(h!=null&&(h<25||h>335))fail('Prüfgebiet-Farbe ist rot: '+c);}
+if(/BELEG = \[[^\]]*'(Nicht belegt|Belegt)'/.test(src))fail('Startpunkt-Etiketten ohne Daten-Jargon („Belegt“)');
 console.log('UX-Prüfungen:',process.exitCode?'FEHLER':'ok',`(${nChips} Chips, ${nOn} an)`);
