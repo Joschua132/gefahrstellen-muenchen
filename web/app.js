@@ -311,6 +311,7 @@ function count() {
 /* Stadtbezirk wählen: hervorheben, Karte darauf begrenzen */
 const CITY = [[11.2, 47.98], [11.9, 48.33]];
 function area(animate = true) {
+  if (!map) return;
   const b = S.bez && META.bezirke.find(x => x[0] === S.bez);
   $('bez').classList.toggle('on', !!b); $('bezx').hidden = !b;
   const src = map.getSource && map.getSource('mask');
