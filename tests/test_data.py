@@ -26,7 +26,7 @@ def meta():
 # Mindestanzahl je Kategorie: fällt eine Quelle aus, schlägt der Test an
 MIN = {"rvl": 5000, "spiel": 500, "zebra": 300, "ampel": 2000, "tramstr": 100, "bue": 100,
        "schule": 200, "kita": 1000, "bau": 300, "beleg": 40, "fahrrad": 50, "t30zone": 200,
-       "kreisel": 10, "minikreisel": 5}
+       "kreisel": 10, "minikreisel": 5, "uschwer": 50}
 
 
 @pytest.mark.parametrize("cat,minimum", MIN.items())
@@ -72,3 +72,8 @@ def test_osm_rohdaten_vorhanden():
     with open(path, encoding="utf-8") as fh:
         osm = json.load(fh)
     assert len(osm["ways"]) >= 30 and len(osm["nodes"]) >= 300
+
+
+def test_unfallschwerpunkte_plausibel(hz):
+    u = [f["properties"] for f in hz if f["properties"]["k"] == "uschwer"]
+    assert all(p["u"] >= 15 and 0 <= p["us"] <= p["u"] for p in u)
