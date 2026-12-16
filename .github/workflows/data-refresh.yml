@@ -1,37 +1,216 @@
 name: Daten aktualisieren
-# Täglich 04:30 Uhr (UTC): Baustellen, Autobahn, Ferien neu; montags zusätzlich Overture, Kitas, Unfallatlas.
-# Ergebnis kommt als Pull Request nach dev, damit Tests und Review greifen.
+# Täglich 04:30 Uhr (UTC). Ergebnis kommt als Pull Request von data/auto-refresh nach dev, damit Tests und Review greifen.
+#   täglich:  Overture (lädt nur neu, wenn ein neues Release erschienen ist), Stadt-WFS, Autobahn, Ferien, OSM (Overpass)
+#   montags:  zusätzlich Kitas und Unfallatlas (fehlen sie im Cache, werden sie auch an anderen Tagen geholt)
+#   am 1. des Monats und bei manuellem Start: zusätzlich Mapillary-Schilder (nur mit Secret MAPILLARY_TOKEN) und MVV-Fahrplan (GTFS)
+# Fällt eine Quelle aus, bleibt die vorhandene Datei; der Fehler steht in der Job-Zusammenfassung und im PR-Text.
+# Bauen, Prüfgebiet und Tests sind Pflicht: schlagen sie fehl, gibt es keinen PR.
+# Manuell auf einem Feature-Branch gestartet, geht der PR von data/auto-refresh-test an diesen Branch statt an dev.
 on:
   schedule:
     - cron: "30 4 * * *"
   workflow_dispatch:
+    inputs:
+      monatlich:
+        description: "Auch die monatlichen Quellen (Mapillary, MVV-GTFS) holen"
+        type: boolean
+        default: true
 permissions:
   contents: write
   pull-requests: write
+concurrency:
+  group: data-refresh-${{ github.ref }}
+  cancel-in-progress: false
+defaults:
+  run:
+    shell: bash
 jobs:
   refresh:
     runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      TEST_LAUF: ${{ startsWith(github.ref_name, 'feat/') }}
+      LOGS: ${{ github.workspace }}/../logs
     steps:
       - uses: actions/checkout@v4
-        with: { ref: dev }
+        with:
+          # Daten-PRs bauen immer auf dev auf; nur Testläufe von Feature-Branches nehmen den eigenen Branch
+          ref: ${{ startsWith(github.ref_name, 'feat/') && github.ref_name || 'dev' }}
       - uses: actions/setup-python@v5
-        with: { python-version: "3.12" }
-      - run: pip install -r requirements.txt
-      - name: Rohdaten laden
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements.txt
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+      - run: pip install -r requirements.txt mapbox-vector-tile==2.1.0
+      - run: npm ci
+      - name: Rohdaten-Cache holen
+        # .cache ist nicht im Repo. Overture (~150 MB), Kitas und Unfallatlas werden nur bei Bedarf neu geladen.
+        uses: actions/cache@v4
+        with:
+          path: .cache
+          key: rohdaten-${{ github.run_id }}
+          restore-keys: rohdaten-
+      - name: Plan
+        id: plan
+        run: |
+          mkdir -p "$LOGS"
+          monatlich=false; woechentlich=false
+          if [ "$(date -u +%d)" = "01" ]; then monatlich=true; fi
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ] && [ "${{ inputs.monatlich }}" != "false" ]; then monatlich=true; fi
+          if [ "${{ github.event_name }}" = "push" ]; then monatlich=true; fi
+          if [ "$(date -u +%u)" = "1" ] || [ "${{ github.event_name }}" != "schedule" ]; then woechentlich=true; fi
+          echo "monatlich=$monatlich" >> "$GITHUB_OUTPUT"
+          echo "woechentlich=$woechentlich" >> "$GITHUB_OUTPUT"
+          echo "Monatliche Quellen: $monatlich, wöchentliche Quellen: $woechentlich"
+          ls -la .cache 2>/dev/null || echo "Cache leer"
+
+      # ---------- Quellen: jede darf ausfallen, die vorhandene Datei bleibt ----------
+      - name: Overture Maps
+        id: overture
+        continue-on-error: true
+        timeout-minutes: 20
+        working-directory: pipeline
+        run: python fetch_overture.py 2>&1 | tee "$LOGS/overture.log"
+      - name: Stadt München (WFS)
+        id: stadt
+        continue-on-error: true
+        timeout-minutes: 10
+        working-directory: pipeline
+        run: python fetch_open.py city 2>&1 | tee "$LOGS/stadt.log"
+      - name: Autobahn-Baustellen und Schulferien
+        id: autobahn
+        continue-on-error: true
+        timeout-minutes: 5
+        working-directory: pipeline
+        run: python fetch_open.py autobahn ferien 2>&1 | tee "$LOGS/autobahn.log"
+      - name: Kitas und Unfallatlas
+        id: woche
+        continue-on-error: true
+        timeout-minutes: 20
         working-directory: pipeline
         run: |
-          python fetch_overture.py
-          python fetch_osm.py || echo "OSM-Abruf fehlgeschlagen, vorhandene Datei bleibt"
-          if [ "$(date +%u)" = "1" ] || [ "${{ github.event_name }}" = "workflow_dispatch" ]; then python fetch_open.py; else python fetch_open.py --fast; fi
+          q=""
+          if [ "${{ steps.plan.outputs.woechentlich }}" = "true" ] || [ ! -f ../.cache/kitas.csv ]; then q="$q kitas"; fi
+          if [ "${{ steps.plan.outputs.woechentlich }}" = "true" ] || [ ! -f ../.cache/unfaelle.json ]; then q="$q unfallatlas"; fi
+          if [ -z "$q" ]; then
+            echo "nicht dran, Cache vorhanden" | tee "$LOGS/woche.log"
+            echo "nicht dran, Cache genutzt" > "$LOGS/woche.skip"
+            exit 0
+          fi
+          python fetch_open.py $q 2>&1 | tee "$LOGS/woche.log"
+      - name: OpenStreetMap (Overpass)
+        id: osm
+        continue-on-error: true
+        timeout-minutes: 15
+        run: python pipeline/fetch_osm.py 2>&1 | tee "$LOGS/osm.log"
+      - name: Mapillary-Schilder
+        id: mapillary
+        if: steps.plan.outputs.monatlich == 'true'
+        continue-on-error: true
+        timeout-minutes: 30
+        env:
+          MAPILLARY_TOKEN: ${{ secrets.MAPILLARY_TOKEN }}
+        run: |
+          if [ -z "$MAPILLARY_TOKEN" ]; then
+            echo "Secret MAPILLARY_TOKEN nicht gesetzt, Mapillary übersprungen" | tee "$LOGS/mapillary.log"
+            echo "MAPILLARY_TOKEN fehlt" > "$LOGS/mapillary.skip"
+            exit 0
+          fi
+          python pipeline/fetch_mapillary.py 2>&1 | tee "$LOGS/mapillary.log"
+      - name: MVV-Fahrplan (GTFS)
+        id: gtfs
+        if: steps.plan.outputs.monatlich == 'true'
+        continue-on-error: true
+        timeout-minutes: 20
+        run: python pipeline/fetch_gtfs.py 2>&1 | tee "$LOGS/gtfs.log"
+      - name: Ausgefallene Quellen zurücksetzen
+        if: always()
+        run: |
+          # Abgebrochene Abrufe dürfen keine halben Dateien im Repo hinterlassen
+          [ "${{ steps.osm.outcome }}" = "failure" ] && git checkout -- pipeline/osm/ || true
+          [ "${{ steps.mapillary.outcome }}" = "failure" ] && git checkout -- pipeline/mapillary/ || true
+          [ "${{ steps.gtfs.outcome }}" = "failure" ] && git checkout -- pipeline/gtfs/ || true
+          git status --short
+
+      # ---------- Bauen und prüfen: Pflicht ----------
       - name: Daten bauen
+        id: build
+        timeout-minutes: 15
         working-directory: pipeline
-        run: python build.py && python pruefgebiet.py && python pruefdichte.py
-      - run: python -m pytest -q tests
-      - name: Pull Request nach dev
+        run: python build.py 2>&1 | tee "$LOGS/build.log"
+      - name: Prüfgebiet
+        id: pruefgebiet
+        timeout-minutes: 20
+        working-directory: pipeline
+        run: python pruefgebiet.py 2>&1 | tee "$LOGS/pruefgebiet.log"
+      - name: Häufige Prüfungsstraßen
+        id: pruefdichte
+        timeout-minutes: 20
+        working-directory: pipeline
+        run: python pruefdichte.py 2>&1 | tee "$LOGS/pruefdichte.log"
+      - name: Tests
+        id: tests
+        run: |
+          python -m pytest -q tests 2>&1 | tee "$LOGS/tests.log"
+          node tests/validate_style.mjs 2>&1 | tee -a "$LOGS/tests.log"
+
+      - name: Bericht
+        if: always()
+        run: |
+          zeile() {  # Name, Schritt-ID, Ergebnis
+            local name=$1 id=$2 res=$3 msg=""
+            case "$res" in
+              success) if [ -f "$LOGS/$id.skip" ]; then res="übersprungen ($(cat "$LOGS/$id.skip"))"
+                       elif grep -q "nichts zu tun" "$LOGS/$id.log" 2>/dev/null; then res="ok, Release unverändert (Cache)"
+                       else res="ok"; fi ;;
+              failure) msg=$(grep -v '^\s*$' "$LOGS/$id.log" 2>/dev/null | tail -1 | cut -c1-180 | tr '|' '/')
+                       res="**Fehler**, vorhandene Daten bleiben"
+                       echo "::warning title=$name::Abruf fehlgeschlagen: $msg" ;;
+              skipped|"") res="nicht dran" ;;
+            esac
+            echo "| $name | $res | ${msg:+\`$msg\`} |"
+          }
+          {
+            echo "## Datenquellen"
+            echo
+            echo "| Quelle | Ergebnis | Meldung |"
+            echo "|---|---|---|"
+            zeile "Overture Maps" overture "${{ steps.overture.outcome }}"
+            zeile "Stadt München (WFS)" stadt "${{ steps.stadt.outcome }}"
+            zeile "Autobahn, Schulferien" autobahn "${{ steps.autobahn.outcome }}"
+            zeile "Kitas, Unfallatlas (montags)" woche "${{ steps.woche.outcome }}"
+            zeile "OpenStreetMap (Overpass)" osm "${{ steps.osm.outcome }}"
+            zeile "Mapillary (monatlich)" mapillary "${{ steps.mapillary.outcome }}"
+            zeile "MVV-GTFS (monatlich)" gtfs "${{ steps.gtfs.outcome }}"
+            echo
+            echo "Overture-Release: \`$(cat .cache/overture_release.txt 2>/dev/null || echo unbekannt)\`"
+            echo
+            echo "## Bauen und Tests"
+            echo
+            echo "build.py: ${{ steps.build.outcome }} · pruefgebiet.py: ${{ steps.pruefgebiet.outcome }} · pruefdichte.py: ${{ steps.pruefdichte.outcome }} · Tests (pytest, validate_style): ${{ steps.tests.outcome }}"
+            echo
+            grep -E 'passed|failed' "$LOGS/tests.log" 2>/dev/null | tail -1 || true
+          } > "$LOGS/bericht.md"
+          cat "$LOGS/bericht.md" >> "$GITHUB_STEP_SUMMARY"
+          {
+            echo "Automatisch erzeugt von der Datenpipeline ([Lauf ${{ github.run_id }}](${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}))."
+            echo
+            cat "$LOGS/bericht.md"
+            echo
+            echo "Hinweis: Von GitHub Actions erstellte PRs lösen die CI nicht selbst aus; die Tests oben liefen im selben Lauf."
+          } > "$LOGS/pr-body.md"
+          git status --short | head -50
+
+      - name: Pull Request
         uses: peter-evans/create-pull-request@v6
         with:
-          branch: data/auto-refresh
-          base: dev
+          branch: ${{ env.TEST_LAUF == 'true' && 'data/auto-refresh-test' || 'data/auto-refresh' }}
+          base: ${{ env.TEST_LAUF == 'true' && github.ref_name || 'dev' }}
           title: "Daten: automatische Aktualisierung"
           commit-message: "Daten: automatische Aktualisierung"
-          body: "Automatisch erzeugt von der täglichen Datenpipeline."
+          body-path: ${{ env.LOGS }}/pr-body.md
+          delete-branch: true
