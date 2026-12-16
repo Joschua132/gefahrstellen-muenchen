@@ -117,7 +117,6 @@ def main():
     heute, gestern = active(tag), active(tag - dt.timedelta(days=1))
 
     # Fahrten, die am Stichtag im Fenster liegen können: Zeiten von heute, oder vom Vortag über 24 Uhr hinaus
-    lo_s, hi_s = VON * 3600, BIS * 3600
     shift = {}
     for tid, (_, sid) in trips.items():
         if sid in heute:
@@ -129,29 +128,33 @@ def main():
         h, m, s = t.strip().split(":")
         return int(h) * 3600 + int(m) * 60 + int(s)
 
-    dep = collections.defaultdict(collections.Counter)  # stop_id → Counter(mode)
-    lines = collections.defaultdict(set)  # (stop_id, mode) → Linien
-    seen = set()
+    # Erst sammeln, dann je Fahrt den Endhalt weglassen: dort kommt der Wagen nur an (sonst zählen Endstellen doppelt)
+    hits = collections.defaultdict(list)  # trip_id → [(stop_sequence, stop_id)]
+    last = {}  # trip_id → höchste stop_sequence der Fahrt
     n = 0
     for r in rows(z, "stop_times.txt"):
         n += 1
         tid = r["trip_id"]
-        if tid not in shift or (r.get("pickup_type") or "0").strip() == "1":
+        if tid not in shift:
+            continue
+        seq = int(r["stop_sequence"])
+        if seq > last.get(tid, -1):
+            last[tid] = seq
+        if (r.get("pickup_type") or "0").strip() == "1":
             continue
         t = r.get("departure_time") or r.get("arrival_time")
         if not t or not t.strip():
             continue
-        s = secs(t) - shift[tid]
-        if not lo_s <= s < hi_s:
-            continue
-        key = (tid, r["stop_id"])
-        if key in seen:
-            continue
-        seen.add(key)
+        if VON * 3600 <= secs(t) - shift[tid] < BIS * 3600:
+            hits[tid].append((seq, r["stop_id"]))
+    dep = collections.defaultdict(collections.Counter)  # stop_id → Counter(mode)
+    lines = collections.defaultdict(set)  # (stop_id, mode) → Linien
+    for tid, hs in hits.items():
         m, ln = routes[trips[tid][0]]
-        dep[r["stop_id"]][m] += 1
-        if ln:
-            lines[(r["stop_id"], m)].add(ln)
+        for sid in {sid for seq, sid in hs if seq != last[tid]}:
+            dep[sid][m] += 1
+            if ln:
+                lines[(sid, m)].add(ln)
     print(f"{n} stop_times gelesen, {len(dep)} Haltepunkte mit Abfahrten", flush=True)
     if "frequencies.txt" in z.namelist():
         print("Warnung: frequencies.txt wird nicht ausgewertet", flush=True)
