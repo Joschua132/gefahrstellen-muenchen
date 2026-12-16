@@ -1,0 +1,12 @@
+{
+  "name": "gefahrstellen-muenchen",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test:style": "node tests/validate_style.mjs",
+    "serve": "python3 -m http.server -d web 8080"
+  },
+  "devDependencies": {
+    "@maplibre/maplibre-gl-style-spec": "^20.4.0"
+  }
+}

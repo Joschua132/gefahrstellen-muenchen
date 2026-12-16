@@ -1,0 +1,26 @@
+name: CI
+# Läuft bei jedem Pull Request nach dev oder main und bei jedem Push auf dev
+on:
+  pull_request:
+    branches: [dev, main]
+  push:
+    branches: [dev]
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - uses: actions/setup-node@v4
+        with: { node-version: "22" }
+      - run: pip install -r requirements.txt
+      - run: npm ci || npm install
+      - name: Python-Syntax
+        run: python -m compileall -q pipeline
+      - name: JavaScript-Syntax
+        run: node --check web/app.js
+      - name: Kartenstil validieren
+        run: node tests/validate_style.mjs
+      - name: Datenplausibilität
+        run: python -m pytest -q tests

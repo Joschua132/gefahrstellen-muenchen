@@ -1,0 +1,36 @@
+name: Daten aktualisieren
+# Täglich 04:30 Uhr (UTC): Baustellen, Autobahn, Ferien neu; montags zusätzlich Overture, Kitas, Unfallatlas.
+# Ergebnis kommt als Pull Request nach dev, damit Tests und Review greifen.
+on:
+  schedule:
+    - cron: "30 4 * * *"
+  workflow_dispatch:
+permissions:
+  contents: write
+  pull-requests: write
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: dev }
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: pip install -r requirements.txt
+      - name: Rohdaten laden
+        working-directory: pipeline
+        run: |
+          python fetch_overture.py
+          if [ "$(date +%u)" = "1" ] || [ "${{ github.event_name }}" = "workflow_dispatch" ]; then python fetch_open.py; else python fetch_open.py --fast; fi
+      - name: Daten bauen
+        working-directory: pipeline
+        run: python build.py
+      - run: python -m pytest -q tests
+      - name: Pull Request nach dev
+        uses: peter-evans/create-pull-request@v6
+        with:
+          branch: data/auto-refresh
+          base: dev
+          title: "Daten: automatische Aktualisierung"
+          commit-message: "Daten: automatische Aktualisierung"
+          body: "Automatisch erzeugt von der täglichen Datenpipeline."

@@ -1,0 +1,516 @@
+[
+{
+"t": "Unfallkreuzung Nr. 1 (KVR 2010–14)",
+"a": "Lerchenauer Straße",
+"b": "Moosacher Straße",
+"why": "Unfallschwerpunkt Kreuzung",
+"tip": "Große Kreuzung mit vielen Spuren: früh einordnen, Ampelphasen und Abbieger beobachten.",
+"src": "https://www.abendzeitung-muenchen.de/inhalt.traurige-topliste-unfall-kreuzungen-hier-kracht-es-am-haeufigsten.d5860ef6-4736-4c16-b4a8-deddb9775548.html",
+"ev": "belegt"
+},
+{
+"t": "Unfallkreuzung Nr. 2 (KVR 2010–14)",
+"a": "Schleißheimer Straße",
+"b": "Frankfurter Ring",
+"why": "Unfallschwerpunkt Kreuzung",
+"tip": "Mehrspuriges Abbiegen: Spur halten und beim Abbiegen nicht wechseln.",
+"src": "https://www.abendzeitung-muenchen.de/inhalt.traurige-topliste-unfall-kreuzungen-hier-kracht-es-am-haeufigsten.d5860ef6-4736-4c16-b4a8-deddb9775548.html",
+"ev": "belegt"
+},
+{
+"t": "Unfallkreuzung Nr. 3 / Radunfälle",
+"a": "Dachauer Straße",
+"b": "Schwere-Reiter-Straße",
+"why": "Rechtsabbieger vs. Radfahrer, Tram",
+"tip": "Vor dem Rechtsabbiegen Schulterblick auf den Radweg, auf Tramgleise achten.",
+"src": "https://www.abendzeitung-muenchen.de/muenchen/muenchen-die-gefaehrlichsten-ecken-der-stadt-fuer-radler-art-470130",
+"ev": "belegt"
+},
+{
+"t": "Unfallkreuzung Nr. 4",
+"a": "Landsberger Straße",
+"b": "Friedenheimer Brücke",
+"why": "Unfallschwerpunkt Kreuzung, Tram",
+"tip": "Tram hat Vorrang, beim Abbiegen Gleise und Gegenverkehr prüfen.",
+"src": "https://www.abendzeitung-muenchen.de/inhalt.traurige-topliste-unfall-kreuzungen-hier-kracht-es-am-haeufigsten.d5860ef6-4736-4c16-b4a8-deddb9775548.html",
+"ev": "belegt"
+},
+{
+"t": "Unfallkreuzung Nr. 5",
+"a": "Arnulfstraße",
+"b": "Seidlstraße",
+"why": "Unfallschwerpunkt Kreuzung",
+"tip": "Viel Bus-, Tram- und Radverkehr am Hauptbahnhof: langsam und mit Rundumblick fahren.",
+"src": "https://www.abendzeitung-muenchen.de/inhalt.traurige-topliste-unfall-kreuzungen-hier-kracht-es-am-haeufigsten.d5860ef6-4736-4c16-b4a8-deddb9775548.html",
+"ev": "belegt"
+},
+{
+"t": "Stachus / Karlsplatz",
+"a": "Karlsplatz",
+"b": "Prielmayerstraße",
+"why": "Mehrspuriger Platz, Tram, Fußgänger",
+"tip": "Früh in die richtige Spur, auf Tram und querende Fußgänger achten.",
+"src": "https://www.abendzeitung-muenchen.de/inhalt.traurige-topliste-unfall-kreuzungen-hier-kracht-es-am-haeufigsten.d5860ef6-4736-4c16-b4a8-deddb9775548.html",
+"ev": "belegt"
+},
+{
+"t": "Unfallkreuzung Nr. 7",
+"a": "Passauerstraße",
+"b": "Heckenstallerstraße",
+"why": "Unfallschwerpunkt, Mittlerer-Ring-Anschluss",
+"tip": "Beim Einfädeln am Ring zügig beschleunigen und Lücken früh suchen.",
+"src": "https://www.abendzeitung-muenchen.de/inhalt.traurige-topliste-unfall-kreuzungen-hier-kracht-es-am-haeufigsten.d5860ef6-4736-4c16-b4a8-deddb9775548.html",
+"ev": "belegt"
+},
+{
+"t": "Unfallkreuzung Nr. 8",
+"a": "Brudermühlstraße",
+"b": "Thalkirchner Straße",
+"why": "Unfallschwerpunkt, Mittlerer Ring",
+"tip": "Auf dem Ring ausreichend Abstand halten, Spurwechsel mit Schulterblick.",
+"src": "https://www.abendzeitung-muenchen.de/inhalt.traurige-topliste-unfall-kreuzungen-hier-kracht-es-am-haeufigsten.d5860ef6-4736-4c16-b4a8-deddb9775548.html",
+"ev": "belegt"
+},
+{
+"t": "Leuchtenbergring",
+"a": "Berg-am-Laim-Straße",
+"b": "Leuchtenbergring",
+"why": "Rechtsabbieger vs. Radfahrer",
+"tip": "Rechts abbiegen nur mit Schulterblick und Schrittgeschwindigkeit, Radler haben Vorrang.",
+"src": "https://risi.muenchen.de/risi/dokument/v/4627479",
+"ev": "belegt"
+},
+{
+"t": "Zweibrückenstraße/Erhardtstraße",
+"a": "Zweibrückenstraße",
+"b": "Erhardtstraße",
+"why": "Rechtsabbieger vs. Radfahrer (Isar)",
+"tip": "Auf schnelle Radler entlang der Isar achten, vor der Furt warten.",
+"src": "https://risi.muenchen.de/risi/dokument/v/4627479",
+"ev": "belegt"
+},
+{
+"t": "Corneliusbrücke/Erhardtstraße",
+"a": "Corneliusbrücke",
+"b": "Erhardtstraße",
+"why": "Rechtsabbieger vs. Radfahrer (tödlicher Lkw-Unfall 2019)",
+"tip": "Die Kfz-Haltelinie ist zurückversetzt: dort halten und Radler zuerst fahren lassen.",
+"src": "https://risi.muenchen.de/risi/dokument/v/5525888",
+"ev": "belegt"
+},
+{
+"t": "Lindwurmstraße/Poccistraße",
+"a": "Lindwurmstraße",
+"b": "Poccistraße",
+"why": "Rechtsabbieger vs. Radfahrer",
+"tip": "Der Radweg liegt neu auf der Fahrbahn: vor dem Abbiegen Spiegel und Schulterblick.",
+"src": "https://risi.muenchen.de/risi/dokument/v/4627479",
+"ev": "belegt"
+},
+{
+"t": "Sonnenstraße/Schwanthalerstraße",
+"a": "Sonnenstraße",
+"b": "Schwanthalerstraße",
+"why": "Rechtsabbieger vs. Radfahrer, Altstadtring",
+"tip": "Mehrspuriger Altstadtring: frühzeitig rechts einordnen und den Radweg prüfen.",
+"src": "https://risi.muenchen.de/risi/dokument/v/4627479",
+"ev": "belegt"
+},
+{
+"t": "Sonnenstraße/Herzogspitalstraße",
+"a": "Sonnenstraße",
+"b": "Herzogspitalstraße",
+"why": "Gefahrenstelle Radverkehr, Altstadtring",
+"tip": "Beim Abbiegen auf Radler und Fußgänger aus der Fußgängerzone achten.",
+"src": "https://www.abendzeitung-muenchen.de/muenchen/radler-das-sind-muenchens-gefaehrlichste-kreuzungen-art-390240",
+"ev": "belegt"
+},
+{
+"t": "Maximilianstraße/Steinsdorfstraße",
+"a": "Maximilianstraße",
+"b": "Steinsdorfstraße",
+"why": "Abbieger übersehen schnelle Radler (Polizei: Platz 2)",
+"tip": "Beim Abbiegen an der Isar mit schnellen Radlern rechnen.",
+"src": "https://www.abendzeitung-muenchen.de/muenchen/radler-das-sind-muenchens-gefaehrlichste-kreuzungen-art-390240",
+"ev": "belegt"
+},
+{
+"t": "Ludwigsbrücke/Steinsdorfstraße",
+"a": "Ludwigsbrücke",
+"b": "Steinsdorfstraße",
+"why": "Gefahrenstelle Radverkehr",
+"tip": "Brückenkopf mit Tram und Radlern: langsam abbiegen.",
+"src": "https://www.abendzeitung-muenchen.de/muenchen/radler-das-sind-muenchens-gefaehrlichste-kreuzungen-art-390240",
+"ev": "belegt"
+},
+{
+"t": "Donnersberger Brücke/Arnulfstraße",
+"a": "Donnersberger Brücke",
+"b": "Arnulfstraße",
+"why": "Gefahrenstelle Radverkehr, Mittlerer Ring",
+"tip": "Am Ring-Knoten Spur früh wählen und beim Abbiegen auf Radler achten.",
+"src": "https://www.abendzeitung-muenchen.de/muenchen/radler-das-sind-muenchens-gefaehrlichste-kreuzungen-art-390240",
+"ev": "belegt"
+},
+{
+"t": "Paul-Heyse-Unterführung/Arnulfstraße",
+"a": "Paul-Heyse-Unterführung",
+"b": "Arnulfstraße",
+"why": "Radler kommen schnell aus der Unterführung, bei Dunkelheit schlecht sichtbar",
+"tip": "Nach der Unterführung mit plötzlich auftauchenden Radlern rechnen, vor allem im Dunkeln.",
+"src": "https://www.abendzeitung-muenchen.de/muenchen/radler-das-sind-muenchens-gefaehrlichste-kreuzungen-art-390240",
+"ev": "belegt"
+},
+{
+"t": "Paul-Heyse-Straße/Schwanthalerstraße",
+"a": "Paul-Heyse-Straße",
+"b": "Schwanthalerstraße",
+"why": "Gefahrenstelle Radverkehr",
+"tip": "Beim Abbiegen auf den Radweg achten.",
+"src": "https://www.abendzeitung-muenchen.de/muenchen/radler-das-sind-muenchens-gefaehrlichste-kreuzungen-art-390240",
+"ev": "belegt"
+},
+{
+"t": "Bayerstraße/Paul-Heyse-Straße",
+"a": "Bayerstraße",
+"b": "Paul-Heyse-Straße",
+"why": "Linksabbiegen über Tramgleise (Tram in gleicher Richtung)",
+"tip": "Vor dem Linksabbiegen in den Spiegel schauen, ob von hinten eine Tram kommt.",
+"src": "https://www.abendzeitung-muenchen.de/muenchen/beim-abbiegen-uebersehen-autounfall-mit-einer-tram-in-der-naehe-des-hauptbahnhofs-art-1092658",
+"ev": "belegt"
+},
+{
+"t": "Dachauer Straße/Landshuter Allee",
+"a": "Dachauer Straße",
+"b": "Landshuter Allee",
+"why": "Radunfälle (12 in 2018), Mittlerer Ring",
+"tip": "Beim Abbiegen vom Ring auf Radler und Tram achten.",
+"src": "https://www.abendzeitung-muenchen.de/muenchen/muenchen-die-gefaehrlichsten-ecken-der-stadt-fuer-radler-art-470130",
+"ev": "belegt"
+},
+{
+"t": "Landshuter Allee/Arnulfstraße",
+"a": "Landshuter Allee",
+"b": "Arnulfstraße",
+"why": "Gefahrenstelle Radverkehr, Mittlerer Ring",
+"tip": "Mehrspurig: Spur halten, beim Rechtsabbiegen Schulterblick.",
+"src": "https://www.abendzeitung-muenchen.de/muenchen/radler-das-sind-muenchens-gefaehrlichste-kreuzungen-art-390240",
+"ev": "belegt"
+},
+{
+"t": "Karolinenplatz",
+"a": "Karolinenplatz",
+"b": null,
+"why": "Kreisverkehr-Platz, Radunfälle (9 in 2018)",
+"tip": "Im Kreisel auf Radler achten und beim Ausfahren blinken und Schulterblick machen.",
+"src": "https://www.abendzeitung-muenchen.de/muenchen/muenchen-die-gefaehrlichsten-ecken-der-stadt-fuer-radler-art-470130",
+"ev": "belegt"
+},
+{
+"t": "Rosenheimer Straße/Friedenstraße",
+"a": "Rosenheimer Straße",
+"b": "Friedenstraße",
+"why": "Radunfälle (6 in 2018)",
+"tip": "Beim Rechtsabbiegen auf Radler achten.",
+"src": "https://www.abendzeitung-muenchen.de/muenchen/muenchen-die-gefaehrlichsten-ecken-der-stadt-fuer-radler-art-470130",
+"ev": "belegt"
+},
+{
+"t": "Tegernseer Landstraße/Untersbergstraße",
+"a": "Tegernseer Landstraße",
+"b": "Untersbergstraße",
+"why": "Radunfälle (6 in 2018), Tram",
+"tip": "Tram und Radler beim Abbiegen im Blick behalten.",
+"src": "https://www.abendzeitung-muenchen.de/muenchen/muenchen-die-gefaehrlichsten-ecken-der-stadt-fuer-radler-art-470130",
+"ev": "belegt"
+},
+{
+"t": "Blumenstraße/Corneliusstraße",
+"a": "Blumenstraße",
+"b": "Corneliusstraße",
+"why": "Radunfälle (6 in 2018), Altstadtring",
+"tip": "Rechtsabbiegen langsam und mit Schulterblick.",
+"src": "https://www.abendzeitung-muenchen.de/muenchen/muenchen-die-gefaehrlichsten-ecken-der-stadt-fuer-radler-art-470130",
+"ev": "belegt"
+},
+{
+"t": "Dachauer Straße/Sandstraße",
+"a": "Dachauer Straße",
+"b": "Sandstraße",
+"why": "Gefahrenstelle Radverkehr, Tram",
+"tip": "Auf Tramgleise und Radler achten.",
+"src": "https://www.abendzeitung-muenchen.de/muenchen/radler-das-sind-muenchens-gefaehrlichste-kreuzungen-art-390240",
+"ev": "belegt"
+},
+{
+"t": "Schenkendorfstraße/Leopoldstraße",
+"a": "Schenkendorfstraße",
+"b": "Leopoldstraße",
+"why": "Gefahrenstelle Radverkehr, Mittlerer Ring",
+"tip": "Bei der Ein- und Ausfahrt am Ring auf Radler entlang der Leopoldstraße achten.",
+"src": "https://www.abendzeitung-muenchen.de/muenchen/radler-das-sind-muenchens-gefaehrlichste-kreuzungen-art-390240",
+"ev": "belegt"
+},
+{
+"t": "Seidlstraße/Marsstraße",
+"a": "Seidlstraße",
+"b": "Marsstraße",
+"why": "Gefahrenstelle Radverkehr",
+"tip": "Beim Abbiegen auf den Radweg achten.",
+"src": "https://www.abendzeitung-muenchen.de/muenchen/radler-das-sind-muenchens-gefaehrlichste-kreuzungen-art-390240",
+"ev": "belegt"
+},
+{
+"t": "Wintrichring Richtung Menzinger Straße",
+"a": "Wintrichring",
+"b": "Menzinger Straße",
+"why": "Radunfälle (4 Verletzte 2016)",
+"tip": "Bei Klinikum Dritter Orden auf Radler achten.",
+"src": "https://www.abendzeitung-muenchen.de/muenchen/radler-das-sind-muenchens-gefaehrlichste-kreuzungen-art-390240",
+"ev": "belegt"
+},
+{
+"t": "Verdistraße/Grandlstraße",
+"a": "Verdistraße",
+"b": "Grandlstraße",
+"why": "Linksabbieger unübersichtlich (Polizei: Unfallschwerpunkt)",
+"tip": "Beim Linksabbiegen erst fahren, wenn der Gegenverkehr komplett frei ist, sonst warten.",
+"src": "https://www.abendzeitung-muenchen.de/muenchen/stadtviertel/gefaehrliche-kreuzung-in-muenchen-extrem-unuebersichtlich-art-562606",
+"ev": "belegt"
+},
+{
+"t": "Thalkirchner Straße/Waltherstraße",
+"a": "Waltherstraße",
+"b": "Thalkirchner Straße",
+"why": "Linksabbiegen mit schlechter Sicht",
+"tip": "Langsam vortasten und mit Motorrädern rechnen.",
+"src": "https://www.abendzeitung-muenchen.de/muenchen/stadtviertel/gefaehrliche-kreuzung-hier-hat-es-gekracht-art-513824",
+"ev": "belegt"
+},
+{
+"t": "Triebstraße/Hanauer Straße",
+"a": "Triebstraße",
+"b": "Hanauer Straße",
+"why": "Tödliche Radunfälle (Stadtratsantrag)",
+"tip": "Rechtsabbiegen nur mit Schulterblick.",
+"src": "https://risi.muenchen.de/risi/dokument/v/5525888",
+"ev": "belegt"
+},
+{
+"t": "Lasallestraße/Triebstraße",
+"a": "Lassallestraße",
+"b": "Triebstraße",
+"why": "Abbieger vs. Radfahrer (tödlich 2016)",
+"tip": "Rote Furten beachten, Radler haben Vorrang.",
+"src": "https://risi.muenchen.de/risi/dokument/v/5525888",
+"ev": "belegt"
+},
+{
+"t": "Zschokkestraße/Lautensackstraße",
+"a": "Zschokkestraße",
+"b": "Lautensackstraße",
+"why": "Abgesetzter Radweg, für Abbieger schwer erkennbar (ADAC)",
+"tip": "Beim Abbiegen weit nach hinten schauen, der Radweg liegt abseits der Fahrbahn.",
+"src": "https://www.adac.de/rund-ums-fahrzeug/tests/fahrrad/radfahrersicherheit-kreuzungen/testergebnisse/muenchen/",
+"ev": "belegt"
+},
+{
+"t": "Offenbachstraße/Orthstraße",
+"a": "Offenbachstraße",
+"b": "Orthstraße",
+"why": "Rad-Haltelinie auf Kfz-Höhe (ADAC)",
+"tip": "Radler neben dem Auto an der Ampel einplanen, vor dem Anfahren in den Spiegel schauen.",
+"src": "https://www.adac.de/rund-ums-fahrzeug/tests/fahrrad/radfahrersicherheit-kreuzungen/testergebnisse/muenchen/",
+"ev": "belegt"
+},
+{
+"t": "Tram-Unfall: verbotenes Wenden über Gleise (Tram 19)",
+"a": "Landsberger Straße",
+"b": "Schrenkstraße",
+"why": "Autofahrer wendet unerlaubt über die Gleise und wird von der Tram erfasst (2022).",
+"tip": "Nie über Tramgleise wenden, wo es verboten ist. Vor jedem Abbiegen über Gleise Spiegel nach hinten.",
+"src": "https://www.abendzeitung-muenchen.de/muenchen/schwanthalerhoehe-unerlaubt-abgebogen-auto-und-tram-kollidieren-art-846027",
+"ev": "belegt",
+"cat": "beleg"
+},
+{
+"t": "Tram-Unfall: Linksabbieger eingeklemmt",
+"a": "Landsberger Straße",
+"b": "Donnersbergerbrücke",
+"why": "Auto biegt im Wendeverbot links ab, Tram erfasst und schleift es mit.",
+"tip": "Auf der Landsberger Straße kommt die Tram von hinten: Spiegel und Schulterblick vor dem Linksabbiegen.",
+"src": "https://www.abendzeitung-muenchen.de/muenchen/stadtviertel/mann-eingequetscht-tram-und-auto-prallen-auf-landsberger-strasse-zusammen-art-1145416",
+"ev": "belegt",
+"cat": "beleg"
+},
+{
+"t": "Tram-Unfall: Linksabbieger übersieht Gegen-Tram",
+"a": "Barer Straße",
+"b": "Gabelsbergerstraße",
+"why": "Auto biegt links ab und kollidiert mit entgegenkommender Tram, drei Verletzte (2026).",
+"tip": "Beim Linksabbiegen auch auf die Gleise in der Mitte schauen, Tram hat Vorrang.",
+"src": "https://www.abendzeitung-muenchen.de/muenchen/unfall-mitten-in-muenchen-pkw-prallt-gegen-tram-drei-personen-im-krankenhaus-art-1110235",
+"ev": "belegt",
+"cat": "beleg"
+},
+{
+"t": "Tram-Unfall: Linksabbieger übersieht Tram von hinten (Tram 28)",
+"a": "Belgradstraße",
+"b": "Karl-Theodor-Straße",
+"why": "Twingo biegt links ab, Tram kommt von hinten (2016).",
+"tip": "Vor dem Linksabbiegen über Gleise: Innenspiegel, Außenspiegel, Schulterblick links.",
+"src": "https://www.abendzeitung-muenchen.de/muenchen/stadtviertel/beim-linksabbiegen-twingo-kollidiert-mit-tram-art-534967",
+"ev": "belegt",
+"cat": "beleg"
+},
+{
+"t": "Tram-Unfall: Tram entgleist nach Kollision (Tram 12)",
+"a": "Schwere-Reiter-Straße",
+"b": "Ackermannstraße",
+"why": "Linksabbieger und Tram kollidieren, Tram entgleist (2023).",
+"tip": "Auch bei Grün über Gleise nur abbiegen, wenn sicher keine Tram kommt.",
+"src": "https://www.abendzeitung-muenchen.de/muenchen/stadtviertel/schwabing-tram-entgleist-nach-unfall-mit-pkw-art-930660",
+"ev": "belegt",
+"cat": "beleg"
+},
+{
+"t": "Tram-Unfall mitten auf der Kreuzung (Tram 21)",
+"a": "Dachauer Straße",
+"b": "Landshuter Allee",
+"why": "Zusammenstoß Auto und Tram mitten in der Kreuzung (2026).",
+"tip": "Große Ring-Kreuzung mit Tram: nie auf den Gleisen stehen bleiben.",
+"src": "https://www.abendzeitung-muenchen.de/muenchen/stadtviertel/zwei-verletzte-bei-unfall-in-muenchen-auto-stoesst-mit-strassenbahn-zusammen-art-1114320",
+"ev": "belegt",
+"cat": "beleg"
+},
+{
+"t": "Tram-Haltestelle mitten auf der Straße",
+"a": "Arnulfstraße",
+"b": "Donnersbergerstraße",
+"why": "Fahrgäste queren die Fahrbahn zur Tram, Unfälle 2025; MVG baute Poller und Tempo 30.",
+"tip": "Hält eine Tram ohne Haltestelleninsel: rechts nur mit Schrittgeschwindigkeit vorbei oder warten (§ 20 StVO).",
+"src": "https://www.swm.de/unternehmen/presse/pressemitteilungen/2026/03-2026/mvg-donnersbergerstrasse-tram-poller-schutz",
+"ev": "belegt",
+"cat": "beleg"
+},
+{
+"t": "Tram-Haltestelle Leonrodplatz",
+"a": "Leonrodstraße",
+"b": "Landshuter Allee",
+"why": "Schwerer Unfall 2023 an einer Haltestelle, an der Fahrgäste die Fahrbahn queren.",
+"tip": "Bei haltender Tram mit Fußgängern rechnen, die plötzlich über die Straße laufen.",
+"src": "https://www.muenchen-transparent.de/dokumente/9719650/datei",
+"ev": "belegt",
+"cat": "beleg"
+},
+{
+"t": "Vision Zero: Münchner Freiheit",
+"a": "Ungererstraße",
+"b": "Leopoldstraße",
+"why": "Amtlicher Unfallknoten 2023: Rechtsabbieger gegen Radfahrer.",
+"tip": "Rechts abbiegen nur mit Schulterblick, Radler auf der Leopoldstraße sind schnell.",
+"src": "https://risi.muenchen.de/risi/dokument/v/9424237",
+"ev": "belegt",
+"cat": "beleg"
+},
+{
+"t": "Vision Zero: Schwanthalerstraße",
+"a": "Schwanthalerstraße",
+"b": "Senefelderstraße",
+"why": "Amtlicher Unfallabschnitt: Fußgänger werden beim Queren erfasst.",
+"tip": "Langsam fahren, Fußgänger queren hier oft zwischen Autos.",
+"src": "https://risi.muenchen.de/risi/dokument/v/9424237",
+"ev": "belegt",
+"cat": "beleg"
+},
+{
+"t": "Vision Zero: Maximilianstraße",
+"a": "Maximilianstraße",
+"b": "Thierschstraße",
+"why": "Amtlicher Unfallabschnitt: Radfahrer stürzen in Tramgleisen.",
+"tip": "Beim Überholen von Radlern viel Abstand, sie weichen den Gleisen aus.",
+"src": "https://risi.muenchen.de/risi/dokument/v/9424237",
+"ev": "belegt",
+"cat": "beleg"
+},
+{
+"t": "Vision Zero: Müllerstraße",
+"a": "Müllerstraße",
+"b": "Fraunhoferstraße",
+"why": "Amtlicher Unfallabschnitt: Radstürze an Gleisen und Weichen.",
+"tip": "Mit ausweichenden Radlern rechnen, nicht dicht überholen.",
+"src": "https://risi.muenchen.de/risi/dokument/v/9424237",
+"ev": "belegt",
+"cat": "beleg"
+},
+{
+"t": "Vision Zero: Agnes-Bernauer-/Fürstenrieder Straße",
+"a": "Agnes-Bernauer-Straße",
+"b": "Fürstenrieder Straße",
+"why": "Amtlicher Unfallknoten: Links- und Rechtsabbieger gegen Radfahrer.",
+"tip": "Beim Abbiegen Radfurt prüfen, in beide Richtungen.",
+"src": "https://risi.muenchen.de/risi/dokument/v/9424237",
+"ev": "belegt",
+"cat": "beleg"
+},
+{
+"t": "Vision Zero: Leopold-/Franz-Joseph-Straße",
+"a": "Leopoldstraße",
+"b": "Franz-Joseph-Straße",
+"why": "Amtlicher Unfallknoten: gemischte Auto- und Radunfälle.",
+"tip": "Langsam, viele Radler und Fußgänger.",
+"src": "https://risi.muenchen.de/risi/dokument/v/9424237",
+"ev": "belegt",
+"cat": "beleg"
+},
+{
+"t": "Vision Zero: Innsbrucker Ring",
+"a": "Innsbrucker Ring",
+"b": "Bad-Schachener-Straße",
+"why": "Amtlicher Unfallknoten: Linksabbieger gegen Gegenverkehr, Rechtsabbieger gegen Radler.",
+"tip": "Linksabbiegen am Ring: Gegenverkehr ist schnell, lieber warten.",
+"src": "https://risi.muenchen.de/risi/dokument/v/9424237",
+"ev": "belegt",
+"cat": "beleg"
+},
+{
+"t": "Vision Zero: Bajuwaren-/Kreillerstraße",
+"a": "Bajuwarenstraße",
+"b": "Kreillerstraße",
+"why": "Tödlicher Radunfall 2024 an einem Radstreifen in Mittellage.",
+"tip": "Radstreifen in der Mitte: beim Spurwechsel Schulterblick.",
+"src": "https://risi.muenchen.de/risi/dokument/v/9424237",
+"ev": "belegt",
+"cat": "beleg"
+},
+{
+"t": "Prüfungsfahrt-Unfall: Auffahrunfall an Ampel",
+"a": "Würmstraße",
+"b": "Am Klopferspitz",
+"why": "Fahrschülerin hält bei Rot, ein anderes Auto fährt auf, Prüfung abgebrochen (2011).",
+"tip": "An Ampeln weich bremsen und den Rückspiegel im Blick behalten.",
+"src": "https://www.abendzeitung-muenchen.de/",
+"ev": "belegt",
+"cat": "fsunfall"
+},
+{
+"t": "Prüfer-Anekdote: Parkharfe am Olympiastadion",
+"lon": 11.5465,
+"lat": 48.1745,
+"why": "Ein Münchner TÜV-Prüfer erzählt, dass eine Prüfung hier endete (AZ 2023). Großer Parkplatz, ideal für Grundfahraufgaben.",
+"tip": "Typischer Ort zum Üben von Einparken und Umkehren.",
+"src": "https://www.abendzeitung-muenchen.de/muenchen/muenchner-fahrpruefer-erklaert-warum-immer-mehr-durch-die-pruefung-fallen-art-886640",
+"ev": "Einzelfall",
+"cat": "fsunfall"
+},
+{
+"t": "TÜV SÜD Fahrerlaubniszentrale (Treffpunkt Prüfung)",
+"a": "Rüdesheimer Straße",
+"b": null,
+"why": "Hier treffen sich laut Presse und Fahrschulen Fahrlehrer, Prüflinge und Prüfer.",
+"tip": "Von hier starten viele Prüfungen; das Umfeld (Westend/Laim, Landsberger Straße, Mittlerer Ring) gut kennen.",
+"src": "https://www.abendzeitung-muenchen.de/",
+"ev": "belegt",
+"cat": "tuev"
+}
+]

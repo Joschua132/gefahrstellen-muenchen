@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gefahrstellen München</title>
+<meta name="claude:search" content="Interaktive Straßenkarte von ganz München für Fahrschüler: Man wählt seine Schwachstelle, etwa Rechts vor links, Spielstraßen, Einbahnstraßen, Tempolimits, Tram, Zebrastreifen, Kinder an Schulen und Kitas, Baustellen oder Unfälle, und sieht alle passenden Stellen im Stadtnetz. Mit Stadtbezirksfilter, Uhrzeit für Schulwege, Straßennamen und Tipps zu jeder Stelle. Ähnlich wie Google Maps als Übungsatlas für die Führerscheinprüfung.">
+<link rel="stylesheet" href="vendor/maplibre-gl.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;600;800&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+ <h1>Gefahrstellen München</h1>
+ <label class="sel">Gebiet <select id="bez"><option value="0">Ganz München</option></select></label>
+</header>
+<main>
+ <aside id="side">
+  <section>
+   <h2>Woran willst du üben?</h2>
+   <p class="note">Wähle deine Schwachstellen. Die Karte zeigt dir alle passenden Stellen im ganzen Netz.</p>
+   <div id="weak" class="weak"></div>
+  </section>
+  <section id="opt-tempo" class="opt" hidden>
+   <h3>Tempolimits</h3>
+   <div class="row" id="speeds"></div>
+   <p class="note">Farbe auf der Straße zeigt das erlaubte Tempo laut Kartendaten. Grün schraffiert: amtliche Tempo-30-Zonen der Stadt.</p>
+  </section>
+  <section id="opt-kinder" class="opt" hidden>
+   <h3>Wann sind viele Kinder unterwegs?</h3>
+   <div class="row"><label class="sel">Tag <input type="date" id="kday"></label><label class="sel">Uhrzeit <input type="range" id="khour" min="5" max="21" step="1"></label></div>
+   <p id="kinfo" class="kinfo"></p>
+   <p class="note">Grobe Schätzung: Kreise mit 300 m um Schulen und Kitas, stärker zu den Zeiten, in denen laut Destatis die meisten Kinderunfälle passieren (Spitze 7–8 Uhr, danach 13–17 Uhr). Schulferien Bayern sind berücksichtigt.</p>
+  </section>
+  <section id="opt-bau" class="opt" hidden>
+   <h3>Baustellen</h3>
+   <label class="sel">Stand am <input type="date" id="bday"></label>
+   <p class="note">Baustellen der Stadt München (täglich aktualisiert) und der Autobahn GmbH. Halteverbotszonen sind ausgeblendet.</p>
+  </section>
+  <section id="opt-unfall" class="opt" hidden>
+   <h3>Unfälle mit Verletzten</h3>
+   <div class="row" id="utyp"></div>
+   <p class="note">Unfallatlas der Statistischen Ämter, 2021 bis 2025. Herausgezoomt als Wärmekarte, nah als Punkte.</p>
+  </section>
+  <section id="view">
+   <h2 id="vt">Ganz München</h2>
+   <ul id="vl"></ul>
+  </section>
+  <section>
+   <h2>Straße suchen</h2>
+   <input type="search" id="q" placeholder="z. B. Landsberger Straße" autocomplete="off">
+   <ul id="res"></ul>
+  </section>
+  <p class="note" id="src">Daten: © OpenStreetMap-Mitwirkende (ODbL) über Overture Maps · Landeshauptstadt München, Open Data (dl-de/by-2-0) · Unfallatlas, Statistische Ämter des Bundes und der Länder (dl-de/by-2-0) · Autobahn GmbH · OpenHolidays API. „Geschätzt“ heißt: aus Kartendaten berechnet, Schilder vor Ort gehen vor. Kein Ersatz für die Fahrschule.</p>
+ </aside>
+ <div id="map">
+  <div id="load"><b>Lade Straßennetz München …</b><span id="pr"></span></div>
+  <button class="btn" id="tog" aria-expanded="false">Schwachstellen wählen</button>
+  <div id="card" role="dialog" aria-live="polite"><button class="x" id="cx" aria-label="Schließen">×</button><div id="cb"></div></div>
+ </div>
+</main>
+<script src="vendor/maplibre-gl.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

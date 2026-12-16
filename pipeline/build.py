@@ -1,0 +1,443 @@
+"""Baut aus den Rohdaten (.cache) die Datendateien der Web-App (web/data).
+
+Aufruf: python pipeline/build.py
+"""
+import collections
+import csv
+import datetime as dt
+import json
+import math
+import os
+import re
+import unicodedata
+
+import pyarrow.parquet as pq
+import shapely
+import shapely.ops
+from shapely import wkb
+from shapely.geometry import Point, shape, mapping
+from shapely.strtree import STRtree
+
+from config import CACHE, OUT, BBOX
+
+R = 5  # Nachkommastellen (~1 m)
+MX = 1 / (111320 * math.cos(math.radians(48.14)))
+MY = 1 / 110540
+
+
+def m2d(m):
+    return m * (MX + MY) / 2
+
+
+def rnd(c):
+    return [round(c[0], R), round(c[1], R)]
+
+
+def q(geom):
+    g = mapping(geom)
+    t = g["type"]
+    c = g["coordinates"]
+    if t == "Point":
+        return {"type": t, "coordinates": rnd(c)}
+    if t == "LineString":
+        return {"type": t, "coordinates": [rnd(x) for x in c]}
+    if t == "MultiLineString" or t == "Polygon":
+        return {"type": t, "coordinates": [[rnd(x) for x in l] for l in c]}
+    if t == "MultiPolygon":
+        return {"type": t, "coordinates": [[[rnd(x) for x in l] for l in p] for p in c]}
+    raise ValueError(t)
+
+
+def feat(geom, **p):
+    return {"type": "Feature", "geometry": q(geom), "properties": {k: v for k, v in p.items() if v not in (None, "")}}
+
+
+def flags(r, key):
+    return {v for x in (r.get(key) or []) for v in x["values"]}
+
+
+def name(r):
+    return (r.get("names") or {}).get("primary")
+
+
+def maxspeed(r):
+    for x in r.get("speed_limits") or []:
+        if x.get("max_speed") and not x.get("when"):
+            return x["max_speed"]["value"]
+    return None
+
+
+def oneway(r):
+    for a in r.get("access_restrictions") or []:
+        w = a.get("when") or {}
+        if a["access_type"] == "denied" and w.get("heading") in ("backward", "forward") and not w.get("mode") and not w.get("during"):
+            return 1 if w["heading"] == "backward" else -1
+    return 0
+
+
+def norm(s):
+    s = unicodedata.normalize("NFC", s).lower().replace("ß", "ss")
+    s = re.sub(r"\(.*?\)", "", s).replace("strasse", "str").replace("str.", "str")
+    return re.sub(r"[^a-z0-9äöü]", "", s)
+
+
+def load(name, cols=None):
+    t = pq.read_table(os.path.join(CACHE, name + ".parquet"), columns=cols).to_pylist()
+    for r in t:
+        r["g"] = wkb.loads(r["geometry"])
+    return t
+
+
+def city(name):
+    with open(os.path.join(CACHE, f"city_{name}.json"), encoding="utf-8") as fh:
+        return json.load(fh)["features"]
+
+
+CAR = ["motorway", "trunk", "primary", "secondary", "tertiary", "unclassified", "residential", "living_street"]
+CODE = {c: i for i, c in enumerate(CAR)}
+
+
+def cluster(points, d):
+    """Fasst Punkte zusammen, die näher als d Meter beieinander liegen."""
+    cell, grid, out = m2d(d), {}, []
+    for p in points:
+        cx, cy = int(p.x / cell), int(p.y / cell)
+        near = [o for i in (-1, 0, 1) for j in (-1, 0, 1) for o in grid.get((cx + i, cy + j), [])]
+        if all(p.distance(o) > cell for o in near):
+            out.append(p)
+            grid.setdefault((cx, cy), []).append(p)
+    return out
+
+
+def main():
+    os.makedirs(OUT, exist_ok=True)
+    today = dt.date.today()
+    print("Segmente laden", flush=True)
+    segs = load("segment", ["id", "names", "subtype", "class", "subclass", "connectors", "road_flags", "rail_flags",
+                            "speed_limits", "access_restrictions", "geometry"])
+    roads, rails, trams = [], [], []
+    for r in segs:
+        if r["subtype"] == "road" and r["class"] in CODE:
+            f = flags(r, "road_flags")
+            if f & {"is_under_construction", "is_abandoned", "is_indoor"}:
+                continue
+            r["f"] = f
+            roads.append(r)
+        elif r["subtype"] == "rail":
+            f = flags(r, "rail_flags")
+            if f & {"is_abandoned", "is_disused", "is_under_construction"}:
+                continue
+            r["f"] = f
+            (trams if r["class"] == "tram" else rails).append(r)
+
+    # Stadtbezirke für die Zuordnung "Mein Gebiet"
+    parts = collections.defaultdict(list)
+    names_b = {}
+    for f in city("stadtbezirke"):
+        nr = f["properties"]["sb_nummer"]
+        parts[nr].append(shape(f["geometry"]))
+        names_b[nr] = f["properties"]["sb_name"]
+    bez = [(nr, names_b[nr], shapely.union_all(gs)) for nr, gs in sorted(parts.items())]
+    bez_tree = STRtree([b[2] for b in bez])
+
+    def bezirk(g):
+        p = g if g.geom_type == "Point" else g.representative_point()
+        for i in bez_tree.query(p):
+            if bez[i][2].contains(p):
+                return int(bez[i][0])
+        return 0
+
+    # ---------- Grundkarte ----------
+    roadf = []
+    for r in roads:
+        p = {"c": CODE[r["class"]], "n": name(r), "v": maxspeed(r), "o": oneway(r) or None}
+        if "is_tunnel" in r["f"]:
+            p["t"] = 1
+        if "is_bridge" in r["f"]:
+            p["b"] = 1
+        if "is_link" in r["f"]:
+            p["l"] = 1
+        roadf.append(feat(r["g"].simplify(m2d(1.2)), **p))
+
+    base = []
+    for r in load("water", ["class", "geometry"]):
+        g = r["g"]
+        if g.geom_type in ("Polygon", "MultiPolygon") and g.area > m2d(25) ** 2:
+            base.append(feat(g.simplify(m2d(3)), k="water"))
+        elif g.geom_type in ("LineString", "MultiLineString") and r["class"] in ("river", "canal", "stream"):
+            base.append(feat(g.simplify(m2d(3)), k="river"))
+    PARK = {"park", "garden", "cemetery", "grave_yard", "forest", "wood", "recreation_ground", "golf_course", "meadow", "grass", "allotments"}
+    for r in load("land_use", ["subtype", "class", "geometry"]):
+        g = r["g"]
+        if r["class"] in PARK and g.geom_type in ("Polygon", "MultiPolygon") and g.area > m2d(45) ** 2:
+            base.append(feat(g.simplify(m2d(4)), k="park"))
+    for r in rails:
+        if "is_tunnel" not in r["f"]:
+            base.append(feat(r["g"].simplify(m2d(2)), k="rail"))
+    for nr, nm, g in bez:
+        base.append(feat(g.boundary.simplify(m2d(5)), k="bezirk", n=nm, z=int(nr)))
+
+    # ---------- Gefahrstellen ----------
+    hz = []
+
+    def add(geom, cat, **p):
+        p["k"] = cat
+        p["z"] = bezirk(geom)
+        if p["z"] == 0 and cat not in ("abau",):
+            return  # außerhalb der Stadtgrenze
+        hz.append(feat(geom, **p))
+
+    road_geoms = [r["g"] for r in roads]
+    road_tree = STRtree(road_geoms)
+
+    def streets_near(pt, rad=25, k=2):
+        names = []
+        for i in sorted(road_tree.query(pt.buffer(m2d(rad))), key=lambda i: road_geoms[i].distance(pt)):
+            n = name(roads[i])
+            if n and n not in names:
+                names.append(n)
+            if len(names) >= k:
+                break
+        return " / ".join(names)
+
+    # Spielstraßen: OSM-Linien + amtliche Flächen der Stadt
+    for r in roads:
+        if r["class"] == "living_street":
+            add(r["g"].simplify(m2d(1)), "spiel", n=name(r))
+    vb = shapely.union_all([shape(f["geometry"]).buffer(m2d(1)) for f in city("verkehrsberuhigt")])
+    for g in getattr(vb, "geoms", [vb]):
+        if g.area > m2d(6) ** 2:
+            add(g.simplify(m2d(2)), "spielf", n=streets_near(g.representative_point(), 20, 1))
+
+    for f in city("fahrradstrassen"):
+        p = f["properties"]
+        add(shape(f["geometry"]).simplify(m2d(2)), "fahrrad", n=p.get("strasse"), von=p.get("von_querst"), bis=p.get("bis_querst"))
+    for f in city("fussgaengerzonen"):
+        g = shape(f["geometry"])
+        add(g.simplify(m2d(2)), "fuzo", n=streets_near(g.representative_point(), 40, 1))
+    t30 = shapely.union_all([shape(f["geometry"]) for f in city("tempo30zonen") if str(f["properties"].get("status")) == "2"])
+    for g in getattr(t30, "geoms", [t30]):
+        add(g.simplify(m2d(4)), "t30zone")
+
+    # Tunnel & Auffahrten
+    for r in roads:
+        if "is_tunnel" in r["f"] and r["class"] in ("motorway", "trunk", "primary", "secondary") and r["g"].length > m2d(60):
+            add(r["g"].simplify(m2d(2)), "tunnel", n=name(r))
+        if "is_link" in r["f"] and r["class"] in ("motorway", "trunk"):
+            add(r["g"].simplify(m2d(2)), "auffahrt", n=name(r))
+
+    # Tram
+    main_roads = [r for r in roads if r["class"] != "living_street"]
+    mr_geoms = [r["g"] for r in main_roads]
+    mr_tree = STRtree(mr_geoms)
+
+    def frac_near(line, d):
+        pts = [line.interpolate(i / 10, normalized=True) for i in range(11)]
+        return sum(any(mr_geoms[i].distance(p) < m2d(d) for i in mr_tree.query(p.buffer(m2d(d)))) for p in pts) / len(pts)
+
+    tram_surface = [t for t in trams if "is_tunnel" not in t["f"]]
+    for t in tram_surface:
+        t["instreet"] = frac_near(t["g"], 7) >= 0.6
+        if t["instreet"]:
+            add(t["g"].simplify(m2d(2)), "tramstr", n=streets_near(t["g"].centroid, 15, 1))
+    tx = []
+    for t in tram_surface:
+        for i in mr_tree.query(t["g"]):
+            r = main_roads[i]
+            if r["f"] & {"is_tunnel", "is_bridge"}:
+                continue
+            inter = t["g"].intersection(r["g"])
+            tx += [g for g in getattr(inter, "geoms", [inter]) if not g.is_empty and g.geom_type == "Point"]
+    for p in cluster(tx, 30):
+        add(p, "tramx", n=streets_near(p, 20))
+
+    infra = load("infrastructure", ["class", "source_tags", "geometry", "names"])
+    for r in infra:
+        r["tags"] = dict(r["source_tags"] or [])
+        r["orig"] = r["g"]
+        if r["g"].geom_type != "Point":
+            r["g"] = r["g"].centroid
+    plats = [r["orig"] for r in infra if r["class"] == "platform"]
+    plat_tree = STRtree(plats)
+    tram_geoms = [t["g"] for t in tram_surface if t["instreet"]]
+    tram_tree = STRtree(tram_geoms)
+    seen = []
+    for r in infra:
+        if r["class"] == "stop_position" and r["tags"].get("tram") == "yes":
+            p = r["g"]
+            if not any(tram_geoms[i].distance(p) < m2d(4) for i in tram_tree.query(p.buffer(m2d(4)))):
+                continue
+            if any(plats[i].distance(p) < m2d(9) for i in plat_tree.query(p.buffer(m2d(9)))):
+                continue
+            if any(p.distance(s) < m2d(40) for s in seen):
+                continue
+            seen.append(p)
+            add(p, "tramhalt", n=(r["names"] or {}).get("primary") or streets_near(p, 20, 1))
+
+    # Bahnübergänge
+    bx = []
+    rail_geoms = [r["g"] for r in rails if not (r["f"] & {"is_tunnel", "is_bridge"})]
+    rail_tree = STRtree(rail_geoms)
+    for r in roads:
+        if r["f"] & {"is_tunnel", "is_bridge"}:
+            continue
+        for i in rail_tree.query(r["g"]):
+            inter = r["g"].intersection(rail_geoms[i])
+            bx += [g for g in getattr(inter, "geoms", [inter]) if not g.is_empty and g.geom_type == "Point"]
+    for p in cluster(bx, 30):
+        add(p, "bue", n=streets_near(p, 20, 1))
+
+    # Punkte aus OSM: Ampeln, Zebrastreifen, Stoppschilder, Bushaltestellen
+    ctrl = []
+    for r in infra:
+        c, tg, g = r["class"], r["tags"], r["g"]
+        if c in ("traffic_signals", "give_way", "stop") or (c == "crossing" and tg.get("crossing") == "traffic_signals"):
+            ctrl.append(g)
+        if c == "traffic_signals":
+            add(g, "ampel", n=streets_near(g, 20))
+        elif c == "crossing" and "zebra" in (tg.get("crossing"), tg.get("crossing_ref"), tg.get("crossing:markings")):
+            add(g, "zebra", n=streets_near(g, 20, 1))
+        elif c == "stop":
+            add(g, "stop", n=streets_near(g, 20))
+        elif c == "bus_stop":
+            add(g, "bus", n=(r["names"] or {}).get("primary"))
+    for f in city("ampeln"):
+        ctrl.append(shape(f["geometry"]))
+    ctrl_tree = STRtree(ctrl)
+
+    # Kinder: Schulen (OSM), Kitas (Stadt), Spielplätze (OSM)
+    SCH = {"elementary_school", "middle_school", "high_school"}
+    sch = []
+    for r in load("place", ["taxonomy", "names", "geometry", "confidence"]):
+        tx_ = (r["taxonomy"] or {}).get("primary")
+        if tx_ in SCH and (r["confidence"] or 0) > 0.6:
+            if any(r["g"].distance(s) < m2d(40) for s in sch):
+                continue
+            sch.append(r["g"])
+            add(r["g"], "schule", n=(r["names"] or {}).get("primary"))
+    with open(os.path.join(CACHE, "kitas.csv"), encoding="utf-8-sig") as fh:
+        for d in csv.DictReader(fh):
+            try:
+                p = Point(float(d["Geokoordinaten Länge"]), float(d["Geokoordinaten Breite"]))
+            except (ValueError, KeyError, TypeError):
+                continue
+            add(p, "kita", n=d["Name Einrichtung"], art=d["Einrichtungsart"].replace("_", " ").title())
+    for r in load("land_use", ["class", "geometry"]):
+        if r["class"] == "playground":
+            add(r["g"].centroid if r["g"].geom_type != "Point" else r["g"], "spielplatz")
+
+    # Rechts vor links (Schätzung)
+    con = {r["id"]: r["geometry"] for r in pq.read_table(os.path.join(CACHE, "connector.parquet"), columns=["id", "geometry"]).to_pylist()}
+    deg = collections.defaultdict(list)
+    for r in roads:
+        if r["f"] & {"is_tunnel", "is_bridge", "is_link"}:
+            continue
+        for c in r["connectors"] or []:
+            deg[c["connector_id"]].append(r)
+    for cid, rs in deg.items():
+        if len(rs) < 3 or cid not in con or not all(r["class"] in ("residential", "unclassified") for r in rs):
+            continue
+        p = wkb.loads(con[cid])
+        if any(ctrl[i].distance(p) < m2d(18) for i in ctrl_tree.query(p.buffer(m2d(18)))):
+            continue
+        names = []
+        for r in rs:
+            n = name(r)
+            if n and n not in names:
+                names.append(n)
+        add(p, "rvl", n=" / ".join(names[:3]))
+
+    # Baustellen der Stadt (aktuell und in den nächsten 4 Wochen)
+    def d(s):
+        try:
+            return dt.datetime.strptime(s, "%d.%m.%Y").date()
+        except (TypeError, ValueError):
+            return None
+    for f in city("baustellen"):
+        p = f["properties"]
+        if p.get("art") != "Baumaßnahme" or not f.get("geometry"):
+            continue
+        a, b = d(p.get("beginn_datum_kombiniert")), d(p.get("ende_datum_kombiniert"))
+        if b and b < today:
+            continue
+        g = shape(f["geometry"]).simplify(m2d(2))
+        if g.is_empty:
+            continue
+        add(g, "bau", n=p.get("strasse_hausnr"), s=a.isoformat() if a else None, e=b.isoformat() if b else None,
+            why=(p.get("beschreibung") or "")[:400], bt=(p.get("beeintraechtigung") or "")[:200])
+    with open(os.path.join(CACHE, "autobahn_roadworks.json"), encoding="utf-8") as fh:
+        for r in json.load(fh):
+            try:
+                g = shape(json.loads(r["geometry"].replace("'", '"'))) if isinstance(r["geometry"], str) else shape(r["geometry"])
+            except Exception:
+                continue
+            x0, y0, x1, y1 = g.bounds
+            if x1 < BBOX[0] or x0 > BBOX[2] or y1 < BBOX[1] or y0 > BBOX[3]:
+                continue
+            desc = r.get("description")
+            if isinstance(desc, str):
+                desc = desc.strip("[]").replace("', '", " ").replace("'", "")
+            add(g.simplify(m2d(5)), "abau", n=r.get("title"), why=(desc or "")[:400], sub=r.get("subtitle"))
+
+    # Belegte Stellen aus der Recherche
+    byname = collections.defaultdict(list)
+    for r in segs:
+        if r["subtype"] == "road" and r["class"] not in ("footway", "path", "steps", "cycleway", "track", "bridleway"):
+            n = name(r)
+            if n:
+                byname[norm(n)].append(r["g"])
+
+    def locate(a, b):
+        A = byname.get(norm(a))
+        if not A:
+            return None
+        if not b:
+            return shapely.union_all(A).centroid
+        B = byname.get(norm(b))
+        if not B:
+            return None
+        UA, UB = shapely.union_all(A), shapely.union_all(B)
+        if UA.distance(UB) > m2d(300):
+            return None
+        pa, pb = shapely.ops.nearest_points(UA, UB)
+        return Point((pa.x + pb.x) / 2, (pa.y + pb.y) / 2)
+
+    with open(os.path.join(os.path.dirname(__file__), "curated.json"), encoding="utf-8") as fh:
+        cur = json.load(fh)
+    missing = []
+    for c in cur:
+        p = Point(c["lon"], c["lat"]) if "lon" in c else locate(c["a"], c.get("b"))
+        if p is None:
+            missing.append(c["t"])
+            continue
+        add(p, c.get("cat", "beleg"), n=c["t"], tip=c["tip"], src=c["src"], why=c.get("why", ""), ev=c.get("ev", "belegt"))
+    print("Nicht verortet:", missing)
+
+    # ---------- Ausgabe ----------
+    with open(os.path.join(CACHE, "ferien.json"), encoding="utf-8") as fh:
+        ferien = [[x["startDate"], x["endDate"], x["name"][0]["text"]] for x in json.load(fh)]
+    counts = collections.Counter(f["properties"]["k"] for f in hz)
+    counts["einbahn"] = sum(1 for f in roadf if f["properties"].get("o"))
+    meta = {
+        "erstellt": dt.datetime.now(dt.timezone.utc).isoformat(timespec="minutes"),
+        "overture": open(os.path.join(CACHE, "overture_release.txt")).read().strip(),
+        "ferien": ferien,
+        "bezirke": sorted([[int(n), nm, [round(v, 4) for v in g.bounds]] for n, nm, g in bez]),
+        "anzahl": counts,
+    }
+    files = {"roads.json": {"type": "FeatureCollection", "features": roadf},
+             "base.json": {"type": "FeatureCollection", "features": base},
+             "hazards.json": {"type": "FeatureCollection", "features": hz},
+             "meta.json": meta}
+    for fn, obj in files.items():
+        with open(os.path.join(OUT, fn), "w", encoding="utf-8") as fh:
+            json.dump(obj, fh, separators=(",", ":"), ensure_ascii=False)
+    with open(os.path.join(CACHE, "unfaelle.json"), encoding="utf-8") as src, open(os.path.join(OUT, "unfaelle.json"), "w", encoding="utf-8") as dst:
+        dst.write(src.read())
+    for fn in list(files) + ["unfaelle.json"]:
+        print(fn, os.path.getsize(os.path.join(OUT, fn)) // 1024, "KB")
+    print(dict(counts))
+
+
+if __name__ == "__main__":
+    main()
