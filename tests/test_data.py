@@ -26,7 +26,7 @@ def meta():
 # Mindestanzahl je Kategorie: fällt eine Quelle aus, schlägt der Test an
 MIN = {"rvl": 5000, "spiel": 500, "zebra": 300, "ampel": 2000, "tramstr": 100, "bue": 100,
        "schule": 200, "kita": 1000, "bau": 300, "beleg": 40, "fahrrad": 50, "t30zone": 200,
-       "kreisel": 10, "minikreisel": 5, "uschwer": 50}
+       "kreisel": 10, "minikreisel": 5, "uschwer": 50, "busspur": 10, "beruhigung": 50}
 
 
 @pytest.mark.parametrize("cat,minimum", MIN.items())
