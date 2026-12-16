@@ -1,0 +1,27 @@
+name: Mapillary-Schilder holen
+# Mapillary ist nur aus GitHub Actions erreichbar und braucht das Secret MAPILLARY_TOKEN.
+# Läuft bei Änderungen am Abruf-Skript auf Daten-Branches und committet das Ergebnis dorthin.
+on:
+  workflow_dispatch:
+  push:
+    branches: ["feat/daten/**"]
+    paths: ["pipeline/fetch_mapillary.py", ".github/workflows/mapillary-fetch.yml"]
+permissions:
+  contents: write
+jobs:
+  mapillary:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: pip install mapbox-vector-tile==2.1.0
+      - run: python pipeline/fetch_mapillary.py
+        env:
+          MAPILLARY_TOKEN: ${{ secrets.MAPILLARY_TOKEN }}
+      - name: Ergebnis committen
+        run: |
+          git add pipeline/mapillary/schilder_muenchen.json
+          if git diff --cached --quiet; then echo "keine Änderung"; exit 0; fi
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -m "Daten: Mapillary-Verkehrszeichen"
+          git push
