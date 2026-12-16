@@ -177,7 +177,7 @@ jobs:
                        else res="ok"; fi ;;
               failure) msg=$(grep -v '^\s*$' "$LOGS/$id.log" 2>/dev/null | tail -1 | cut -c1-180 | tr '|' '/')
                        res="**Fehler**, vorhandene Daten bleiben"
-                       echo "::warning title=$name::Abruf fehlgeschlagen: $msg" ;;
+                       echo "::warning title=$name::Abruf fehlgeschlagen: $msg" >> "$LOGS/warnungen.txt" ;;
               skipped|"") res="nicht dran" ;;
             esac
             echo "| $name | $res | ${msg:+\`$msg\`} |"
@@ -203,6 +203,7 @@ jobs:
             echo
             grep -E 'passed|failed' "$LOGS/tests.log" 2>/dev/null | tail -1 || true
           } > "$LOGS/bericht.md"
+          cat "$LOGS/warnungen.txt" 2>/dev/null || true  # als Warnung an den Lauf heften
           cat "$LOGS/bericht.md" >> "$GITHUB_STEP_SUMMARY"
           {
             echo "Automatisch erzeugt von der Datenpipeline ([Lauf ${{ github.run_id }}](${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}))."
