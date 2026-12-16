@@ -347,6 +347,9 @@ def main():
                 kw.append((g, t.get("name")))
             elif t.get("priority_road") in ("designated", "yes_unposted"):
                 pw[t.get("name") or t.get("ref") or ""].append(g)
+            elif any(t.get(k) == "lane" for k in ("busway", "busway:left", "busway:right", "busway:both")) or "lanes:bus" in t or "lanes:psv" in t:
+                if g.length > m2d(20):
+                    add(g.simplify(m2d(2)), "busspur", n=t.get("name") or streets_near(g.centroid, 15, 1))
         # Kreisel: zusammenhängende Teilstücke zu einem Ring verbinden
         if kw:
             merged = shapely.union_all([g.buffer(m2d(2)) for g, _ in kw])
@@ -362,9 +365,20 @@ def main():
             for g in getattr(line, "geoms", [line]):
                 if g.length > m2d(30):
                     add(g.simplify(m2d(2)), "vorfahrt", n=nm or streets_near(g.centroid, 15, 1))
+        zebras = [f for f in hz if f["properties"]["k"] == "zebra"]
+        ztree = STRtree([shape(f["geometry"]) for f in zebras]) if zebras else None
+        TC = {"bump": "Bodenschwelle", "hump": "Bodenschwelle", "table": "Aufpflasterung", "cushion": "Berliner Kissen",
+              "choker": "Fahrbahnverengung", "chicane": "Versatz (Schikane)", "island": "Mittelinsel"}
         for nd in osm["nodes"]:
             t, g = nd["t"], Point(nd["c"])
             ts = t.get("traffic_sign", "")
+            if "zebra" in (t.get("crossing"), t.get("crossing_ref"), t.get("crossing:markings")):
+                if ztree is None or not len(ztree.query(g.buffer(m2d(12)))):
+                    add(g, "zebra", n=streets_near(g, 20, 1))
+                continue
+            if t.get("traffic_calming") in TC:
+                add(g, "beruhigung", n=streets_near(g, 20, 1), art=TC[t["traffic_calming"]])
+                continue
             if t.get("highway") == "mini_roundabout":
                 kreis_lines.append(g)
                 add(g, "minikreisel", n=streets_near(g, 25, 2))

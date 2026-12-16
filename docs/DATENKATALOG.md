@@ -21,7 +21,7 @@ Stand des Katalogs: 16.12.2026, Overture-Release `2026-11-18.0`. Das Repo ist ö
 | Unfälle mit Verletzten | Unfallatlas der Statistischen Ämter, Filter AGS 09 1 62 000 | ZIP/CSV opengeodata.nrw.de | jährlich im Juli (2016–2025 verfügbar) | dl-de/by-2-0 |
 | Unfallschwerpunkte (berechnet) | aus dem Unfallatlas: mindestens 15 Unfälle mit Verletzten in 40 m Umkreis, 2021–2025 | `build.py` | jährlich | dl-de/by-2-0, Statistische Ämter |
 | Autobahn-Baustellen | Autobahn GmbH, `verkehr.autobahn.de/o/autobahn/{A}/services/roadworks` | JSON ohne Key | live | keine Lizenz angegeben, Quelle nennen |
-| Kreisverkehre, Mini-Kreisel, Vorfahrtstraßen, Vorfahrt-/Stopp-Schilder | OpenStreetMap über Overpass API (`pipeline/fetch_osm.py`), Gebiet AGS 09162000 | Overpass, nur aus GitHub Actions erreichbar; Ergebnis liegt als `pipeline/osm/osm_muenchen.json` im Repo | täglich mit der Datenpipeline | ODbL, „© OpenStreetMap-Mitwirkende“ |
+| Kreisverkehre, Mini-Kreisel, Vorfahrtstraßen, Vorfahrt-/Stopp-Schilder, Zebrastreifen, Busspuren, Verkehrsberuhigung (Schwellen, Verengungen) | OpenStreetMap über Overpass API (`pipeline/fetch_osm.py`), Gebiet AGS 09162000 | Overpass, nur aus GitHub Actions erreichbar; Ergebnis liegt als `pipeline/osm/osm_muenchen.json` im Repo | täglich mit der Datenpipeline | ODbL, „© OpenStreetMap-Mitwirkende“ |
 | Schulferien Bayern | OpenHolidays API | JSON ohne Key | jährlich | offen, Quelle nennen |
 
 ## Nicht genutzt und warum
@@ -31,6 +31,8 @@ Stand des Katalogs: 16.12.2026, Overture-Release `2026-11-18.0`. Das Repo ist ö
 
 ## Lücken
 - Vorfahrtstraßen: In OSM sind in München nur 30 Wege mit `priority_road` erfasst (Stand 16.12.2026). Die Ebene ist deshalb lückenhaft; Vorfahrt ergibt sich meist indirekt aus den 575 Vorfahrt-achten-Schildern an Seitenstraßen.
+- Busspuren: in OSM nur 37 Abschnitte erfasst, deutlich unvollständig.
+- Zeichen 136 „Kinder“: in OSM für München nicht erfasst.
 - Fahrstreifen und Abbiegespuren: noch nicht ausgewertet.
 - Zeitlich begrenzte Tempo-30-Strecken vor Schulen: kein offener Datensatz der Stadt gefunden.
 - Kita-Öffnungszeiten und Schulbeginn je Schule: keine offene Quelle; Kinder-Ebene nutzt die Destatis-Stundenverteilung als Näherung.
