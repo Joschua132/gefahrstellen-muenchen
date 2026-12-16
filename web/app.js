@@ -147,16 +147,17 @@ const PT = {rvl:12.5, bus:14, zebra:13, ampel:13, stop:12.5, spielplatz:13.5, ki
 if (map) map.on('load', async () => {
   let roads, bas;
   try {
-    [META, bas, roads, HZ, UNF] = await Promise.all([getJSON('data/meta.json','m'), getJSON('data/base.json','b'), getJSON('data/roads.json','r'), getJSON('data/hazards.json','h'), getJSON('data/unfaelle.json','u')]);
+    [META, bas, roads, HZ] = await Promise.all([getJSON('data/meta.json','m'), getJSON('data/base.json','b'), getJSON('data/roads.json','r'), getJSON('data/hazards.json','h')]);
   } catch (e) { $('load').innerHTML = '<b>Daten konnten nicht geladen werden.</b><span>' + esc(e.message) + '</span>'; return; }
-  const uf = {type: 'FeatureCollection', features: UNF.rows.map(r => ({type: 'Feature', geometry: {type: 'Point', coordinates: [r[0], r[1]]}, properties: {j: r[2], m: r[3], h: r[4], wd: r[5], kat: r[6], art: r[7], typ: r[8], rad: r[9], fuss: r[11]}}))};
   for (const b of META.bezirke) $('bez').insertAdjacentHTML('beforeend', `<option value="${b[0]}">${esc(b[1])}</option>`);
   $('bez').value = S.bez;
 
-  map.addSource('base', {type: 'geojson', data: bas});
-  map.addSource('roads', {type: 'geojson', data: roads});
-  map.addSource('hz', {type: 'geojson', data: HZ});
-  map.addSource('unf', {type: 'geojson', data: uf});
+  /* maxzoom 15: darüber vergrößert MapLibre die Kacheln nur, das spart Rechenzeit auf dem Handy */
+  const GJ = {type: 'geojson', maxzoom: 15, tolerance: 0.5};
+  map.addSource('base', {...GJ, data: bas});
+  map.addSource('roads', {...GJ, data: roads});
+  map.addSource('hz', {...GJ, data: HZ});
+  map.addSource('unf', {...GJ, data: {type: 'FeatureCollection', features: []}});
   map.addSource('baupt', {type: 'geojson', data: {type: 'FeatureCollection', features: HZ.features.filter(f => f.properties.k === 'bau').map(f => ({type: 'Feature', geometry: {type: 'Point', coordinates: anchor(f.geometry)}, properties: f.properties}))}});
   const add = l => map.addLayer(l);
   add({id: 'park', type: 'fill', source: 'base', filter: ['==', ['get', 'k'], 'park'], paint: {'fill-color': P.park}});
@@ -208,8 +209,20 @@ function layersFor(id) {
   if (id === 'bau') out.push('h_bau_pt');
   return out;
 }
+/* Unfalldaten erst laden, wenn die Ebene zum ersten Mal eingeschaltet wird */
+let unfLoading = null;
+function loadUnf() {
+  unfLoading = unfLoading || getJSON('data/unfaelle.json', 'u').then(d => {
+    UNF = d;
+    map.getSource('unf').setData({type: 'FeatureCollection', features: d.rows.map(r => ({type: 'Feature', geometry: {type: 'Point', coordinates: [r[0], r[1]]}, properties: {j: r[2], m: r[3], h: r[4], wd: r[5], kat: r[6], art: r[7], typ: r[8], rad: r[9], fuss: r[11]}}))});
+    count();
+  }).catch(() => { unfLoading = null; });
+  return unfLoading;
+}
+
 function apply() {
   if (!map || !map.getLayer('road')) return;
+  if (S.on.includes('unfall') && !UNF) loadUnf();
   for (const g of W) for (const l of layersFor(g.id)) if (map.getLayer(l)) map.setLayoutProperty(l, 'visibility', S.on.includes(g.id) ? 'visible' : 'none');
   /* Tempo: nur gewählte Stufen */
   const sp = S.speeds.length ? S.speeds : [-1];
@@ -249,7 +262,7 @@ function count() {
   const inside = (f, c) => z ? f.properties.z === z : bb.contains(c);
   for (const f of HZ.features) { const k = f.properties.k; if (inside(f, anchor(f.geometry))) n[k] = (n[k] || 0) + 1; }
   let un = 0;
-  if (S.on.includes('unfall')) for (const r of UNF.rows) if (S.utyp.includes(r[8]) && (z ? false : bb.contains([r[0], r[1]]))) un++;
+  if (S.on.includes('unfall') && UNF) for (const r of UNF.rows) if (S.utyp.includes(r[8]) && (z ? false : bb.contains([r[0], r[1]]))) un++;
   const li = [];
   for (const g of W) {
     if (!S.on.includes(g.id)) continue;
