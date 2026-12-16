@@ -27,7 +27,8 @@ def meta():
 MIN = {"rvl": 5000, "spiel": 500, "zebra": 300, "ampel": 2000, "tramstr": 100, "bue": 100,
        "schule": 200, "kita": 1000, "bau": 300, "beleg": 40, "fahrrad": 50, "t30zone": 200,
        "kreisel": 10, "minikreisel": 5, "uschwer": 50, "busspur": 10, "beruhigung": 50,
-       "stop": 200, "vfa": 2000, "vfs": 1000, "kinderschild": 300, "engstelle": 50}
+       "stop": 200, "vfa": 2000, "vfs": 1000, "kinderschild": 300, "engstelle": 50,
+       "rvl_bestaetigt": 400, "tempo_foto": 40}
 
 
 @pytest.mark.parametrize("cat,minimum", MIN.items())
@@ -121,3 +122,24 @@ def test_pruefgebiet_plausibel():
     with open(os.path.join(base, "pg", "fahrschulen.json"), encoding="utf-8") as fh:
         fs = json.load(fh)["features"]
     assert len({x["properties"]["i"] for x in fs}) >= 100
+
+
+def test_tempo_aus_schildern(meta):
+    """#20: Tempo-Schilder (Mapillary) ergänzen Straßen ohne Tempo in Overture."""
+    a = meta["tempo_anteil"]
+    assert a["nachher"] > a["vorher"], a
+    assert a["nachher"] >= 85, a
+    roads = load("roads.json")["features"]
+    foto = [f["properties"] for f in roads if f["properties"].get("vs")]
+    assert len(foto) == meta["anzahl"]["tempo_foto"]
+    assert all(p["vs"] == 1 and p["v"] in (20, 30, 40, 50, 60, 70, 80, 100, 120) for p in foto)
+    assert not any(p["c"] in (0, 7) for p in foto)  # keine Autobahn, keine Spielstraße
+
+
+def test_rvl_durch_zeichen_102_bestaetigt(hz, meta):
+    """#21: Zeichen 102 in 10–120 m bestätigt die geschätzte Rechts-vor-links-Kreuzung."""
+    b = [f["properties"] for f in hz if f["properties"].get("b")]
+    assert all(p["k"] == "rvl" for p in b)
+    assert len(b) == meta["anzahl"]["rvl_bestaetigt"]
+    assert all(p["b"] == 1 for p in b)
+    assert len(b) < meta["anzahl"]["rvl"]
