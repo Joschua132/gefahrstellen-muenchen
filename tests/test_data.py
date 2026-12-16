@@ -121,3 +121,17 @@ def test_pruefgebiet_plausibel():
     with open(os.path.join(base, "pg", "fahrschulen.json"), encoding="utf-8") as fh:
         fs = json.load(fh)["features"]
     assert len({x["properties"]["i"] for x in fs}) >= 100
+
+
+def test_pruefdichte_plausibel():
+    from shapely.geometry import Point, shape
+    path = os.path.join(os.path.dirname(__file__), "..", "web", "data", "pruefdichte.json")
+    assert os.path.getsize(path) < 1.5 * 1024 * 1024, "pruefdichte.json zu groß"
+    with open(path, encoding="utf-8") as fh:
+        d = json.load(fh)
+    stufen = {f["properties"]["s"]: shape(f["geometry"]) for f in d["features"] if f["properties"]["k"] == "dichte"}
+    assert set(stufen) == set(range(1, 7))
+    assert d["modell"]["starts"] >= 100
+    # rund um die Rüdesheimer Str. (Haupt-Prüfstelle) liegen Straßen der höchsten Stufen
+    hoch = max(s for s, g in stufen.items() if g.intersects(Point(11.523015, 48.132296).buffer(0.002)))
+    assert hoch >= 5

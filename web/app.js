@@ -37,6 +37,7 @@ const C = {
   zeit:{t:'Prüfgebiet (geschätzt)',c:'#0b6e4f',why:'So viele Minuten braucht man ungefähr von der Prüfstelle bis hierher, mit typischem Tagesverkehr und Ampeln.',tip:'Die Prüfung endet wieder an der Prüfstelle. Straßen mit wenigen Minuten kommen in fast jeder Prüfung vor: Diese Gegend solltest du besonders gut kennen.'},
   pgstart:{t:'Startpunkt der Prüfung',c:'#0b6e4f',why:'Von hier aus ist das Prüfgebiet berechnet.',tip:'Lerne die Umgebung des Startpunkts besonders gut: Ausfahrt vom Gelände, erste Kreuzungen, nächste Schnellstraße.'},
   grenze:{t:'Rand des Prüfgebiets (geschätzt)',c:'#0b6e4f',why:'Bis hierhin und wieder zurück passt in die Fahrzeit der Prüfung.',tip:'Weiter draußen wird es selten. Übe vor allem innerhalb dieser Linie, auch Schnellstraße und Autobahn, weil sie Teil der Prüfung sind.'},
+  dichte:{t:'Häufige Prüfungsstraße (geschätzt)',c:'#1864ab',why:'Nah an TÜV-Stellen und Fahrschulen, von denen Prüfungen starten. Je kräftiger die Farbe, desto öfter führt eine Prüfungsfahrt hier vermutlich entlang. Berechnet aus Fahrzeiten, keine echten Prüfungsrouten.',tip:'Diese Straßen besonders oft üben: Spurwahl, Abbiegen, Vorfahrt und Tempolimit sollten hier sicher sitzen.'},
   unfall:{t:'Unfall mit Verletzten',c:'#c92a2a',why:'',tip:''},
   beleg:{t:'Belegte Gefahrstelle',c:'#d7263d',why:'',tip:''},
   fsunfall:{t:'Prüfung & Fahrschule',c:'#7b2cbf',why:'',tip:''},
@@ -45,6 +46,7 @@ const C = {
 /* Schwachstellen-Auswahl: jede fasst eine oder mehrere Kategorien zusammen */
 const W = [
   {id:'pruef',t:'Prüfgebiet ab TÜV',c:'#0b6e4f',k:[],q:'est'},
+  {id:'dichte',t:'Häufige Prüfungsstraßen',c:'#1864ab',k:[],q:'est'},
   {id:'rvl',t:'Rechts vor links',c:'#1971c2',k:['rvl'],q:'est'},
   {id:'spiel',t:'Spielstraßen',c:'#2f9e44',k:['spiel','spielf'],q:'amt'},
   {id:'einbahn',t:'Einbahnstraßen',c:'#ae3ec9',k:[],q:'osm'},
@@ -214,6 +216,9 @@ if (map) map.on('load', async () => {
   add({id: 'h_pg_grenze', type: 'line', source: 'pg', filter: ['all', ['==', ['get', 'k'], 'grenze'], ['==', ['get', 'm'], 15]], paint: {'line-color': '#0b6e4f', 'line-width': 3}});
   add({id: 'h_pg_grenze2', type: 'line', source: 'pg', filter: ['all', ['==', ['get', 'k'], 'grenze'], ['!=', ['get', 'm'], 15]], paint: {'line-color': '#0b6e4f', 'line-width': 2.5, 'line-dasharray': [3, 2]}});
   add({id: 'h_pg_start', type: 'circle', source: 'pg', filter: ['==', ['get', 'k'], 'pgstart'], paint: {'circle-color': '#0b6e4f', 'circle-radius': 8, 'circle-stroke-color': '#fff', 'circle-stroke-width': 3}});
+  /* Häufige Prüfungsstraßen: Stufe 1 (hell) bis 6 (kräftig) */
+  map.addSource('dichte', {...GJ, data: {type: 'FeatureCollection', features: []}});
+  add({id: 'h_dichte', type: 'line', source: 'dichte', layout: {'line-cap': 'round', visibility: 'none'}, paint: {'line-color': ['match', ['get', 's'], 1, '#d3f9d8', 2, '#8ce99a', 3, '#40c057', 4, '#1c7ed6', 5, '#1864ab', '#0b3d91'], 'line-width': ['interpolate', ['linear'], ['zoom'], 11, ['*', .4, ['get', 's']], 18, ['+', 4, ['get', 's']]], 'line-opacity': .85}});
   /* Punkte */
   for (const k of ['spielplatz', 'bus', 'ampel', 'zebra', 'kita', 'schule', 'rvl', 'stop', 'tramx', 'tramhalt', 'bue', 'minikreisel', 'beruhigung', 'fuzo_pt', 'vfa', 'vfs', 'kinderschild', 'engstelle']) {
     if (!C[k]) continue;
@@ -244,6 +249,7 @@ function layersFor(id) {
   if (id === 'kinder') out.push('kids');
   if (id === 'unfall') out.push('u_heat', 'h_unfall');
   if (id === 'bau') out.push('h_bau_pt');
+  if (id === 'dichte') out.push('h_dichte');
   if (id === 'pruef') out.push('h_pg_zeit', 'h_pg_grenze', 'h_pg_grenze2', 'pg_fill', 'h_pg_start');
   return out;
 }
@@ -256,6 +262,15 @@ function loadUnf() {
     renderWeak(); count();
   }).catch(() => { unfLoading = null; });
   return unfLoading;
+}
+
+/* Häufige Prüfungsstraßen erst laden, wenn die Ebene zum ersten Mal eingeschaltet wird */
+let dichteLoading = null, DICHTE = null;
+function loadDichte() {
+  dichteLoading = dichteLoading || getJSON('data/pruefdichte.json', 'd').then(d => {
+    DICHTE = d; map.getSource('dichte').setData(d);
+  }).catch(() => { dichteLoading = null; });
+  return dichteLoading;
 }
 
 /* Prüfgebiet: Übersicht laden, dann je Startpunkt (TÜV-Stelle oder Fahrschule) die Fläche */
@@ -300,6 +315,7 @@ function apply() {
   if (!map || !map.getLayer('road')) return;
   if (S.on.includes('unfall') && !UNF) loadUnf();
   if (S.on.includes('pruef') && !PG) loadPG();
+  if (S.on.includes('dichte') && !DICHTE) loadDichte();
   for (const g of W) for (const l of layersFor(g.id)) if (map.getLayer(l)) map.setLayoutProperty(l, 'visibility', S.on.includes(g.id) ? 'visible' : 'none');
   /* Tempo: nur gewählte Stufen */
   const sp = S.speeds.length ? S.speeds : [-1];
@@ -423,6 +439,7 @@ function show(p) {
   } else {
     let title = p.n || c.t; if (p.k === 'fahrrad' && p.von) title += ` (${p.von} bis ${p.bis})`;
     if (p.k === 'zeit') title = `Etwa ${p.m} bis ${p.m + 3} Minuten ab TÜV`;
+    if (p.k === 'dichte') title = `Stufe ${p.s} von 6`;
     if (p.k === 'grenze') title = `Grenze: ${fmtMin(p.m)} Hinweg`;
     h += `<h3>${esc(title)}</h3>${p.art ? `<p>${esc(p.art)}</p>` : ''}<p>${esc(p.why || c.why)}</p>`;
     const LEHRE = {2: 'Beim Abbiegen Schulterblick und Fußgänger/Radler durchlassen.', 3: 'Vorfahrt klären: Schilder lesen, langsam vortasten.', 4: 'Hier queren oft Fußgänger: bremsbereit fahren.', 6: 'Abstand halten und Spurwechsel mit Schulterblick.', 1: 'Geschwindigkeit an die Strecke anpassen.', 5: 'Mit öffnenden Türen und ausparkenden Autos rechnen.'};
