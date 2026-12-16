@@ -46,6 +46,8 @@ TYPES = [
     (r"^information--living-street--", "spielstrasse"),
     (r"^regulatory--end-of-maximum-speed-limit-zone|^regulatory--end-of-speed-limit-zone", "ende_tempozone"),
     (r"^regulatory--maximum-speed-limit-zone-(\d+)--", "tempozone_{0}"),
+    (r"^regulatory--speed-limit-zone--", "tempozone"),
+    (r"^warning--crossroads--", "kreuzung_rechts_vor_links"),  # Zeichen 102
     (r"^regulatory--maximum-speed-limit-(\d+)--", "tempo_{0}"),
     (r"^warning--roundabout|^regulatory--roundabout--", "kreisverkehr"),
     (r"^warning--trams-crossing|^warning--tram", "tram"),
