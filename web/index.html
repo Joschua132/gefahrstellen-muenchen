@@ -26,6 +26,10 @@
    </div>
    <div id="weak" class="chips" role="group" aria-label="Themen"></div>
   </header>
+  <aside id="hint" class="hint" aria-label="Kurz erklärt" hidden>
+   <p><b>So geht’s:</b> Wähle oben ein Thema, zum Beispiel Stoppschilder. Tippe eine Stelle auf der Karte an, dann bekommst du den Fahrtipp. Unter „Prüfgebiet“ siehst du, wohin deine Prüfungsfahrt ungefähr führt.</p>
+   <button id="hintx" class="x" aria-label="Hinweis schließen">×</button>
+  </aside>
   <section id="sheet" aria-label="Auswahl">
    <div id="tog" class="handle" role="button" tabindex="0" aria-label="Blatt größer oder kleiner ziehen"><span class="grip"></span><span id="sum">Auswahl</span></div>
    <div class="sc" id="sc">
@@ -73,7 +77,8 @@
   </section>
  </div>
  <div id="map">
-  <div id="load"><b>Lade Straßennetz München …</b><span id="pr"></span></div>
+  <div id="load"><b>Lade Karte München …</b><span id="pr"></span></div>
+  <div id="lh" class="loadhint" role="status" hidden><span class="spin" aria-hidden="true"></span><span id="lht">Straßen und Gefahrstellen werden geladen …</span> <span id="lhp"></span></div>
  </div>
 </div>
 
