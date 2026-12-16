@@ -260,13 +260,14 @@ function loadUnf() {
 let pgLoading = null;
 function loadPG() {
   pgLoading = pgLoading || getJSON('data/pruefgebiet.json', 'g').then(d => {
-    PG = d; const st = d.starts[0];
+    const st = d.starts[0];
     map.getSource('pg').setData({type: 'FeatureCollection', features: st.f});
     const g = Object.fromEntries(st.f.filter(f => f.properties.k === 'grenze').map(f => [f.properties.m, f.properties]));
     const [a, b] = d.modell.grenzen_min, weit = x => x.rand ? 'bis über den Stadtrand hinaus' : `bis etwa ${nf(x.km)} km Luftlinie`;
-    $('pginfo').innerHTML = `<b>${esc(st.n)}</b><br>Prüfungsfahrt 30 Minuten: Wendepunkt höchstens ${fmtMin(a)} entfernt, ${weit(g[a])} (durchgezogene Linie).<br>Prüfungsfahrt 45 Minuten: höchstens ${fmtMin(b)}, ${weit(g[b])} (gestrichelt).`;
+    $('pginfo').innerHTML = `<b>${esc(st.n)}</b>` + (g[a] ? `<br>Prüfungsfahrt 30 Minuten: Wendepunkt höchstens ${fmtMin(a)} entfernt, ${weit(g[a])} (durchgezogene Linie).` : '') + (g[b] ? `<br>Prüfungsfahrt 45 Minuten: höchstens ${fmtMin(b)}, ${weit(g[b])} (gestrichelt).` : '');
     const bb = st.f.find(f => f.properties.k === 'grenze' && f.properties.m === a);
     if (bb && !S.bez) { const c = bb.geometry.coordinates.flat(Infinity); let x0 = 180, y0 = 90, x1 = -180, y1 = -90; for (let i = 0; i < c.length; i += 2) { x0 = Math.min(x0, c[i]); x1 = Math.max(x1, c[i]); y0 = Math.min(y0, c[i + 1]); y1 = Math.max(y1, c[i + 1]); } map.fitBounds([[x0, y0], [x1, y1]], {padding: 30}); }
+    PG = d;
   }).catch(() => { pgLoading = null; });
   return pgLoading;
 }

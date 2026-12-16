@@ -121,9 +121,12 @@ def main():
             feats.append(feat(u.simplify(m2d(4)), k="zeit", m=k * STUFE))
         for g, gs in reach.items():
             area = shapely.union_all([x.buffer(m2d(120), quad_segs=2) for x in gs]).buffer(-m2d(60)).simplify(m2d(40))
-            if area.geom_type == "MultiPolygon":  # nur zusammenhängende Teile mit nennenswerter Fläche
-                area = shapely.MultiPolygon([p for p in area.geoms if p.area > m2d(300) ** 2])
-            area = shapely.Polygon(area.exterior) if area.geom_type == "Polygon" else shapely.MultiPolygon([shapely.Polygon(p.exterior) for p in area.geoms])
+            polys = [p for p in getattr(area, "geoms", [area]) if p.geom_type == "Polygon" and not p.is_empty]
+            big = [p for p in polys if p.area > m2d(300) ** 2] or sorted(polys, key=lambda p: p.area)[-1:]
+            if not big:
+                print(f"{st['id']}: {g} Min → kein Gebiet, Grenze ausgelassen")
+                continue
+            area = shapely.MultiPolygon([shapely.Polygon(p.exterior) for p in big]) if len(big) > 1 else shapely.Polygon(big[0].exterior)
             km = max(meters(shapely.LineString([p0, Point(c)])) for c in shapely.get_coordinates(area)) / 1000
             x0, y0, x1, y1 = area.bounds
             rand = min(x0 - BBOX[0], y0 - BBOX[1], BBOX[2] - x1, BBOX[3] - y1) < m2d(500)  # stößt ans Ende unseres Netzes
