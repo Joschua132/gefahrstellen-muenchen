@@ -100,3 +100,6 @@ input[type=range]{width:150px;accent-color:var(--acc)}
  .maplibregl-ctrl-bottom-right,.maplibregl-ctrl-bottom-left{bottom:64px}
 }
 @media(prefers-reduced-motion:reduce){#sheet{transition:none}}
+
+.pgscale{display:flex;gap:0;margin:.4rem 0;font-size:.75rem}
+.pgscale span{flex:1;border-top:5px solid var(--c);padding-top:.15rem;color:#495057}

@@ -25,7 +25,7 @@ jobs:
           if [ "$(date +%u)" = "1" ] || [ "${{ github.event_name }}" = "workflow_dispatch" ]; then python fetch_open.py; else python fetch_open.py --fast; fi
       - name: Daten bauen
         working-directory: pipeline
-        run: python build.py
+        run: python build.py && python pruefgebiet.py
       - run: python -m pytest -q tests
       - name: Pull Request nach dev
         uses: peter-evans/create-pull-request@v6

@@ -34,6 +34,8 @@ const C = {
   uschwer:{t:'Unfallschwerpunkt (berechnet)',c:'#7d0000',why:'Hier haben sich in fünf Jahren mindestens 15 Unfälle mit Verletzten gehäuft.',tip:'Besonders vorausschauend fahren: Tempo raus, Blick auf Abbieger, Radler und Fußgänger.'},
   busspur:{t:'Busspur (lückenhaft)',c:'#0ca678',why:'Fahrstreifen nur für Linienbusse (Zeichen 245), laut OpenStreetMap. Viele Busspuren fehlen noch in den Daten.',tip:'Nicht befahren (Zeichen 245). Ist die Linie zur Busspur gestrichelt, darfst du sie zum Rechtsabbiegen überqueren: vorher Spiegel und Schulterblick, Busse und Radler haben Vorrang.'},
   beruhigung:{t:'Schwelle oder Engstelle',c:'#5c7cfa',why:'Bauliche Verkehrsberuhigung laut OpenStreetMap: Schwelle, Aufpflasterung, Verengung oder Versatz.',tip:'Rechtzeitig abbremsen und langsam drüber. An Engstellen gilt: Wer das Hindernis auf seiner Seite hat, lässt den Gegenverkehr durch (§ 6 StVO).'},
+  zeit:{t:'Prüfgebiet (geschätzt)',c:'#0b6e4f',why:'So viele Minuten braucht man ungefähr von der Prüfstelle bis hierher, mit typischem Tagesverkehr und Ampeln.',tip:'Die Prüfung endet wieder an der Prüfstelle. Straßen mit wenigen Minuten kommen in fast jeder Prüfung vor: Diese Gegend solltest du besonders gut kennen.'},
+  grenze:{t:'Rand des Prüfgebiets (geschätzt)',c:'#0b6e4f',why:'Bis hierhin und wieder zurück passt in die Fahrzeit der Prüfung.',tip:'Weiter draußen wird es selten. Übe vor allem innerhalb dieser Linie, auch Schnellstraße und Autobahn, weil sie Teil der Prüfung sind.'},
   unfall:{t:'Unfall mit Verletzten',c:'#c92a2a',why:'',tip:''},
   beleg:{t:'Belegte Gefahrstelle',c:'#d7263d',why:'',tip:''},
   fsunfall:{t:'Prüfung & Fahrschule',c:'#7b2cbf',why:'',tip:''},
@@ -41,6 +43,7 @@ const C = {
 };
 /* Schwachstellen-Auswahl: jede fasst eine oder mehrere Kategorien zusammen */
 const W = [
+  {id:'pruef',t:'Prüfgebiet ab TÜV',c:'#0b6e4f',k:[],q:'est'},
   {id:'rvl',t:'Rechts vor links',c:'#1971c2',k:['rvl'],q:'est'},
   {id:'spiel',t:'Spielstraßen',c:'#2f9e44',k:['spiel','spielf'],q:'amt'},
   {id:'einbahn',t:'Einbahnstraßen',c:'#ae3ec9',k:[],q:'osm'},
@@ -95,14 +98,14 @@ const now = new Date();
 $('kday').value = isoDay(now); $('bday').value = isoDay(now);
 $('khour').value = Math.min(21, Math.max(5, now.getHours()));
 
-let META = null, HZ = null, UNF = null, BAS = null;
+let META = null, HZ = null, UNF = null, BAS = null, PG = null;
 
 /* ---------- Seitenleiste ---------- */
 function renderWeak() {
   const T = totals();
   $('weak').innerHTML = W.map(w => `<button data-w="${w.id}" style="--c:${w.c}" aria-pressed="${S.on.includes(w.id)}"><span class="dot"></span>${esc(w.t)}${T[w.id] != null ? `<small>${nf(T[w.id])}</small>` : ''}</button>`).join('');
   const n = S.on.length; $('sum').textContent = n ? `${n} ${n === 1 ? 'Schwachstelle' : 'Schwachstellen'} gewählt · Details` : 'Schwachstelle oben wählen';
-  for (const id of ['tempo','kinder','bau','unfall']) $('opt-' + id).hidden = !S.on.includes(id);
+  for (const id of ['tempo','kinder','bau','unfall','pruef']) $('opt-' + id).hidden = !S.on.includes(id);
 }
 $('weak').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
@@ -203,6 +206,12 @@ if (map) map.on('load', async () => {
   /* Unfälle */
   add({id: 'u_heat', type: 'heatmap', source: 'unf', maxzoom: 15, paint: {'heatmap-radius': ['interpolate', ['linear'], ['zoom'], 10, 4, 15, 18], 'heatmap-opacity': ['interpolate', ['linear'], ['zoom'], 13, .8, 15, 0], 'heatmap-intensity': ['interpolate', ['linear'], ['zoom'], 10, .6, 15, 1.5], 'heatmap-color': ['interpolate', ['linear'], ['heatmap-density'], 0, 'rgba(0,0,0,0)', .2, '#ffd8a8', .5, '#ff922b', .8, '#e03131', 1, '#862e9c']}});
   add({id: 'h_unfall', type: 'circle', source: 'unf', minzoom: 13, paint: {'circle-radius': ['interpolate', ['linear'], ['zoom'], 14, 3, 18, 7], 'circle-color': ['match', ['get', 'kat'], 1, '#000000', 2, '#c92a2a', '#ff8787'], 'circle-stroke-color': '#fff', 'circle-stroke-width': 1, 'circle-opacity': ['interpolate', ['linear'], ['zoom'], 13.5, 0, 14.5, 1]}});
+  /* Prüfgebiet: Straßen nach Minuten ab Prüfstelle */
+  map.addSource('pg', {...GJ, data: {type: 'FeatureCollection', features: []}});
+  add({id: 'pg_fill', type: 'fill', source: 'pg', filter: ['all', ['==', ['get', 'k'], 'grenze'], ['==', ['get', 'm'], 15]], paint: {'fill-color': '#0b6e4f', 'fill-opacity': .06}});
+  add({id: 'h_pg_zeit', type: 'line', source: 'pg', filter: ['==', ['get', 'k'], 'zeit'], layout: {'line-cap': 'round'}, paint: {'line-color': ['interpolate', ['linear'], ['get', 'm'], 0, '#0b6e4f', 9, '#74b816', 15, '#f59f00', 21, '#e8590c', 24, '#c92a2a'], 'line-width': w(1.2, 5), 'line-opacity': .75}});
+  add({id: 'h_pg_grenze', type: 'line', source: 'pg', filter: ['all', ['==', ['get', 'k'], 'grenze'], ['==', ['get', 'm'], 15]], paint: {'line-color': '#0b6e4f', 'line-width': 3}});
+  add({id: 'h_pg_grenze2', type: 'line', source: 'pg', filter: ['all', ['==', ['get', 'k'], 'grenze'], ['!=', ['get', 'm'], 15]], paint: {'line-color': '#0b6e4f', 'line-width': 2.5, 'line-dasharray': [3, 2]}});
   /* Punkte */
   for (const k of ['spielplatz', 'bus', 'ampel', 'zebra', 'kita', 'schule', 'rvl', 'stop', 'tramx', 'tramhalt', 'bue', 'minikreisel', 'beruhigung', 'fuzo_pt', 'vfa', 'vfs', 'kinderschild', 'engstelle']) {
     if (!C[k]) continue;
@@ -233,6 +242,7 @@ function layersFor(id) {
   if (id === 'kinder') out.push('kids');
   if (id === 'unfall') out.push('u_heat', 'h_unfall');
   if (id === 'bau') out.push('h_bau_pt');
+  if (id === 'pruef') out.push('h_pg_zeit', 'h_pg_grenze', 'h_pg_grenze2', 'pg_fill');
   return out;
 }
 /* Unfalldaten erst laden, wenn die Ebene zum ersten Mal eingeschaltet wird */
@@ -246,9 +256,26 @@ function loadUnf() {
   return unfLoading;
 }
 
+/* Prüfgebiet erst laden, wenn es gebraucht wird */
+let pgLoading = null;
+function loadPG() {
+  pgLoading = pgLoading || getJSON('data/pruefgebiet.json', 'g').then(d => {
+    PG = d; const st = d.starts[0];
+    map.getSource('pg').setData({type: 'FeatureCollection', features: st.f});
+    const g = Object.fromEntries(st.f.filter(f => f.properties.k === 'grenze').map(f => [f.properties.m, f.properties]));
+    const [a, b] = d.modell.grenzen_min, weit = x => x.rand ? 'bis über den Stadtrand hinaus' : `bis etwa ${nf(x.km)} km Luftlinie`;
+    $('pginfo').innerHTML = `<b>${esc(st.n)}</b><br>Prüfungsfahrt 30 Minuten: Wendepunkt höchstens ${fmtMin(a)} entfernt, ${weit(g[a])} (durchgezogene Linie).<br>Prüfungsfahrt 45 Minuten: höchstens ${fmtMin(b)}, ${weit(g[b])} (gestrichelt).`;
+    const bb = st.f.find(f => f.properties.k === 'grenze' && f.properties.m === a);
+    if (bb && !S.bez) { const c = bb.geometry.coordinates.flat(Infinity); let x0 = 180, y0 = 90, x1 = -180, y1 = -90; for (let i = 0; i < c.length; i += 2) { x0 = Math.min(x0, c[i]); x1 = Math.max(x1, c[i]); y0 = Math.min(y0, c[i + 1]); y1 = Math.max(y1, c[i + 1]); } map.fitBounds([[x0, y0], [x1, y1]], {padding: 30}); }
+  }).catch(() => { pgLoading = null; });
+  return pgLoading;
+}
+function fmtMin(m) { return String(m).replace('.', ',') + ' Minuten'; }
+
 function apply() {
   if (!map || !map.getLayer('road')) return;
   if (S.on.includes('unfall') && !UNF) loadUnf();
+  if (S.on.includes('pruef') && !PG) loadPG();
   for (const g of W) for (const l of layersFor(g.id)) if (map.getLayer(l)) map.setLayoutProperty(l, 'visibility', S.on.includes(g.id) ? 'visible' : 'none');
   /* Tempo: nur gewählte Stufen */
   const sp = S.speeds.length ? S.speeds : [-1];
@@ -370,6 +397,8 @@ function show(p) {
     h += `<h3>${esc(p.n || 'Baustelle')}</h3>${p.sub ? `<p>${esc(p.sub)}</p>` : ''}${p.s || p.e ? `<p><b>${fmtDay(p.s)} bis ${fmtDay(p.e)}</b></p>` : ''}${p.bt ? `<p>${esc(p.bt)}</p>` : ''}${p.why ? `<p class="note">${esc(p.why)}</p>` : ''}<p class="tip"><b>So machst du es richtig:</b> ${esc(c.tip)}</p><p class="note">Quelle: ${p.k === 'bau' ? 'Landeshauptstadt München, Mobilitätsreferat' : 'Autobahn GmbH des Bundes'}.</p>`;
   } else {
     let title = p.n || c.t; if (p.k === 'fahrrad' && p.von) title += ` (${p.von} bis ${p.bis})`;
+    if (p.k === 'zeit') title = `Etwa ${p.m} bis ${p.m + 3} Minuten ab TÜV`;
+    if (p.k === 'grenze') title = `Grenze: ${fmtMin(p.m)} Hinweg`;
     h += `<h3>${esc(title)}</h3>${p.art ? `<p>${esc(p.art)}</p>` : ''}<p>${esc(p.why || c.why)}</p>`;
     const LEHRE = {2: 'Beim Abbiegen Schulterblick und Fußgänger/Radler durchlassen.', 3: 'Vorfahrt klären: Schilder lesen, langsam vortasten.', 4: 'Hier queren oft Fußgänger: bremsbereit fahren.', 6: 'Abstand halten und Spurwechsel mit Schulterblick.', 1: 'Geschwindigkeit an die Strecke anpassen.', 5: 'Mit öffnenden Türen und ausparkenden Autos rechnen.'};
     const tip = p.k === 'uschwer' ? (LEHRE[p.ut] || '') + ' ' + c.tip : p.tip || c.tip; if (tip) h += `<p class="tip"><b>So machst du es richtig:</b> ${esc(tip)}</p>`;
