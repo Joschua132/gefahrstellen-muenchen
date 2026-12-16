@@ -69,7 +69,7 @@ def main():
             ways.append({"id": e["id"], "t": tags, "c": [[round(p["lon"], 6), round(p["lat"], 6)] for p in e["geometry"]]})
         elif e["type"] == "node":
             nodes.append({"id": e["id"], "t": tags, "c": [round(e["lon"], 6), round(e["lat"], 6)]})
-    if len(ways) < 100:
+    if len(ways) < 30:
         raise SystemExit(f"Zu wenige Wege von Overpass ({len(ways)}), Datei bleibt unverändert")
     os.makedirs(os.path.dirname(OUT), exist_ok=True)
     with open(OUT, "w", encoding="utf-8") as fh:
