@@ -18,6 +18,10 @@ Schlüssel der Ausgabe:
 - busfahrbahn: Bushalte ohne Busbucht. highway=bus_stop oder public_transport=platform mit
   bus=yes, jeweils mit bus_bay=no (in OSM: „Bus hält auf der Fahrbahn“). Stellen ohne
   bus_bay-Angabe sind unbekannt und fehlen, die Liste ist also lückenhaft.
+- bushalt, busbucht: bus_bay steht in OSM oft nicht am Haltestellen-Knoten, sondern am
+  Straßenabschnitt (bus_bay=no|right|left|both). Deshalb alle Bushalte-Knoten (c, n) und alle
+  Straßenabschnitte mit bus_bay (v = Wert, c = Geometrie). build.py ordnet Halte innerhalb
+  von 15 m einem Abschnitt mit bus_bay=no zu.
 
 Aufruf: python pipeline/fetch_osm.py
 Lizenz: ODbL, „© OpenStreetMap-Mitwirkende“.
@@ -63,7 +67,10 @@ out tags geom qt;
   node["public_transport"="platform"]["bus"="yes"](area.m);
 );
 out qt;
-way["highway"~"^(motorway_link|trunk|trunk_link|primary|primary_link|secondary|secondary_link|tertiary|tertiary_link|unclassified|residential)$"][~"^turn:lanes(:forward|:backward)?$"~"."](area.m);
+(
+  way["highway"~"^(motorway_link|trunk|trunk_link|primary|primary_link|secondary|secondary_link|tertiary|tertiary_link|unclassified|residential)$"][~"^turn:lanes(:forward|:backward)?$"~"."](area.m);
+  way["highway"]["bus_bay"](area.m);
+);
 out tags geom qt;
 """
 KEEP = ("highway", "junction", "priority_road", "name", "ref", "traffic_sign", "direction", "oneway", "maxspeed",
@@ -157,7 +164,7 @@ def fetch():
 
 def main():
     raw = fetch()
-    ways, nodes, gr, ab, bus = [], [], [], [], []
+    ways, nodes, gr, ab, bus, halt, bucht = [], [], [], [], [], [], []
     seen = set()
     turn_ways = 0
     stat = collections.Counter()
@@ -171,6 +178,9 @@ def main():
         if e["type"] == "way" and e.get("geometry"):
             if old_way(full):
                 ways.append({"id": e["id"], "t": tags, "c": [[round(p["lon"], 6), round(p["lat"], 6)] for p in e["geometry"]]})
+            if "bus_bay" in full:
+                stat["Weg bus_bay=" + full["bus_bay"]] += 1
+                bucht.append({"id": e["id"], "v": full["bus_bay"], "c": [[round(p["lon"], 6), round(p["lat"], 6)] for p in e["geometry"]]})
             if any(k.startswith("turn:lanes") for k in full) and len(e["geometry"]) >= 2:
                 turn_ways += 1
                 ab.extend(abbiege_richtungen(e))
@@ -181,7 +191,8 @@ def main():
             if gruen(full):
                 gr.append({"id": e["id"], "c": c})
             if full.get("highway") == "bus_stop" or (full.get("public_transport") == "platform" and full.get("bus") == "yes"):
-                stat["bus_bay=" + full.get("bus_bay", "(fehlt)")] += 1
+                stat["Halt bus_bay=" + full.get("bus_bay", "(fehlt)")] += 1
+                halt.append({"id": e["id"], "c": c, **({"n": full["name"]} if full.get("name") else {})})
             for k, v in full.items():
                 if k.startswith("red_turn:right") or (k.startswith("traffic_sign") and "720" in v):
                     stat[f"{k}={v}"] += 1
@@ -192,9 +203,11 @@ def main():
     os.makedirs(os.path.dirname(OUT), exist_ok=True)
     with open(OUT, "w", encoding="utf-8") as fh:
         json.dump({"stand": raw.get("osm3s", {}).get("timestamp_osm_base"), "ways": ways, "nodes": nodes,
-                   "gruen": gr, "abbiegen": ab, "busfahrbahn": bus}, fh, ensure_ascii=False, separators=(",", ":"))
+                   "gruen": gr, "abbiegen": ab, "busfahrbahn": bus,
+                   "bushalt": halt, "busbucht": bucht}, fh, ensure_ascii=False, separators=(",", ":"))
     print(f"{len(ways)} Wege, {len(nodes)} Knoten, {len(gr)} Grünpfeile, {len(ab)} Abbiege-Richtungen "
-          f"(aus {turn_ways} Wegen mit turn:lanes), {len(bus)} Bushalte ohne Bucht -> {OUT} "
+          f"(aus {turn_ways} Wegen mit turn:lanes), {len(bus)} Bushalte mit bus_bay=no, "
+          f"{len(halt)} Bushalte gesamt, {len(bucht)} Abschnitte mit bus_bay -> {OUT} "
           f"({os.path.getsize(OUT) // 1024} KB)")
     print("Tag-Statistik:", dict(stat.most_common(30)))
 
