@@ -25,7 +25,8 @@ def meta():
 
 # Mindestanzahl je Kategorie: fällt eine Quelle aus, schlägt der Test an
 MIN = {"rvl": 5000, "spiel": 500, "zebra": 300, "ampel": 2000, "tramstr": 100, "bue": 100,
-       "schule": 200, "kita": 1000, "bau": 300, "beleg": 40, "fahrrad": 50, "t30zone": 200}
+       "schule": 200, "kita": 1000, "bau": 300, "beleg": 40, "fahrrad": 50, "t30zone": 200,
+       "kreisel": 10, "minikreisel": 5}
 
 
 @pytest.mark.parametrize("cat,minimum", MIN.items())
@@ -64,3 +65,10 @@ def test_belegte_stellen_haben_quelle(hz):
     for f in hz:
         if f["properties"]["k"] in ("beleg", "fsunfall"):
             assert f["properties"].get("src", "").startswith("https://")
+
+
+def test_osm_rohdaten_vorhanden():
+    path = os.path.join(os.path.dirname(__file__), "..", "pipeline", "osm", "osm_muenchen.json")
+    with open(path, encoding="utf-8") as fh:
+        osm = json.load(fh)
+    assert len(osm["ways"]) >= 30 and len(osm["nodes"]) >= 300

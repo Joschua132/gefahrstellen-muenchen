@@ -326,6 +326,57 @@ def main():
         if r["class"] == "playground":
             add(r["g"].centroid if r["g"].geom_type != "Point" else r["g"], "spielplatz")
 
+    # OSM-Merkmale, die Overture nicht hat: Kreisverkehre, Vorfahrtstraßen, Schilder
+    osm_path = os.path.join(os.path.dirname(__file__), "osm", "osm_muenchen.json")
+    prio_lines, kreis_lines = [], []
+    if os.path.exists(osm_path):
+        with open(osm_path, encoding="utf-8") as fh:
+            osm = json.load(fh)
+        from shapely.geometry import LineString
+
+        def merge(gs):
+            u = shapely.union_all(gs)
+            return shapely.ops.linemerge(u) if u.geom_type == "MultiLineString" else u
+        kw, pw = [], collections.defaultdict(list)
+        for w in osm["ways"]:
+            t = w["t"]
+            if len(w["c"]) < 2 or t.get("highway") in ("footway", "cycleway", "path", "service"):
+                continue
+            g = LineString(w["c"])
+            if t.get("junction") in ("roundabout", "circular"):
+                kw.append((g, t.get("name")))
+            elif t.get("priority_road") in ("designated", "yes_unposted"):
+                pw[t.get("name") or t.get("ref") or ""].append(g)
+        # Kreisel: zusammenhängende Teilstücke zu einem Ring verbinden
+        if kw:
+            merged = shapely.union_all([g.buffer(m2d(2)) for g, _ in kw])
+            for comp in getattr(merged, "geoms", [merged]):
+                parts = [(g, n) for g, n in kw if g.intersects(comp)]
+                line = merge([g for g, _ in parts])
+                nm = next((n for _, n in parts if n), None) or streets_near(comp.centroid, 40, 2)
+                kreis_lines.append(line)
+                add(line.simplify(m2d(1)), "kreisel", n=nm, d=round(shapely.minimum_bounding_radius(line) * 2 / m2d(1)))
+        for nm, gs in pw.items():
+            line = merge(gs)
+            prio_lines.append(line)
+            for g in getattr(line, "geoms", [line]):
+                if g.length > m2d(30):
+                    add(g.simplify(m2d(2)), "vorfahrt", n=nm or streets_near(g.centroid, 15, 1))
+        for nd in osm["nodes"]:
+            t, g = nd["t"], Point(nd["c"])
+            ts = t.get("traffic_sign", "")
+            if t.get("highway") == "mini_roundabout":
+                kreis_lines.append(g)
+                add(g, "minikreisel", n=streets_near(g, 25, 2))
+            elif t.get("highway") in ("give_way", "stop") or any(x in ts for x in ("DE:205", "DE:206", "DE:301", "DE:306")):
+                ctrl.append(g)
+        ctrl_tree = STRtree(ctrl)
+        print(f"OSM {osm.get('stand')}: {len(kreis_lines)} Kreisel, {len(prio_lines)} Vorfahrt-Züge")
+    else:
+        print("Hinweis: pipeline/osm/osm_muenchen.json fehlt, Kreisel/Vorfahrt übersprungen")
+    excl = prio_lines + kreis_lines
+    excl_tree = STRtree(excl) if excl else None
+
     # Rechts vor links (Schätzung)
     con = {r["id"]: r["geometry"] for r in pq.read_table(os.path.join(CACHE, "connector.parquet"), columns=["id", "geometry"]).to_pylist()}
     deg = collections.defaultdict(list)
@@ -340,6 +391,8 @@ def main():
         p = wkb.loads(con[cid])
         if any(ctrl[i].distance(p) < m2d(18) for i in ctrl_tree.query(p.buffer(m2d(18)))):
             continue
+        if excl_tree is not None and any(excl[i].distance(p) < m2d(8) for i in excl_tree.query(p.buffer(m2d(8)))):
+            continue  # an einer Vorfahrtstraße oder im Kreisel gilt nicht rechts vor links
         names = []
         for r in rs:
             n = name(r)
