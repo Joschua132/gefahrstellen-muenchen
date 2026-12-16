@@ -27,16 +27,24 @@ area["de:amtlicher_gemeindeschluessel"="09162000"]["boundary"="administrative"]-
 (
   way["highway"]["junction"~"^(roundabout|circular)$"](area.m);
   way["highway"]["priority_road"~"^(designated|yes_unposted)$"](area.m);
+  way["highway"][~"^busway(:left|:right|:both)?$"~"^lane$"](area.m);
+  way["highway"]["lanes:bus"](area.m);
+  way["highway"]["lanes:psv"](area.m);
 );
 out tags geom qt;
 (
   node["highway"="mini_roundabout"](area.m);
   node["highway"~"^(give_way|stop)$"](area.m);
-  node["traffic_sign"~"DE:(205|206|301|306)"](area.m);
+  node["traffic_sign"~"DE:(205|206|301|306|136)"](area.m);
+  node["hazard"="children"](area.m);
+  node["highway"="crossing"]["crossing"~"^(zebra|uncontrolled|marked)$"](area.m);
+  node["traffic_calming"](area.m);
 );
 out qt;
 """
-KEEP = ("highway", "junction", "priority_road", "name", "ref", "traffic_sign", "direction", "oneway", "maxspeed")
+KEEP = ("highway", "junction", "priority_road", "name", "ref", "traffic_sign", "direction", "oneway", "maxspeed",
+        "crossing", "crossing_ref", "crossing:markings", "hazard", "traffic_calming",
+        "busway", "busway:left", "busway:right", "busway:both", "lanes:bus", "lanes:psv")
 
 
 # GitHub-Runner haben oft keine IPv6-Route: nur IPv4-Adressen verwenden
