@@ -1,50 +1,50 @@
 {
 /* ---------- Kategorien: Erklärung und Tipp für Fahrschüler ---------- */
 const C = {
-  rvl:{t:'Rechts vor links (geschätzt)',c:'#1971c2',why:'Kreuzung zweier Wohnstraßen ohne Ampel und ohne Vorfahrtsschild in den Kartendaten. In Münchner Wohngebieten ist das der Normalfall und ein Prüfungsklassiker.',tip:'Schon vorher Tempo raus und deutlich nach rechts schauen, Rechtskommende vorlassen. Auch nach links schauen: Wer von links kommt, muss dich lassen, tut es aber nicht immer. Schilder vor Ort gehen vor (§ 8 Abs. 1 StVO).'},
-  spiel:{t:'Spielstraße',c:'#2f9e44',why:'Verkehrsberuhigter Bereich (blaues Schild mit spielenden Kindern).',tip:'Schrittgeschwindigkeit, also etwa 4 bis 7 km/h. Kinder dürfen überall spielen. Parken nur auf markierten Flächen. Beim Herausfahren hast du keine Vorfahrt: alle anderen lassen (§ 10 StVO).'},
-  spielf:{t:'Spielstraße (amtliche Fläche)',c:'#2f9e44',why:'Verkehrsberuhigter Bereich laut Mobilitätsreferat der Stadt München.',tip:'Schrittgeschwindigkeit. Beim Verlassen des Bereichs alle anderen vorlassen (§ 10 StVO).'},
-  einbahn:{t:'Einbahnstraße',c:'#ae3ec9',why:'Nur in Pfeilrichtung befahrbar.',tip:'Auf das blaue Pfeilschild achten. Radfahrer dürfen oft entgegenkommen (Zusatzzeichen „Radverkehr frei“): beim Abbiegen auch gegen die Fahrtrichtung schauen. Linksabbiegen aus der Einbahnstraße: weit links einordnen (§ 9 Abs. 1 StVO).'},
-  tempo:{t:'Tempolimit',c:'#f59f00',why:'Erlaubtes Höchsttempo laut Kartendaten.',tip:'Wo kein Schild steht, gilt innerorts 50 km/h (§ 3 Abs. 3 StVO). In Tempo-30-Zonen gilt grundsätzlich rechts vor links. Schilder vor Ort gehen vor.'},
+  rvl:{t:'Rechts vor links (geschätzt)',c:'#1c6fd1',why:'Kreuzung zweier Wohnstraßen ohne Ampel und ohne Vorfahrtsschild in den Kartendaten. In Münchner Wohngebieten ist das der Normalfall und ein Prüfungsklassiker.',tip:'Schon vorher Tempo raus und deutlich nach rechts schauen, Rechtskommende vorlassen. Auch nach links schauen: Wer von links kommt, muss dich lassen, tut es aber nicht immer. Schilder vor Ort gehen vor (§ 8 Abs. 1 StVO).'},
+  spiel:{t:'Spielstraße',c:'#6a45d9',why:'Verkehrsberuhigter Bereich (blaues Schild mit spielenden Kindern).',tip:'Schrittgeschwindigkeit, also etwa 4 bis 7 km/h. Kinder dürfen überall spielen. Parken nur auf markierten Flächen. Beim Herausfahren hast du keine Vorfahrt: alle anderen lassen (§ 10 StVO).'},
+  spielf:{t:'Spielstraße (amtliche Fläche)',c:'#6a45d9',why:'Verkehrsberuhigter Bereich laut Mobilitätsreferat der Stadt München.',tip:'Schrittgeschwindigkeit. Beim Verlassen des Bereichs alle anderen vorlassen (§ 10 StVO).'},
+  einbahn:{t:'Einbahnstraße',c:'#8e3cc4',why:'Nur in Pfeilrichtung befahrbar.',tip:'Auf das blaue Pfeilschild achten. Radfahrer dürfen oft entgegenkommen (Zusatzzeichen „Radverkehr frei“): beim Abbiegen auch gegen die Fahrtrichtung schauen. Linksabbiegen aus der Einbahnstraße: weit links einordnen (§ 9 Abs. 1 StVO).'},
+  tempo:{t:'Tempolimit',c:'#7a52cc',why:'Erlaubtes Höchsttempo laut Kartendaten.',tip:'Wo kein Schild steht, gilt innerorts 50 km/h (§ 3 Abs. 3 StVO). In Tempo-30-Zonen gilt grundsätzlich rechts vor links. Schilder vor Ort gehen vor.'},
   t30zone:{t:'Tempo-30-Zone (amtlich)',c:'#37b24d',why:'Tempo-30-Zone laut Stadt München.',tip:'Höchstens 30 km/h und in der Regel rechts vor links an jeder Kreuzung ohne Schild.'},
-  schule:{t:'Schule',c:'#e64980',why:'Schule in der Nähe.',tip:'Morgens zwischen 7 und 8 Uhr und mittags mit vielen Kindern rechnen, die plötzlich zwischen Autos auf die Straße laufen. Oft gilt Tempo 30. Steht ein Schulbus mit Warnblinker: nur mit Schrittgeschwindigkeit vorbei, auch auf der Gegenseite (§ 20 Abs. 4 StVO).'},
-  kita:{t:'Kita',c:'#f06595',why:'Kindertageseinrichtung (Liste der Stadt München).',tip:'Bring- und Abholzeiten morgens und nachmittags: Eltern halten in zweiter Reihe, kleine Kinder sind schwer zu sehen.'},
-  spielplatz:{t:'Spielplatz',c:'#faa2c1',why:'Spielplatz in der Nähe.',tip:'Mit Kindern rechnen, die einem Ball hinterherlaufen. Langsam und bremsbereit.'},
-  zebra:{t:'Zebrastreifen',c:'#495057',why:'Fußgängerüberweg ohne Ampel.',tip:'Wer erkennbar über die Straße will, hat Vorrang: anhalten. Mäßig heranfahren, am Zebrastreifen nicht überholen und nicht darauf anhalten (§ 26 StVO).'},
-  ampel:{t:'Ampel',c:'#fd7e14',why:'Lichtzeichenanlage.',tip:'Bei Gelb anhalten, wenn es gefahrlos geht. Beim Abbiegen auf Fußgänger und Radler achten, die gleichzeitig Grün haben. Grüner Pfeil: erst an der Haltlinie anhalten, dann vortasten (§ 37 StVO).'},
-  tramstr:{t:'Tram in der Fahrbahn',c:'#f08c00',why:'Hier fährt die Tram auf oder direkt neben deiner Fahrbahn.',tip:'Nie auf den Gleisen anhalten. Vor jedem Linksabbiegen oder Wenden über die Gleise: Innenspiegel, Außenspiegel, Schulterblick, die Tram kommt oft von hinten. Radler weichen den Schienen aus: mit Abstand überholen.'},
-  tramx:{t:'Tram kreuzt',c:'#f08c00',why:'Die Straße kreuzt Tramgleise.',tip:'Die Tram hat hier nicht automatisch Vorfahrt: Es gelten Ampel und Schilder. Steht ein Andreaskreuz, hat sie Vorrang (§ 19 StVO). Wenn du über die Gleise abbiegst, hat die Tram aus beiden Richtungen Vorrang (§ 9 Abs. 3 StVO). Gleise nur überqueren, wenn dahinter Platz ist.'},
-  tramhalt:{t:'Tram-Halt ohne Insel (geschätzt)',c:'#e8590c',why:'Haltestelle, an der vermutlich keine Haltestelleninsel existiert: Fahrgäste steigen auf die Fahrbahn aus.',tip:'Hält die Tram und Leute steigen ein oder aus: rechts nur mit Schrittgeschwindigkeit und Abstand vorbei, notfalls warten (§ 20 StVO).'},
-  fahrrad:{t:'Fahrradstraße',c:'#0c8599',why:'Amtliche Fahrradstraße der Stadt München.',tip:'Autos nur, wenn ein Zusatzschild es erlaubt. Höchstens 30 km/h, Radler dürfen nebeneinander fahren, das Tempo bestimmt der Radverkehr. Überholen nur mit 1,5 m Abstand (Zeichen 244.1, § 5 Abs. 4 StVO).'},
-  fuzo:{t:'Fußgängerzone',c:'#868e96',why:'Fußgängerbereich.',tip:'Einfahrt nur, wenn ein Zusatzschild es erlaubt (z. B. Lieferverkehr), dann Schrittgeschwindigkeit.'},
-  bue:{t:'Bahnübergang',c:'#a61e4d',why:'Straße kreuzt eine Bahnstrecke auf gleicher Höhe.',tip:'Andreaskreuz: Zug hat Vorrang. Bei Rotlicht oder sich senkender Schranke halten. Nie auf den Gleisen stehen bleiben (§ 19 StVO).'},
-  kreisel:{t:'Kreisverkehr',c:'#3b5bdb',why:'Kreisverkehr laut OpenStreetMap (Zeichen 215).',tip:'Beim Einfahren nicht blinken. Steht davor „Vorfahrt gewähren“, haben Fahrzeuge im Kreis Vorfahrt. Beim Ausfahren rechts blinken und auf Fußgänger und Radler an der Ausfahrt achten. Im Kreis nicht halten (§ 9a StVO).'},
-  minikreisel:{t:'Mini-Kreisel',c:'#3b5bdb',why:'Kleiner Kreisel mit überfahrbarer Mittelinsel laut OpenStreetMap.',tip:'Regeln wie im Kreisverkehr. Über die Mittelinsel dürfen nur große Fahrzeuge, wenn es nicht anders geht. Mit dem Auto außen herum fahren (§ 9a StVO).'},
-  vorfahrt:{t:'Vorfahrtstraße (lückenhaft)',c:'#e8a200',why:'Vorfahrtstraße (Zeichen 306) laut OpenStreetMap. In München ist nur ein kleiner Teil erfasst: Fehlt die Linie, heißt das nichts.',tip:'Vorfahrt gilt bis Zeichen 307. Trotzdem bremsbereit bleiben. Knickt die Vorfahrt ab und du folgst ihr, blinken (§ 9 Abs. 1 StVO).'},
-  vfa:{t:'Vorfahrt gewähren',c:'#c2255c',why:'Schild „Vorfahrt gewähren“ (Zeichen 205), auf Straßenfotos erkannt.',tip:'Langsam heranfahren und bremsbereit sein. Wer auf der anderen Straße kommt, hat Vorfahrt: Er darf weder warten noch bremsen müssen (§ 8 StVO). Anhalten nur, wenn nötig, dann vortasten.'},
-  vfs:{t:'Vorfahrtstraße (Schild)',c:'#e8a200',why:'Schild „Vorfahrtstraße“ (Zeichen 306), auf Straßenfotos erkannt.',tip:'Du hast Vorfahrt bis zum Zeichen 307. Trotzdem bremsbereit bleiben: Nicht jeder hält sich daran. Biegt die Vorfahrtstraße ab, zeigt ein Zusatzzeichen den Verlauf, dann blinken.'},
-  kinderschild:{t:'Warnschild Kinder',c:'#d6336c',why:'Gefahrzeichen „Kinder“ (Zeichen 136), auf Straßenfotos erkannt.',tip:'Tempo runter und bremsbereit. Kinder können zwischen parkenden Autos plötzlich auf die Fahrbahn laufen (§ 3 Abs. 2a StVO).'},
-  engstelle:{t:'Engstelle',c:'#5c7cfa',why:'Schild für eine verengte Fahrbahn (Zeichen 120, 121 oder 208), auf Straßenfotos erkannt.',tip:'Bei Zeichen 208 (roter Pfeil auf deiner Seite) hat der Gegenverkehr Vorrang: warten. Ohne Schild gilt: Wer das Hindernis auf seiner Seite hat, lässt den Gegenverkehr durch.'},
-  stop:{t:'Stoppschild',c:'#e03131',why:'Halt. Vorfahrt gewähren.',tip:'An der Haltlinie komplett anhalten, die Räder müssen stehen. Rollend durchfahren ist in der Prüfung ein schwerer Fehler (Zeichen 206).'},
-  tunnel:{t:'Tunnel',c:'#5f3dc4',why:'Straßentunnel, etwa am Mittleren Ring.',tip:'Abblendlicht an, auch am Tag (§ 17 StVO). Abstand halten, nicht wenden, nicht halten, Spur halten.'},
-  auffahrt:{t:'Auffahrt & Einfädeln',c:'#1098ad',why:'Auf- oder Abfahrt einer Autobahn oder Schnellstraße.',tip:'Beschleunigungsstreifen ganz nutzen, Spiegel und Schulterblick, dann zügig einfädeln. Der Verkehr auf der Hauptfahrbahn hat Vorfahrt (§ 18 Abs. 3 StVO).'},
-  bus:{t:'Bushaltestelle',c:'#0ca678',why:'Bushaltestelle.',tip:'Fährt ein Bus mit Warnblinker an die Haltestelle heran: nicht überholen. Steht er mit Warnblinker: nur mit Schrittgeschwindigkeit vorbei, auch im Gegenverkehr. Blinkt der Bus innerorts zum Abfahren: Abfahren ermöglichen, notfalls warten (§ 20 StVO).'},
-  bau:{t:'Baustelle (Stadt)',c:'#ff6b00',why:'',tip:'Auf geänderte Spuren, Baustellenampeln und gelbe Markierungen achten: Gelb geht vor Weiß. Tempo anpassen.'},
-  abau:{t:'Baustelle (Autobahn)',c:'#ff6b00',why:'',tip:'Gelbe Markierung gilt, Abstand halten, Tempolimit genau einhalten.'},
-  uschwer:{t:'Unfallschwerpunkt (berechnet)',c:'#7d0000',why:'Hier haben sich in fünf Jahren mindestens 15 Unfälle mit Verletzten gehäuft.',tip:'Besonders vorausschauend fahren: Tempo raus, Blick auf Abbieger, Radler und Fußgänger.'},
-  busspur:{t:'Busspur (lückenhaft)',c:'#0ca678',why:'Fahrstreifen nur für Linienbusse (Zeichen 245), laut OpenStreetMap. Viele Busspuren fehlen noch in den Daten.',tip:'Nicht befahren (Zeichen 245). Ist die Linie zur Busspur gestrichelt, darfst du sie zum Rechtsabbiegen überqueren: vorher Spiegel und Schulterblick, Busse und Radler haben Vorrang.'},
-  beruhigung:{t:'Schwelle oder Engstelle',c:'#5c7cfa',why:'Bauliche Verkehrsberuhigung laut OpenStreetMap: Schwelle, Aufpflasterung, Verengung oder Versatz.',tip:'Rechtzeitig abbremsen und langsam drüber. An Engstellen gilt: Wer das Hindernis auf seiner Seite hat, lässt den Gegenverkehr durch (§ 6 StVO).'},
-  gruenpfeil:{t:'Grünpfeil (lückenhaft)',c:'#2b8a3e',why:'Ampel mit grünem Pfeilschild (Zeichen 720) laut OpenStreetMap. Viele Grünpfeile fehlen noch in den Daten.',tip:'Bei Rot rechts abbiegen erst nach vollem Halt an der Haltlinie, dann langsam vortasten. Fußgänger und Radverkehr sowie der Querverkehr mit Grün haben Vorrang: niemanden behindern oder gefährden (§ 37 Abs. 2 Nr. 1 StVO). Du musst nicht fahren: Im Zweifel auf Grün warten.'},
-  abbiegen:{t:'Mehrspurig abbiegen (lückenhaft)',c:'#1c7ed6',why:'Mehrere Fahrstreifen mit Abbiegepfeilen vor der Kreuzung laut OpenStreetMap. Nicht überall sind die Pfeile erfasst.',tip:'Früh auf Wegweiser und Pfeile auf der Fahrbahn (Zeichen 297) achten und rechtzeitig einordnen: Spiegel, Blinker, Schulterblick (§ 9 Abs. 1 StVO). Sind die Fahrstreifen durch Linien getrennt, musst du dem Pfeil deines Streifens folgen. Falsch eingeordnet? Nicht über die durchgezogene Linie wechseln, sondern weiterfahren und neu planen.'},
-  busfahrbahn:{t:'Bus hält auf der Fahrbahn (lückenhaft)',c:'#087f5b',why:'Bushaltestelle ohne Busbucht laut OpenStreetMap: Der Bus hält auf deinem Fahrstreifen. Bei vielen Haltestellen fehlt die Angabe.',tip:'Hält der Bus vor dir: nicht hektisch überholen, auf Fahrgäste achten, die vor oder hinter dem Bus über die Straße gehen. Mit Warnblinker nur mit Schrittgeschwindigkeit vorbei, auch im Gegenverkehr. Blinkt er zum Abfahren: Abfahren ermöglichen, notfalls warten (§ 20 StVO).'},
+  schule:{t:'Schule',c:'#c2287f',why:'Schule in der Nähe.',tip:'Morgens zwischen 7 und 8 Uhr und mittags mit vielen Kindern rechnen, die plötzlich zwischen Autos auf die Straße laufen. Oft gilt Tempo 30. Steht ein Schulbus mit Warnblinker: nur mit Schrittgeschwindigkeit vorbei, auch auf der Gegenseite (§ 20 Abs. 4 StVO).'},
+  kita:{t:'Kita',c:'#c2287f',why:'Kindertageseinrichtung (Liste der Stadt München).',tip:'Bring- und Abholzeiten morgens und nachmittags: Eltern halten in zweiter Reihe, kleine Kinder sind schwer zu sehen.'},
+  spielplatz:{t:'Spielplatz',c:'#b5418f',why:'Spielplatz in der Nähe.',tip:'Mit Kindern rechnen, die einem Ball hinterherlaufen. Langsam und bremsbereit.'},
+  zebra:{t:'Zebrastreifen',c:'#b03a82',why:'Fußgängerüberweg ohne Ampel.',tip:'Wer erkennbar über die Straße will, hat Vorrang: anhalten. Mäßig heranfahren, am Zebrastreifen nicht überholen und nicht darauf anhalten (§ 26 StVO).'},
+  ampel:{t:'Ampel',c:'#2b7bb9',why:'Lichtzeichenanlage.',tip:'Bei Gelb anhalten, wenn es gefahrlos geht. Beim Abbiegen auf Fußgänger und Radler achten, die gleichzeitig Grün haben. Grüner Pfeil: erst an der Haltlinie anhalten, dann vortasten (§ 37 StVO).'},
+  tramstr:{t:'Tram in der Fahrbahn',c:'#c75000',why:'Hier fährt die Tram auf oder direkt neben deiner Fahrbahn.',tip:'Nie auf den Gleisen anhalten. Vor jedem Linksabbiegen oder Wenden über die Gleise: Innenspiegel, Außenspiegel, Schulterblick, die Tram kommt oft von hinten. Radler weichen den Schienen aus: mit Abstand überholen.'},
+  tramx:{t:'Tram kreuzt',c:'#c75000',why:'Die Straße kreuzt Tramgleise.',tip:'Die Tram hat hier nicht automatisch Vorfahrt: Es gelten Ampel und Schilder. Steht ein Andreaskreuz, hat sie Vorrang (§ 19 StVO). Wenn du über die Gleise abbiegst, hat die Tram aus beiden Richtungen Vorrang (§ 9 Abs. 3 StVO). Gleise nur überqueren, wenn dahinter Platz ist.'},
+  tramhalt:{t:'Tram-Halt ohne Insel (geschätzt)',c:'#b34a00',why:'Haltestelle, an der vermutlich keine Haltestelleninsel existiert: Fahrgäste steigen auf die Fahrbahn aus.',tip:'Hält die Tram und Leute steigen ein oder aus: rechts nur mit Schrittgeschwindigkeit und Abstand vorbei, notfalls warten (§ 20 StVO).'},
+  fahrrad:{t:'Fahrradstraße',c:'#6f52d0',why:'Amtliche Fahrradstraße der Stadt München.',tip:'Autos nur, wenn ein Zusatzschild es erlaubt. Höchstens 30 km/h, Radler dürfen nebeneinander fahren, das Tempo bestimmt der Radverkehr. Überholen nur mit 1,5 m Abstand (Zeichen 244.1, § 5 Abs. 4 StVO).'},
+  fuzo:{t:'Fußgängerzone',c:'#8a5aa8',why:'Fußgängerbereich.',tip:'Einfahrt nur, wenn ein Zusatzschild es erlaubt (z. B. Lieferverkehr), dann Schrittgeschwindigkeit.'},
+  bue:{t:'Bahnübergang',c:'#a8460a',why:'Straße kreuzt eine Bahnstrecke auf gleicher Höhe.',tip:'Andreaskreuz: Zug hat Vorrang. Bei Rotlicht oder sich senkender Schranke halten. Nie auf den Gleisen stehen bleiben (§ 19 StVO).'},
+  kreisel:{t:'Kreisverkehr',c:'#4a5ce2',why:'Kreisverkehr laut OpenStreetMap (Zeichen 215).',tip:'Beim Einfahren nicht blinken. Steht davor „Vorfahrt gewähren“, haben Fahrzeuge im Kreis Vorfahrt. Beim Ausfahren rechts blinken und auf Fußgänger und Radler an der Ausfahrt achten. Im Kreis nicht halten (§ 9a StVO).'},
+  minikreisel:{t:'Mini-Kreisel',c:'#4a5ce2',why:'Kleiner Kreisel mit überfahrbarer Mittelinsel laut OpenStreetMap.',tip:'Regeln wie im Kreisverkehr. Über die Mittelinsel dürfen nur große Fahrzeuge, wenn es nicht anders geht. Mit dem Auto außen herum fahren (§ 9a StVO).'},
+  vorfahrt:{t:'Vorfahrtstraße (lückenhaft)',c:'#1a64c0',why:'Vorfahrtstraße (Zeichen 306) laut OpenStreetMap. In München ist nur ein kleiner Teil erfasst: Fehlt die Linie, heißt das nichts.',tip:'Vorfahrt gilt bis Zeichen 307. Trotzdem bremsbereit bleiben. Knickt die Vorfahrt ab und du folgst ihr, blinken (§ 9 Abs. 1 StVO).'},
+  vfa:{t:'Vorfahrt gewähren',c:'#1a64c0',why:'Schild „Vorfahrt gewähren“ (Zeichen 205), auf Straßenfotos erkannt.',tip:'Langsam heranfahren und bremsbereit sein. Wer auf der anderen Straße kommt, hat Vorfahrt: Er darf weder warten noch bremsen müssen (§ 8 StVO). Anhalten nur, wenn nötig, dann vortasten.'},
+  vfs:{t:'Vorfahrtstraße (Schild)',c:'#1a64c0',why:'Schild „Vorfahrtstraße“ (Zeichen 306), auf Straßenfotos erkannt.',tip:'Du hast Vorfahrt bis zum Zeichen 307. Trotzdem bremsbereit bleiben: Nicht jeder hält sich daran. Biegt die Vorfahrtstraße ab, zeigt ein Zusatzzeichen den Verlauf, dann blinken.'},
+  kinderschild:{t:'Warnschild Kinder',c:'#c2287f',why:'Gefahrzeichen „Kinder“ (Zeichen 136), auf Straßenfotos erkannt.',tip:'Tempo runter und bremsbereit. Kinder können zwischen parkenden Autos plötzlich auf die Fahrbahn laufen (§ 3 Abs. 2a StVO).'},
+  engstelle:{t:'Engstelle',c:'#7d5fd6',why:'Schild für eine verengte Fahrbahn (Zeichen 120, 121 oder 208), auf Straßenfotos erkannt.',tip:'Bei Zeichen 208 (roter Pfeil auf deiner Seite) hat der Gegenverkehr Vorrang: warten. Ohne Schild gilt: Wer das Hindernis auf seiner Seite hat, lässt den Gegenverkehr durch.'},
+  stop:{t:'Stoppschild',c:'#d42020',why:'Halt. Vorfahrt gewähren.',tip:'An der Haltlinie komplett anhalten, die Räder müssen stehen. Rollend durchfahren ist in der Prüfung ein schwerer Fehler (Zeichen 206).'},
+  tunnel:{t:'Tunnel',c:'#0b7285',why:'Straßentunnel, etwa am Mittleren Ring.',tip:'Abblendlicht an, auch am Tag (§ 17 StVO). Abstand halten, nicht wenden, nicht halten, Spur halten.'},
+  auffahrt:{t:'Auffahrt & Einfädeln',c:'#0f7f8f',why:'Auf- oder Abfahrt einer Autobahn oder Schnellstraße.',tip:'Beschleunigungsstreifen ganz nutzen, Spiegel und Schulterblick, dann zügig einfädeln. Der Verkehr auf der Hauptfahrbahn hat Vorfahrt (§ 18 Abs. 3 StVO).'},
+  bus:{t:'Bushaltestelle',c:'#b23a96',why:'Bushaltestelle.',tip:'Fährt ein Bus mit Warnblinker an die Haltestelle heran: nicht überholen. Steht er mit Warnblinker: nur mit Schrittgeschwindigkeit vorbei, auch im Gegenverkehr. Blinkt der Bus innerorts zum Abfahren: Abfahren ermöglichen, notfalls warten (§ 20 StVO).'},
+  bau:{t:'Baustelle (Stadt)',c:'#a86a00',why:'',tip:'Auf geänderte Spuren, Baustellenampeln und gelbe Markierungen achten: Gelb geht vor Weiß. Tempo anpassen.'},
+  abau:{t:'Baustelle (Autobahn)',c:'#a86a00',why:'',tip:'Gelbe Markierung gilt, Abstand halten, Tempolimit genau einhalten.'},
+  uschwer:{t:'Unfallschwerpunkt (berechnet)',c:'#c02a2a',why:'Hier haben sich in fünf Jahren mindestens 15 Unfälle mit Verletzten gehäuft.',tip:'Besonders vorausschauend fahren: Tempo raus, Blick auf Abbieger, Radler und Fußgänger.'},
+  busspur:{t:'Busspur (lückenhaft)',c:'#8648c6',why:'Fahrstreifen nur für Linienbusse (Zeichen 245), laut OpenStreetMap. Viele Busspuren fehlen noch in den Daten.',tip:'Nicht befahren (Zeichen 245). Ist die Linie zur Busspur gestrichelt, darfst du sie zum Rechtsabbiegen überqueren: vorher Spiegel und Schulterblick, Busse und Radler haben Vorrang.'},
+  beruhigung:{t:'Schwelle oder Engstelle',c:'#7d5fd6',why:'Bauliche Verkehrsberuhigung laut OpenStreetMap: Schwelle, Aufpflasterung, Verengung oder Versatz.',tip:'Rechtzeitig abbremsen und langsam drüber. An Engstellen gilt: Wer das Hindernis auf seiner Seite hat, lässt den Gegenverkehr durch (§ 6 StVO).'},
+  gruenpfeil:{t:'Grünpfeil (lückenhaft)',c:'#1f6f9e',why:'Ampel mit grünem Pfeilschild (Zeichen 720) laut OpenStreetMap. Viele Grünpfeile fehlen noch in den Daten.',tip:'Bei Rot rechts abbiegen erst nach vollem Halt an der Haltlinie, dann langsam vortasten. Fußgänger und Radverkehr sowie der Querverkehr mit Grün haben Vorrang: niemanden behindern oder gefährden (§ 37 Abs. 2 Nr. 1 StVO). Du musst nicht fahren: Im Zweifel auf Grün warten.'},
+  abbiegen:{t:'Mehrspurig abbiegen (lückenhaft)',c:'#4b63c9',why:'Mehrere Fahrstreifen mit Abbiegepfeilen vor der Kreuzung laut OpenStreetMap. Nicht überall sind die Pfeile erfasst.',tip:'Früh auf Wegweiser und Pfeile auf der Fahrbahn (Zeichen 297) achten und rechtzeitig einordnen: Spiegel, Blinker, Schulterblick (§ 9 Abs. 1 StVO). Sind die Fahrstreifen durch Linien getrennt, musst du dem Pfeil deines Streifens folgen. Falsch eingeordnet? Nicht über die durchgezogene Linie wechseln, sondern weiterfahren und neu planen.'},
+  busfahrbahn:{t:'Bus hält auf der Fahrbahn (lückenhaft)',c:'#b23a96',why:'Bushaltestelle ohne Busbucht laut OpenStreetMap: Der Bus hält auf deinem Fahrstreifen. Bei vielen Haltestellen fehlt die Angabe.',tip:'Hält der Bus vor dir: nicht hektisch überholen, auf Fahrgäste achten, die vor oder hinter dem Bus über die Straße gehen. Mit Warnblinker nur mit Schrittgeschwindigkeit vorbei, auch im Gegenverkehr. Blinkt er zum Abfahren: Abfahren ermöglichen, notfalls warten (§ 20 StVO).'},
   zeit:{t:'Prüfgebiet (geschätzt)',c:'#3b528b',why:'So viele Minuten braucht man ungefähr von der Prüfstelle bis hierher, mit typischem Tagesverkehr und Ampeln.',tip:'Die Prüfung endet wieder an der Prüfstelle. Straßen mit wenigen Minuten kommen in fast jeder Prüfung vor: Diese Gegend solltest du besonders gut kennen.'},
   pgstart:{t:'Startpunkt der Prüfung',c:'#3b528b',why:'Von hier aus ist das Prüfgebiet berechnet.',tip:'Lerne die Umgebung des Startpunkts besonders gut: Ausfahrt vom Gelände, erste Kreuzungen, nächste Schnellstraße.'},
   grenze:{t:'Rand des Prüfgebiets (geschätzt)',c:'#3b528b',why:'Bis hierhin und wieder zurück passt in die Fahrzeit der Prüfung.',tip:'Weiter draußen wird es selten. Übe vor allem innerhalb dieser Linie, auch Schnellstraße und Autobahn, weil sie Teil der Prüfung sind.'},
-  dichte:{t:'Häufige Prüfungsstraße (geschätzt)',c:'#1864ab',why:'Nah an TÜV-Stellen und Fahrschulen, von denen Prüfungen starten. Je kräftiger die Farbe, desto öfter führt eine Prüfungsfahrt hier vermutlich entlang. Berechnet aus Fahrzeiten, keine echten Prüfungsrouten.',tip:'Diese Straßen besonders oft üben: Spurwahl, Abbiegen, Vorfahrt und Tempolimit sollten hier sicher sitzen.'},
-  unfall:{t:'Unfall mit Verletzten',c:'#c92a2a',why:'',tip:''},
-  beleg:{t:'Belegte Gefahrstelle',c:'#d7263d',why:'',tip:''},
-  fsunfall:{t:'Prüfung & Fahrschule',c:'#7b2cbf',why:'',tip:''},
-  tuev:{t:'TÜV',c:'#7b2cbf',why:'',tip:''}
+  dichte:{t:'Häufige Prüfungsstraße (geschätzt)',c:'#2b8a3e',why:'Nah an TÜV-Stellen und Fahrschulen, von denen Prüfungen starten. Je kräftiger die Farbe, desto öfter führt eine Prüfungsfahrt hier vermutlich entlang. Berechnet aus Fahrzeiten, keine echten Prüfungsrouten.',tip:'Diese Straßen besonders oft üben: Spurwahl, Abbiegen, Vorfahrt und Tempolimit sollten hier sicher sitzen.'},
+  unfall:{t:'Unfall mit Verletzten',c:'#c22424',why:'',tip:''},
+  beleg:{t:'Belegte Gefahrstelle',c:'#c8102e',why:'',tip:''},
+  fsunfall:{t:'Prüfung & Fahrschule',c:'#c8102e',why:'',tip:''},
+  tuev:{t:'TÜV',c:'#c8102e',why:'',tip:''}
 };
 /* Themen-Gruppen für „Alle Themen“. Neue W-Einträge ohne bekanntes g landen in „Weitere“. */
 const GROUPS = [['vorfahrt', 'Vorfahrt & Kreuzungen'], ['strasse', 'Straßenarten & Regeln'], ['fuss', 'Fußgänger & Kinder'], ['tram', 'Tram & Bahn'], ['schnell', 'Schnellstraße'], ['aktuell', 'Aktuell & Unfälle'], ['weitere', 'Weitere']];
@@ -52,31 +52,31 @@ const GROUPS = [['vorfahrt', 'Vorfahrt & Kreuzungen'], ['strasse', 'Straßenarte
 const TOP = ['rvl', 'stop', 'vorfahrt', 'kreisel', 'einbahn', 'spiel'];
 /* Themen: jedes fasst eine oder mehrere Kategorien zusammen. s = kurzer Name für den Chip, g = Gruppe */
 const W = [
-  {id:'rvl',t:'Rechts vor links',c:'#1971c2',k:['rvl'],q:'est',g:'vorfahrt'},
-  {id:'spiel',t:'Spielstraßen',c:'#2f9e44',k:['spiel','spielf'],q:'amt',g:'strasse'},
-  {id:'einbahn',t:'Einbahnstraßen',c:'#ae3ec9',k:[],q:'osm',g:'strasse'},
-  {id:'tempo',t:'Tempolimits',c:'#f59f00',k:['t30zone'],q:'osm',g:'strasse'},
-  {id:'kinder',t:'Kinder, Schulen, Kitas',c:'#e64980',k:['schule','kita','spielplatz','kinderschild'],q:'osm',g:'fuss'},
-  {id:'zebra',t:'Zebrastreifen',c:'#495057',k:['zebra'],q:'teil',g:'fuss'},
-  {id:'ampel',t:'Ampeln',c:'#fd7e14',k:['ampel'],q:'osm',g:'vorfahrt'},
-  {id:'tram',t:'Straßenbahn',c:'#f08c00',k:['tramstr','tramx','tramhalt'],q:'est',g:'tram'},
-  {id:'rad',t:'Fahrradstraßen',c:'#0c8599',k:['fahrrad'],q:'amt',g:'strasse'},
-  {id:'bue',t:'Bahnübergänge',c:'#a61e4d',k:['bue'],q:'est',g:'tram'},
-  {id:'kreisel',t:'Kreisverkehre',c:'#3b5bdb',k:['kreisel','minikreisel'],q:'osm',g:'vorfahrt'},
-  {id:'vorfahrt',t:'Vorfahrt-Schilder',s:'Vorfahrt',c:'#c2255c',k:['vfa','vfs','vorfahrt'],q:'foto',g:'vorfahrt'},
-  {id:'stop',t:'Stoppschilder',c:'#e03131',k:['stop'],q:'foto',g:'vorfahrt'},
-  {id:'schnell',t:'Tunnel & Auffahrten',c:'#5f3dc4',k:['tunnel','auffahrt'],q:'osm',g:'schnell'},
-  {id:'bus',t:'Bushaltestellen',c:'#0ca678',k:['bus'],q:'osm',g:'fuss'},
-  {id:'fuzo',t:'Fußgängerzonen',c:'#868e96',k:['fuzo'],q:'amt',g:'strasse'},
-  {id:'bau',t:'Baustellen',c:'#ff6b00',k:['bau','abau'],q:'amt',g:'aktuell'},
-  {id:'uschwer',t:'Unfallschwerpunkte',c:'#7d0000',k:['uschwer'],q:'est',g:'aktuell'},
-  {id:'busspur',t:'Busspuren',c:'#0ca678',k:['busspur'],q:'teil',g:'strasse'},
-  {id:'beruhigung',t:'Schwellen & Engstellen',c:'#5c7cfa',k:['beruhigung','engstelle'],q:'osm',g:'strasse'},
-  {id:'gruenpfeil',t:'Grünpfeil',c:'#2b8a3e',k:['gruenpfeil'],q:'teil',g:'vorfahrt'},
-  {id:'abbiegen',t:'Mehrspurig abbiegen',c:'#1c7ed6',k:['abbiegen'],q:'teil',g:'vorfahrt'},
-  {id:'unfall',t:'Unfälle',c:'#c92a2a',k:[],q:'amt',g:'aktuell'},
-  {id:'beleg',t:'Belegte Gefahrstellen',c:'#d7263d',k:['beleg','fsunfall','tuev'],q:'rech',g:'aktuell'},
-  {id:'dichte',t:'Häufige Prüfungsstraßen',c:'#1864ab',k:[],q:'est',g:'aktuell'}
+  {id:'rvl',t:'Rechts vor links',c:'#1c6fd1',k:['rvl'],q:'est',g:'vorfahrt'},
+  {id:'spiel',t:'Spielstraßen',c:'#6a45d9',k:['spiel','spielf'],q:'amt',g:'strasse'},
+  {id:'einbahn',t:'Einbahnstraßen',c:'#8e3cc4',k:[],q:'osm',g:'strasse'},
+  {id:'tempo',t:'Tempolimits',c:'#7a52cc',k:['t30zone'],q:'osm',g:'strasse'},
+  {id:'kinder',t:'Kinder, Schulen, Kitas',c:'#c2287f',k:['schule','kita','spielplatz','kinderschild'],q:'osm',g:'fuss'},
+  {id:'zebra',t:'Zebrastreifen',c:'#b03a82',k:['zebra'],q:'teil',g:'fuss'},
+  {id:'ampel',t:'Ampeln',c:'#2b7bb9',k:['ampel'],q:'osm',g:'vorfahrt'},
+  {id:'tram',t:'Straßenbahn',c:'#c75000',k:['tramstr','tramx','tramhalt'],q:'est',g:'tram'},
+  {id:'rad',t:'Fahrradstraßen',c:'#6f52d0',k:['fahrrad'],q:'amt',g:'strasse'},
+  {id:'bue',t:'Bahnübergänge',c:'#a8460a',k:['bue'],q:'est',g:'tram'},
+  {id:'kreisel',t:'Kreisverkehre',c:'#4a5ce2',k:['kreisel','minikreisel'],q:'osm',g:'vorfahrt'},
+  {id:'vorfahrt',t:'Vorfahrt-Schilder',s:'Vorfahrt',c:'#1a64c0',k:['vfa','vfs','vorfahrt'],q:'foto',g:'vorfahrt'},
+  {id:'stop',t:'Stoppschilder',c:'#d42020',k:['stop'],q:'foto',g:'vorfahrt'},
+  {id:'schnell',t:'Tunnel & Auffahrten',c:'#0b7285',k:['tunnel','auffahrt'],q:'osm',g:'schnell'},
+  {id:'bus',t:'Bushaltestellen',c:'#b23a96',k:['bus'],q:'osm',g:'fuss'},
+  {id:'fuzo',t:'Fußgängerzonen',c:'#8a5aa8',k:['fuzo'],q:'amt',g:'strasse'},
+  {id:'bau',t:'Baustellen',c:'#a86a00',k:['bau','abau'],q:'amt',g:'aktuell'},
+  {id:'uschwer',t:'Unfallschwerpunkte',c:'#c02a2a',k:['uschwer'],q:'est',g:'aktuell'},
+  {id:'busspur',t:'Busspuren',c:'#8648c6',k:['busspur'],q:'teil',g:'strasse'},
+  {id:'beruhigung',t:'Schwellen & Engstellen',c:'#7d5fd6',k:['beruhigung','engstelle'],q:'osm',g:'strasse'},
+  {id:'gruenpfeil',t:'Grünpfeil',c:'#1f6f9e',k:['gruenpfeil'],q:'teil',g:'vorfahrt'},
+  {id:'abbiegen',t:'Mehrspurig abbiegen',c:'#4b63c9',k:['abbiegen'],q:'teil',g:'vorfahrt'},
+  {id:'unfall',t:'Unfälle',c:'#c22424',k:[],q:'amt',g:'aktuell'},
+  {id:'beleg',t:'Belegte Gefahrstellen',c:'#c8102e',k:['beleg','fsunfall','tuev'],q:'rech',g:'aktuell'},
+  {id:'dichte',t:'Häufige Prüfungsstraßen',c:'#2b8a3e',k:[],q:'est',g:'aktuell'}
 ];
 /* Wie verlässlich ist eine Ebene? Sichtbar am Thema nur bei „geschätzt“ und „lückenhaft“, alles im Dialog „Über die App & Daten“ */
 const QD = {
@@ -99,6 +99,51 @@ const KIDS = {6:.15,7:1,8:.55,9:.2,10:.2,11:.4,12:.6,13:.75,14:.65,15:.75,16:.75
 /* Prüfgebiet: einfarbig-verlaufende Skala (Viridis), bewusst ohne Rot */
 const PGC = ['#440154', '#3b528b', '#21918c', '#5ec962', '#bddf26'];
 const PGLINE = '#3b528b';
+
+/* Farben nach Gruppen: Vorfahrt Blau, Straßenarten Violett, Fußgänger & Kinder Magenta, Tram & Bahn Orange,
+   Schnellstraße Petrol, Baustellen Ocker. Rot nur für Stoppschild und Unfälle. Alle Farben mit Kontrast ≥ 3:1
+   auf hellem und dunklem Kartengrund (prüft tests/validate_style.mjs). */
+
+/* ---------- Verkehrszeichen als Kartensymbole (ab Zoom SIGNZ statt Punkten) ----------
+   Eigene, vereinfachte Zeichnungen nach den amtlichen Zeichen (gemeinfrei nach § 5 UrhG). Keine externen Dateien. */
+const SIGNZ = 14;
+const poly = pts => pts.map(p => p.map(v => +v.toFixed(2)).join(',')).join(' ');
+const ngon = (n, r, rot = 0, cx = 24, cy = 24) => poly([...Array(n)].map((_, i) => { const a = rot + i * 2 * Math.PI / n; return [cx + r * Math.cos(a), cy + r * Math.sin(a)]; }));
+const svg = b => `<svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 48 48">${b}</svg>`;
+const WARN = p => svg(`<path d="M24 3 46 43H2Z" fill="#d42020" stroke="#fff" stroke-width="2" stroke-linejoin="round"/><path d="M24 13.5 38 38.5H10Z" fill="#fff"/>${p}`);
+/* Kreisverkehr: drei Pfeile gegen den Uhrzeigersinn */
+const RING = (() => { let p = ''; for (let i = 0; i < 3; i++) { const a0 = -Math.PI / 2 + i * 2 * Math.PI / 3, a1 = a0 - 1.45, r = 11, P = a => [24 + r * Math.cos(a), 24 + r * Math.sin(a)];
+  const [x0, y0] = P(a0), [x1, y1] = P(a1), t = [-Math.sin(a1), Math.cos(a1)], n = [Math.cos(a1), Math.sin(a1)];
+  p += `<path d="M${x0.toFixed(2)} ${y0.toFixed(2)}A${r} ${r} 0 0 0 ${x1.toFixed(2)} ${y1.toFixed(2)}" fill="none" stroke="#fff" stroke-width="3.4"/>`;
+  p += `<polygon points="${poly([[x1 - t[0] * 5, y1 - t[1] * 5], [x1 + n[0] * 4.6, y1 + n[1] * 4.6], [x1 - n[0] * 4.6, y1 - n[1] * 4.6]])}" fill="#fff"/>`; } return p; })();
+const SIGNS = {
+  z206: svg(`<polygon points="${ngon(8, 23, Math.PI / 8)}" fill="#fff"/><polygon points="${ngon(8, 21, Math.PI / 8)}" fill="#d42020"/><text x="24" y="28.3" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-weight="700" font-size="12.5" fill="#fff">STOP</text>`),
+  z205: svg(`<path d="M2 5H46L24 45Z" fill="#d42020" stroke="#fff" stroke-width="2" stroke-linejoin="round"/><path d="M11.5 10.5H36.5L24 33.5Z" fill="#fff"/>`),
+  z306: svg(`<path d="M24 1 47 24 24 47 1 24Z" fill="#fff" stroke="#333" stroke-width="1.2"/><path d="M24 9.5 38.5 24 24 38.5 9.5 24Z" fill="#f5c400" stroke="#333" stroke-width="1"/>`),
+  z102: WARN('<path d="M22.6 19.5h2.8v17h-2.8z M17 27.6h14v1.8H17z" fill="#111"/>'),
+  rvlest: svg(`<circle cx="24" cy="24" r="14" fill="#1c6fd1" stroke="#fff" stroke-width="3"/><path d="M22.5 15.5h3v17h-3z M15.5 23h17v2h-17z" fill="#fff"/>`),
+  z136: WARN('<g stroke="#111" stroke-width="2.2" stroke-linecap="round" fill="none"><path d="M19.5 26v5.5l-2 5 M19.5 31.5l2 5 M19.5 27l-3 3 M19.5 27l6 2.4 M27.5 28.5v4l-1.6 3.8 M27.5 32.5l1.6 3.8 M27.5 29.5l2.6 2.4"/></g><circle cx="19.5" cy="22.6" r="2.4" fill="#111"/><circle cx="27.5" cy="25.8" r="2" fill="#111"/>'),
+  z201: svg(`<g transform="rotate(45 24 24)"><rect x="1.5" y="19.5" width="45" height="9" fill="#fff" stroke="#d42020" stroke-width="2"/><path d="M2.5 20.5h8v7h-8z M18 20.5h12v7H18z M37.5 20.5h8v7h-8z" fill="#d42020"/></g><g transform="rotate(-45 24 24)"><rect x="1.5" y="19.5" width="45" height="9" fill="#fff" stroke="#d42020" stroke-width="2"/><path d="M2.5 20.5h8v7h-8z M37.5 20.5h8v7h-8z" fill="#d42020"/></g>`),
+  z215: svg(`<circle cx="24" cy="24" r="22.5" fill="#fff"/><circle cx="24" cy="24" r="21" fill="#1d5fb4"/>${RING}`),
+  z3251: svg(`<rect x="1.5" y="5.5" width="45" height="37" rx="4" fill="#fff"/><rect x="3" y="7" width="42" height="34" rx="3" fill="#1d5fb4"/><path d="M7 36V26.5l5-5 5 5V36Z" fill="#fff"/><g stroke="#fff" stroke-width="2.2" stroke-linecap="round" fill="none"><path d="M24 22.5v7l-2 6 M24 29.5l2 6 M24 24.5l-3 3.5 M24 24.5l4 2.5 M33 27v4l-1.5 4 M33 31l1.5 4"/></g><circle cx="24" cy="19.2" r="2.3" fill="#fff"/><circle cx="33" cy="24.4" r="1.9" fill="#fff"/><circle cx="40" cy="34.5" r="2.2" fill="#fff"/>`),
+  z720: svg(`<rect x="2" y="12" width="44" height="24" rx="3" fill="#111" stroke="#fff" stroke-width="2"/><path d="M9 21.5h19v-5l11 7.5-11 7.5v-5H9Z" fill="#37d058"/>`),
+  z350: svg(`<rect x="2" y="2" width="44" height="44" rx="5" fill="#fff"/><rect x="3.5" y="3.5" width="41" height="41" rx="4" fill="#1d5fb4"/><path d="M24 7.5 42 40.5H6Z" fill="#fff"/><path d="M13 37h4v2.5h-4z M20 37h4v2.5h-4z M27 37h4v2.5h-4z M34 37h2.5v2.5H34z" fill="#111"/><g stroke="#111" stroke-width="2.2" stroke-linecap="round" fill="none"><path d="M24 22v6.5l-2.5 5 M24 28.5l3 5 M24 23.5l-3 3 M24 23.5l3.2 2.6"/></g><circle cx="24" cy="18.6" r="2.3" fill="#111"/>`)
+};
+/* Welche Kategorie zeigt welches Zeichen. pt = Punkte, ln = Linie (Symbol in der Mitte), fl = Fläche */
+/* Reihenfolge = Zeichenreihenfolge: Stopp liegt oben */
+const SIGN_OF = {rvl: ['case', ['to-boolean', ['get', 'b']], 'z102', 'rvlest'], zebra: 'z350', gruenpfeil: 'z720', minikreisel: 'z215', bue: 'z201', kinderschild: 'z136', vfs: 'z306', vfa: 'z205', stop: 'z206'};
+const SIGN_LN = {kreisel: 'z215', spiel: 'z3251', vorfahrt: 'z306'}, SIGN_FL = {spielf: 'z3251'};
+/* Legende im Blatt: Thema → Zeichen */
+const SIGN_LEG = {stop: [['z206', 'Stopp']], vorfahrt: [['z205', 'Vorfahrt gewähren'], ['z306', 'Vorfahrtstraße']], rvl: [['z102', 'mit Warnschild'], ['rvlest', 'ohne Schild (geschätzt)']], kinder: [['z136', 'Warnschild Kinder']], bue: [['z201', 'Bahnübergang']], kreisel: [['z215', 'Kreisverkehr']], spiel: [['z3251', 'Spielstraße']], gruenpfeil: [['z720', 'Grünpfeil']], zebra: [['z350', 'Zebrastreifen']]};
+const signURL = id => 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(SIGNS[id]);
+function loadSigns(m) {
+  return Promise.all(Object.keys(SIGNS).map(id => new Promise(res => {
+    const img = new Image(48, 48);
+    img.onload = () => { try { if (!m.hasImage(id)) m.addImage(id, img, {pixelRatio: 2}); } catch (e) {} res(); };
+    img.onerror = () => res();
+    img.src = signURL(id);
+  })));
+}
 
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const $ = id => document.getElementById(id);
@@ -193,7 +238,8 @@ function renderList() {
     if (id === 'unfall' && !UNF) v = 'lädt …';
     const qh = QHINT[w.q] ? `<details class="qh"><summary>${QHINT[w.q]}</summary><p>${esc(QD[w.q][2])}</p></details>` : '';
     const empty = T0 === 0 ? `<p class="empty-hit">${S.bez ? `In ${esc(bezName())} keine Stellen. <button class="link" data-allcity>Ganz München zeigen</button>` : 'Am gewählten Tag keine Stellen.'}</p>` : '';
-    return `<li data-id="${id}" style="--c:${w.c}"><div class="th"><i></i><span class="n">${esc(w.t)}</span><b>${v}</b><button class="rm" data-rm="${id}" aria-label="${esc(w.t)} ausblenden">×</button></div>${qh}${empty}</li>`;
+    const sg = SIGN_LEG[id] ? `<p class="sigs" aria-label="Kartensymbole beim Heranzoomen">${SIGN_LEG[id].map(([ic, l]) => `<span><img src="${signURL(ic)}" alt="" width="20" height="20">${esc(l)}</span>`).join('')}</p>` : '';
+    return `<li data-id="${id}" style="--c:${w.c}"><div class="th"><i></i><span class="n">${esc(w.t)}</span><b>${v}</b><button class="rm" data-rm="${id}" aria-label="${esc(w.t)} ausblenden">×</button></div>${qh}${sg}${empty}</li>`;
   });
   $('vl').innerHTML = li.join('') || '<li class="empty">Wähle oben ein Thema, z. B. Rechts vor links.</li>';
   for (const id of S.on) { const o = $('opt-' + id), host = document.querySelector(`.topics li[data-id="${id}"]`); if (o && host) host.appendChild(o); }
@@ -314,14 +360,31 @@ const map = (gl && window.maplibregl) ? new maplibregl.Map({
 }) : null;
 if (map) map.addControl(new maplibregl.NavigationControl({visualizePitch: true}), 'top-right');
 
-async function getJSON(url, label) {
+/* Laden in zwei Schritten (Bytes, dann JSON), damit die nächste Datei schon kommt, während die vorige verarbeitet wird */
+async function getBytes(url, label) {
   const r = await fetch(url); if (!r.ok) throw new Error(url + ' ' + r.status);
   const rd = r.body.getReader(); let n = 0; const ch = [];
   for (;;) { const {done, value} = await rd.read(); if (done) break; ch.push(value); n += value.length; prog[label] = n; showProg(); }
-  return JSON.parse(await new Blob(ch).text());
+  return ch;
 }
+const parseJSON = async ch => JSON.parse(await new Blob(ch).text());
+const getJSON = (url, label) => getBytes(url, label).then(parseJSON);
 const prog = {};
-const showProg = () => { const el = $('pr'); if (el) el.textContent = (Object.values(prog).reduce((a, b) => a + b, 0) / 1e6).toFixed(1) + ' MB geladen'; };
+const showProg = () => {
+  const mb = (Object.values(prog).reduce((a, b) => a + b, 0) / 1e6).toFixed(1).replace('.', ',') + ' MB';
+  const el = $('pr'); if (el) el.textContent = mb + ' geladen';
+  const lh = $('lhp'); if (lh) lh.textContent = mb;
+};
+/* Schneller Start: erst Grundkarte (klein), dann Straßen, dann Gefahrstellen. Nacheinander, damit die
+   Grundkarte bei langsamer Leitung nicht auf die großen Dateien warten muss. Start sofort, nicht erst nach map.load. */
+const DL = {};
+if (gl && window.maplibregl) {
+  DL.meta = getBytes('data/meta.json', 'm'); DL.base = getBytes('data/base.json', 'b');
+  DL.roads = DL.base.then(() => getBytes('data/roads.json', 'r'));
+  DL.hz = DL.roads.then(() => getBytes('data/hazards.json', 'h'));
+  for (const p of Object.values(DL)) p.catch(() => {});
+}
+const mark = n => { try { performance.mark(n); } catch (e) {} };
 
 const w = (a, b) => ['interpolate', ['exponential', 1.6], ['zoom'], 11, a, 18, b];
 const meters = m => ['interpolate', ['exponential', 2], ['zoom'], 10, m * 1024 / 104500, 20, m * 1048576 / 104500];
@@ -329,19 +392,17 @@ const FC = (features = []) => ({type: 'FeatureCollection', features});
 const PGL = ['pg_fill', 'h_pg_zeit', 'h_pg_grenze', 'h_pg_grenze2', 'h_pg_start'];
 
 if (map) map.on('load', async () => {
-  let roads, bas;
-  try {
-    [META, bas, roads, HZ] = await Promise.all([getJSON('data/meta.json','m'), getJSON('data/base.json','b'), getJSON('data/roads.json','r'), getJSON('data/hazards.json','h')]);
-  } catch (e) { $('load').innerHTML = '<b>Daten konnten nicht geladen werden.</b><span>' + esc(e.message) + '</span>'; return; }
-  ROADS = roads;
+  const fail = e => { const el = $('load') || $('lh'); if (el) { el.hidden = false; el.innerHTML = '<b>Daten konnten nicht geladen werden.</b> <span>' + esc(e.message) + '</span>'; } };
+  await loadSigns(map);
 
   /* maxzoom 15: darüber vergrößert MapLibre die Kacheln nur, das spart Rechenzeit auf dem Handy */
   const GJ = {type: 'geojson', maxzoom: 15, tolerance: 0.5};
-  map.addSource('base', {...GJ, data: bas});
-  map.addSource('roads', {...GJ, data: roads});
-  map.addSource('hz', {...GJ, data: HZ});
+  /* Quellen zuerst leer, Daten kommen nach und nach (setData) */
+  map.addSource('base', {...GJ, data: FC()});
+  map.addSource('roads', {...GJ, data: FC()});
+  map.addSource('hz', {...GJ, data: FC()});
   map.addSource('unf', {...GJ, data: FC()});
-  map.addSource('baupt', {type: 'geojson', data: FC(HZ.features.filter(f => f.properties.k === 'bau').map(f => ({type: 'Feature', geometry: {type: 'Point', coordinates: anchor(f.geometry)}, properties: f.properties})))});
+  map.addSource('baupt', {type: 'geojson', data: FC()});
   const add = l => map.addLayer(l);
   add({id: 'park', type: 'fill', source: 'base', filter: ['==', ['get', 'k'], 'park'], paint: {'fill-color': P.park}});
   add({id: 'water', type: 'fill', source: 'base', filter: ['==', ['get', 'k'], 'water'], paint: {'fill-color': P.water}});
@@ -349,7 +410,7 @@ if (map) map.on('load', async () => {
   add({id: 'rail', type: 'line', source: 'base', filter: ['==', ['get', 'k'], 'rail'], paint: {'line-color': P.rail, 'line-width': w(0.8, 3), 'line-dasharray': [4, 2]}});
   /* Flächen unter den Straßen */
   for (const k of ['t30zone', 'fuzo', 'spielf', 'bau']) add({id: 'h_' + k, type: 'fill', source: 'hz', filter: ['==', ['get', 'k'], k], paint: {'fill-color': C[k].c, 'fill-opacity': k === 't30zone' ? .12 : .35, 'fill-outline-color': C[k].c}});
-  add({id: 'kids', type: 'circle', source: 'hz', filter: ['match', ['get', 'k'], ['schule', 'kita'], true, false], paint: {'circle-radius': meters(300), 'circle-color': '#e64980', 'circle-opacity': .12, 'circle-blur': .6}});
+  add({id: 'kids', type: 'circle', source: 'hz', filter: ['match', ['get', 'k'], ['schule', 'kita'], true, false], paint: {'circle-radius': meters(300), 'circle-color': C.schule.c, 'circle-opacity': .12, 'circle-blur': .6}});
   /* Straßen wie in Google Maps: Hülle + Füllung je Klasse */
   const cls = (a, b, c, d, e) => ['match', ['get', 'c'], [0, 1], a, 2, b, 3, c, 4, d, e];
   add({id: 'rcase', type: 'line', source: 'roads', layout: {'line-cap': 'round', 'line-join': 'round'}, paint: {'line-color': P.case, 'line-width': ['interpolate', ['exponential', 1.6], ['zoom'], 11, cls(2.6, 2.2, 1.8, 1.4, .8), 18, cls(28, 24, 20, 17, 14)]}});
@@ -380,8 +441,12 @@ if (map) map.on('load', async () => {
   for (const k of ['spielplatz', 'bus', 'ampel', 'zebra', 'kita', 'schule', 'rvl', 'stop', 'tramx', 'tramhalt', 'bue', 'minikreisel', 'beruhigung', 'fuzo_pt', 'vfa', 'vfs', 'kinderschild', 'engstelle', 'gruenpfeil', 'abbiegen', 'busfahrbahn']) {
     if (!C[k]) continue;
     /* auf jeder Zoomstufe sichtbar: herausgezoomt kleine Punkte, nah größere mit Rand */
-    add({id: 'h_' + k + '_pt', type: 'circle', source: 'hz', filter: ['all', ['==', ['get', 'k'], k], ['==', ['geometry-type'], 'Point']], paint: k === 'vfa' ? {'circle-color': '#fff', 'circle-radius': ['interpolate', ['linear'], ['zoom'], 10, 1.8, 12, 2.8, 14, 4.5, 16, 7, 18, 10], 'circle-stroke-color': C.vfa.c, 'circle-stroke-width': ['interpolate', ['linear'], ['zoom'], 10, 1, 14, 2, 18, 3.5]} : {'circle-color': C[k].c, 'circle-radius': ['interpolate', ['linear'], ['zoom'], 10, 1.6, 12, 2.6, 14, 4.5, 16, 7, 18, 10], 'circle-stroke-color': '#fff', 'circle-stroke-width': ['interpolate', ['linear'], ['zoom'], 11, 0, 13, 1], 'circle-opacity': .9}});
+    add({id: 'h_' + k + '_pt', type: 'circle', source: 'hz', ...(SIGN_OF[k] ? {maxzoom: SIGNZ} : {}), filter: ['all', ['==', ['get', 'k'], k], ['==', ['geometry-type'], 'Point']], paint: k === 'vfa' ? {'circle-color': '#fff', 'circle-radius': ['interpolate', ['linear'], ['zoom'], 10, 1.8, 12, 2.8, 14, 4.5, 16, 7, 18, 10], 'circle-stroke-color': C.vfa.c, 'circle-stroke-width': ['interpolate', ['linear'], ['zoom'], 10, 1, 14, 2, 18, 3.5]} : {'circle-color': C[k].c, 'circle-radius': ['interpolate', ['linear'], ['zoom'], 10, 1.6, 12, 2.6, 14, 4.5, 16, 7, 18, 10], 'circle-stroke-color': '#fff', 'circle-stroke-width': ['interpolate', ['linear'], ['zoom'], 11, 0, 13, 1], 'circle-opacity': .9}});
   }
+  /* Nah herangezoomt: Verkehrszeichen statt Punkten (Linien und Flächen bekommen das Zeichen zusätzlich) */
+  const isz = ['interpolate', ['linear'], ['zoom'], SIGNZ, .8, 16, 1, 18, 1.25];
+  for (const [k, ic] of Object.entries(SIGN_OF)) add({id: 'h_' + k + '_sym', type: 'symbol', source: 'hz', minzoom: SIGNZ, filter: ['all', ['==', ['get', 'k'], k], ['==', ['geometry-type'], 'Point']], layout: {'icon-image': ic, 'icon-size': isz, 'icon-allow-overlap': true, 'icon-ignore-placement': true, 'symbol-sort-key': ['case', ['to-boolean', ['get', 'b']], 1, 0]}});
+  for (const [k, ic] of Object.entries({...SIGN_LN, ...SIGN_FL})) add({id: 'h_' + k + '_sym', type: 'symbol', source: 'hz', minzoom: SIGNZ, filter: ['==', ['get', 'k'], k], layout: {'icon-image': ic, 'icon-size': isz, 'symbol-placement': SIGN_LN[k] ? 'line-center' : 'point', 'icon-allow-overlap': k !== 'spiel', 'icon-ignore-placement': true}});
   /* Unfallschwerpunkte: Kreisgröße nach Zahl der Unfälle */
   add({id: 'h_uschwer_pt', type: 'circle', source: 'hz', filter: ['==', ['get', 'k'], 'uschwer'], paint: {'circle-color': C.uschwer.c, 'circle-opacity': .8, 'circle-stroke-color': '#fff', 'circle-stroke-width': 1.5, 'circle-radius': ['interpolate', ['linear'], ['zoom'], 10, ['interpolate', ['linear'], ['get', 'u'], 15, 3, 45, 7], 16, ['interpolate', ['linear'], ['get', 'u'], 15, 9, 45, 18]]}});
   add({id: 'h_bau_pt', type: 'circle', source: 'baupt', maxzoom: 14, filter: ['==', ['get', 'k'], 'bau'], paint: {'circle-color': C.bau.c, 'circle-radius': 3.5, 'circle-stroke-color': '#fff', 'circle-stroke-width': 1}});
@@ -395,19 +460,34 @@ if (map) map.on('load', async () => {
   map.addSource('sel', {type: 'geojson', data: FC()});
   add({id: 'sel_line', type: 'line', source: 'sel', filter: ['!=', ['geometry-type'], 'Point'], layout: {'line-cap': 'round', 'line-join': 'round'}, paint: {'line-color': P.sel, 'line-width': w(4, 14), 'line-opacity': .45}});
   add({id: 'sel_pt', type: 'circle', source: 'sel', filter: ['==', ['geometry-type'], 'Point'], paint: {'circle-radius': 14, 'circle-color': 'rgba(0,0,0,0)', 'circle-stroke-width': 4, 'circle-stroke-color': P.sel}});
-  BAS = bas;
-  apply(); render(); recolor(); area(false);
+  apply(); render(); recolor();
+  map.on('click', onClick);
   if (S.mode === 'pruef') { loadPGIndex(); if (S.pg) showPG(S.pg, true); }
-  $('load').remove();
+
+  /* 1. Grundkarte: Flächen, Wasser, Bezirke */
+  try { [META, BAS] = await Promise.all([DL.meta.then(parseJSON), DL.base.then(parseJSON)]); } catch (e) { fail(e); return; }
+  map.getSource('base').setData(BAS);
+  render(); area(false);
+  $('load').remove(); $('lh').hidden = false; mark('gfm-base');
   const at = document.querySelector('.maplibregl-ctrl-attrib');
   if (at) { at.classList.remove('maplibregl-compact-show'); at.removeAttribute('open'); }
-  map.on('click', onClick);
+  /* 2. Straßen */
+  try { ROADS = await DL.roads.then(parseJSON); } catch (e) { fail(e); return; }
+  map.getSource('roads').setData(ROADS); IDX = null;
+  $('lht').textContent = 'Gefahrstellen werden geladen …';
+  map.once('idle', () => mark('gfm-map'));
+  /* 3. Gefahrstellen */
+  try { HZ = await DL.hz.then(parseJSON); } catch (e) { fail(e); return; }
+  map.getSource('hz').setData(HZ);
+  map.getSource('baupt').setData(FC(HZ.features.filter(f => f.properties.k === 'bau').map(f => ({type: 'Feature', geometry: {type: 'Point', coordinates: anchor(f.geometry)}, properties: f.properties}))));
+  TOT = {}; IDX = null; render(); if ($('q').value.trim().length >= 2 && document.activeElement === $('q')) renderRes();
+  map.once('idle', () => { $('lh').hidden = true; mark('gfm-hz'); });
 });
 
 /* Welche Kartenebenen gehören zu welchem Thema */
 function layersFor(id) {
   const g = wOf(id); const out = [];
-  for (const k of g.k) for (const suf of ['', '_pt']) out.push('h_' + k + suf);
+  for (const k of g.k) for (const suf of ['', '_pt', '_sym']) out.push('h_' + k + suf);
   if (id === 'einbahn') out.push('oneway', 'oneway-arrow');
   if (id === 'tempo') out.push('speed');
   if (id === 'kinder') out.push('kids');
@@ -627,16 +707,67 @@ function area(animate = true) {
 /* ---------- Infokarte ---------- */
 let detentBeforeCard = null;
 function setSel(geoms) { if (map && map.getSource('sel')) map.getSource('sel').setData(FC(geoms.map(g => ({type: 'Feature', geometry: g, properties: {}})))); }
+/* Mittelpunkt einer Stelle: Punkt, mittlerer Linienpunkt oder Mitte der Fläche */
+function midOf(g) {
+  if (g.type === 'Point') return g.coordinates;
+  if (g.type === 'LineString') return g.coordinates[g.coordinates.length >> 1];
+  if (g.type === 'MultiLineString') { const l = g.coordinates[0]; return l[l.length >> 1]; }
+  const [[x0, y0], [x1, y1]] = bboxOf([g]); return [(x0 + x1) / 2, (y0 + y1) / 2];
+}
+const KX = Math.cos(48.14 * Math.PI / 180), dist2 = (a, b) => ((a[0] - b[0]) * KX) ** 2 + (a[1] - b[1]) ** 2;
+/* ---------- Vorige / Nächste Stelle gleicher Art ----------
+   Von der angetippten Stelle aus immer zur nächstgelegenen, noch nicht gezeigten Stelle (wie eine Lernkarte).
+   Im gewählten Bezirk nur Stellen dieses Bezirks. */
+let NAV = null;
+function navList(k) {
+  if (k === 'unfall') {
+    if (!UNF) return null;
+    const bz = S.bez && META ? (META.bezirke.find(b => b[0] === S.bez) || [])[2] : null;
+    return UNF.rows.filter(r => S.utyp.includes(r[8]) && (!bz || (r[0] >= bz[0] && r[0] <= bz[2] && r[1] >= bz[1] && r[1] <= bz[3])))
+      .map(r => ({ll: [r[0], r[1]], g: {type: 'Point', coordinates: [r[0], r[1]]}, p: {k: 'unfall', j: r[2], m: r[3], h: r[4], wd: r[5], kat: r[6], art: r[7], typ: r[8], rad: r[9], fuss: r[11]}}));
+  }
+  if (!HZ || !C[k] || ['zeit', 'grenze', 'pgstart', 'dichte'].includes(k)) return null;
+  const day = $('bday').value || isoDay(new Date());
+  return HZ.features.filter(f => { const p = f.properties; return p.k === k && (!S.bez || p.z === S.bez) && (k !== 'bau' || ((p.s || '0000') <= day && (p.e || '9999') >= day)); })
+    .map(f => ({ll: midOf(f.geometry), g: f.geometry, p: f.properties}));
+}
+function startNav(p, ll) {
+  NAV = null; const list = navList(p.k); if (!list || list.length < 2) return;
+  let best = -1, bd = Infinity;
+  list.forEach((x, i) => { const d = dist2(x.ll, ll) + ((x.p.n || '') === (p.n || '') ? 0 : 1); if (d < bd) { bd = d; best = i; } });
+  NAV = {k: p.k, list, seq: [best], pos: 0, seen: new Set([best])};
+}
+function nearestUnseen(from) {
+  let best = -1, bd = Infinity; const a = NAV.list[from].ll;
+  NAV.list.forEach((x, i) => { if (NAV.seen.has(i)) return; const d = dist2(x.ll, a); if (d < bd) { bd = d; best = i; } });
+  return best;
+}
+function step(dir) {
+  if (!NAV) return;
+  if (dir > 0) { if (NAV.pos < NAV.seq.length - 1) NAV.pos++; else { const j = nearestUnseen(NAV.seq[NAV.seq.length - 1]); if (j < 0) return; NAV.seq.push(j); NAV.seen.add(j); NAV.pos++; } }
+  else { if (NAV.pos > 0) NAV.pos--; else { const j = nearestUnseen(NAV.seq[0]); if (j < 0) return; NAV.seq.unshift(j); NAV.seen.add(j); } }
+  const x = NAV.list[NAV.seq[NAV.pos]];
+  setSel([x.g]); show(x.p, x.ll, true);
+  const H = map.getContainer().clientHeight, cover = mobile() ? Math.round(H * .5) : $('card').offsetHeight + 32;
+  map.easeTo({center: x.ll, zoom: Math.max(map.getZoom(), 15.5), offset: [0, -cover / 2 + (mobile() ? 40 : 0)], duration: 450});
+}
+document.addEventListener('keydown', e => {
+  if (!NAV || $('card').hidden || (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') || e.altKey || e.ctrlKey || e.metaKey) return;
+  const t = e.target; if (t && (/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName) || t.isContentEditable) || $('about').open) return;
+  e.preventDefault(); e.stopPropagation(); step(e.key === 'ArrowRight' ? 1 : -1);
+}, true);
 function onClick(e) {
   const b = 10, ids = map.getStyle().layers.map(l => l.id).filter(id => (id.startsWith('h_') || id === 'oneway') && map.getLayoutProperty(id, 'visibility') !== 'none');
   const fs = map.queryRenderedFeatures([[e.point.x - b, e.point.y - b], [e.point.x + b, e.point.y + b]], {layers: ids});
   if (!fs.length) { hide(); return; }
-  const order = f => f.layer.type === 'circle' ? 0 : f.layer.type === 'line' ? 1 : 2;
-  fs.sort((a, b) => order(a) - order(b));
-  const f = fs[0];
+  const order = f => f.layer.type === 'circle' || f.layer.type === 'symbol' ? 0 : f.layer.type === 'line' ? 1 : 2;
+  /* Punkte vor Linien vor Flächen; unter gleichrangigen die Stelle, die am nächsten am Finger liegt */
+  const px = f => { if (f.geometry.type !== 'Point') return 0; const q = map.project(f.geometry.coordinates); return (q.x - e.point.x) ** 2 + (q.y - e.point.y) ** 2; };
+  fs.sort((a, b) => order(a) - order(b) || px(a) - px(b));
+  const f = fs[0], ll = f.geometry.type === 'Point' ? f.geometry.coordinates : [e.lngLat.lng, e.lngLat.lat];
   setSel([f.geometry]);
-  show(f.layer.id === 'h_unfall' ? {k: 'unfall', ...f.properties} : f.layer.id === 'oneway' ? {k: 'einbahn', n: f.properties.n} : f.properties);
-  reveal(f.geometry.type === 'Point' ? f.geometry.coordinates : [e.lngLat.lng, e.lngLat.lat]);
+  show(f.layer.id === 'h_unfall' ? {k: 'unfall', ...f.properties} : f.layer.id === 'oneway' ? {k: 'einbahn', n: f.properties.n} : f.properties, ll);
+  reveal(ll);
 }
 /* Angetippte Stelle aus dem verdeckten Bereich (Karte bzw. Blatt) schieben */
 function reveal(ll) {
@@ -644,7 +775,8 @@ function reveal(ll) {
   const cover = mobile() ? Math.round(H * .5) : $('card').offsetHeight + 32;
   if (pt.y > H - cover - 24 || pt.y < (mobile() ? 150 : 20)) map.easeTo({center: ll, offset: [0, -cover / 2 + (mobile() ? 40 : 0)], duration: 400});
 }
-function show(p) {
+function show(p, ll, keepNav) {
+  if (!keepNav) startNav(p, ll || [11.565, 48.14]);
   const c = C[p.k] || C.beleg; let h = `<div class="k" style="color:${c.c}">${esc(c.t)}${p.ev && p.ev !== 'belegt' ? ' · ' + esc(p.ev) : ''}</div>`;
   if (p.k === 'unfall') {
     h += `<h3>${esc(UTYP[p.typ] || 'Unfall')}</h3><p>${esc(UART[p.art] || '')}, ${esc(UKAT[p.kat] || '')}. ${pad(p.m)}/${p.j}, gegen ${p.h} Uhr${p.rad ? ', Radfahrer beteiligt' : ''}${p.fuss ? ', Fußgänger beteiligt' : ''}.</p>`;
@@ -663,13 +795,20 @@ function show(p) {
     if (p.q === 'foto' || ['vfa', 'vfs', 'kinderschild', 'engstelle'].includes(p.k)) h += `<p class="note">Quelle: Mapillary, automatisch auf Straßenfotos erkannt (CC BY-SA 4.0). Schilder vor Ort gehen vor.</p>`;
     if (p.src && /^https:\/\//.test(p.src)) h += `<p class="note">Quelle: <a href="${esc(p.src)}" target="_blank" rel="noopener">${esc(new URL(p.src).hostname.replace('www.', ''))}</a></p>`;
   }
+  const k = p.k === 'unfall' ? 'unfall' : p.k;
+  if (NAV && NAV.k === k) {
+    const where = S.bez ? 'in ' + bezName() : 'in ganz München';
+    h += `<div class="cnav"><button class="ghost" id="cprev" aria-keyshortcuts="ArrowLeft" title="Vorige Stelle (Taste ←)">‹ Vorige</button><button class="ghost" id="cnext" aria-keyshortcuts="ArrowRight" title="Nächste Stelle (Taste →)">Nächste ›</button><span class="note">${nf(NAV.list.length)} Stellen dieser Art ${esc(where)}, die nächstgelegene zuerst</span></div>`;
+  }
+  if (ll) h += `<p class="street"><a href="https://www.mapillary.com/app/?lat=${ll[1].toFixed(6)}&lng=${ll[0].toFixed(6)}&z=17" target="_blank" rel="noopener">In Straßenansicht öffnen<span aria-hidden="true"> ↗</span></a> <span class="note">Mapillary, neuer Tab</span></p>`;
   $('cb').innerHTML = h; $('card').hidden = false;
+  if ($('cprev')) { $('cprev').onclick = () => step(-1); $('cnext').onclick = () => step(1); }
   sheet.classList.add('card-open');
   if (mobile()) { if (detentBeforeCard == null) detentBeforeCard = detent; setSheet('half'); $('sc').scrollTop = 0; }
 }
 function hide() {
   if ($('card').hidden) return;
-  $('card').hidden = true; sheet.classList.remove('card-open'); setSel([]);
+  $('card').hidden = true; sheet.classList.remove('card-open'); setSel([]); NAV = null;
   if (mobile() && detentBeforeCard != null) setSheet(detentBeforeCard);
   detentBeforeCard = null;
 }
@@ -680,7 +819,7 @@ let IDX = null, HITS = [], ACT = -1;
 function buildIdx() {
   const st = new Map(), hz = new Map();
   if (ROADS) ROADS.features.forEach((f, i) => { const n = f.properties.n; if (!n) return; const k = norm(n); let e = st.get(k); if (!e) st.set(k, e = {n, ids: []}); e.ids.push(i); });
-  HZ.features.forEach((f, i) => { const p = f.properties; if (!p.n) return; const key = norm(p.n) + '|' + p.k; let e = hz.get(key); if (!e) hz.set(key, e = {n: p.n, k: p.k, s: norm(p.n), ids: []}); e.ids.push(i); });
+  (HZ ? HZ.features : []).forEach((f, i) => { const p = f.properties; if (!p.n) return; const key = norm(p.n) + '|' + p.k; let e = hz.get(key); if (!e) hz.set(key, e = {n: p.n, k: p.k, s: norm(p.n), ids: []}); e.ids.push(i); });
   IDX = {bz: META.bezirke.map(b => ({z: b[0], n: b[1], s: norm(b[1])})), st: [...st].map(([s, e]) => ({...e, s})), hz: [...hz.values()]};
 }
 function find(q) {
@@ -693,7 +832,7 @@ function find(q) {
 function renderRes() {
   const q = $('q').value.trim(), res = $('res');
   $('qx').hidden = !q;
-  if (q.length < 2 || !HZ) { res.innerHTML = ''; HITS = []; $('q').setAttribute('aria-expanded', 'false'); return; }
+  if (q.length < 2 || !META) { res.innerHTML = ''; HITS = []; $('q').setAttribute('aria-expanded', 'false'); return; }
   if (!IDX) buildIdx();
   HITS = find(q); ACT = -1;
   const T = {b: 'Bezirke', s: 'Straßen', h: 'Gefahrstellen'}; let last = '', h = '';
@@ -725,7 +864,7 @@ function pick(i) {
   const fs = x.ids.map(i => HZ.features[i]), w0 = W.find(g => g.k.includes(x.k));
   if (S.mode !== 'gefahr') setMode('gefahr');
   if (w0 && !S.on.includes(w0.id)) toggleTopic(w0.id, true);
-  show(fs[0].properties); setSel(fs.map(f => f.geometry));
+  show(fs[0].properties, midOf(fs[0].geometry)); setSel(fs.map(f => f.geometry));
   map.fitBounds(bboxOf(fs.map(f => f.geometry)), {padding: mobile() ? {top: 130, bottom: Math.round(($('app').offsetHeight || 800) * .5) + 10, left: 30, right: 30} : {top: 40, left: 40, right: 40, bottom: $('card').offsetHeight + 40}, maxZoom: 17});
 }
 $('q').addEventListener('input', renderRes);
@@ -743,6 +882,13 @@ $('res').addEventListener('mousedown', e => e.preventDefault());
 $('res').addEventListener('click', e => { const li = e.target.closest('.hit'); if (li) pick(+li.dataset.i); });
 $('qx').addEventListener('click', () => { $('q').value = ''; renderRes(); setSel([]); $('q').focus(); });
 document.addEventListener('pointerdown', e => { if (e.target && e.target.closest && !e.target.closest('.search')) { $('res').innerHTML = ''; HITS = []; $('q').setAttribute('aria-expanded', 'false'); } });
+
+/* ---------- Erstbesuch: einmaliger Hinweis ---------- */
+let HINT = false;
+try { HINT = !localStorage.getItem('gfm-hint'); } catch (e) {}
+function hintSeen() { if (!HINT) return; HINT = false; $('hint').hidden = true; try { localStorage.setItem('gfm-hint', '1'); } catch (e) {} }
+$('hint').hidden = !HINT;
+$('hintx').addEventListener('click', hintSeen);
 
 /* ---------- Über die App & Daten ---------- */
 $('ql').innerHTML = Object.values(QD).map(q => `<li><span class="q" style="--qc:${q[1]}"><b>${esc(q[0])}</b></span> ${esc(q[2])}</li>`).join('');
