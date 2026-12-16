@@ -26,7 +26,8 @@ def meta():
 # Mindestanzahl je Kategorie: fällt eine Quelle aus, schlägt der Test an
 MIN = {"rvl": 5000, "spiel": 500, "zebra": 300, "ampel": 2000, "tramstr": 100, "bue": 100,
        "schule": 200, "kita": 1000, "bau": 300, "beleg": 40, "fahrrad": 50, "t30zone": 200,
-       "kreisel": 10, "minikreisel": 5, "uschwer": 50, "busspur": 10, "beruhigung": 50}
+       "kreisel": 10, "minikreisel": 5, "uschwer": 50, "busspur": 10, "beruhigung": 50,
+       "stop": 200, "vfa": 2000, "vfs": 1000, "kinderschild": 300, "engstelle": 50}
 
 
 @pytest.mark.parametrize("cat,minimum", MIN.items())
@@ -72,6 +73,27 @@ def test_osm_rohdaten_vorhanden():
     with open(path, encoding="utf-8") as fh:
         osm = json.load(fh)
     assert len(osm["ways"]) >= 30 and len(osm["nodes"]) >= 300
+
+
+def test_mapillary_rohdaten_vorhanden():
+    path = os.path.join(os.path.dirname(__file__), "..", "pipeline", "mapillary", "schilder_muenchen.json")
+    with open(path, encoding="utf-8") as fh:
+        mly = json.load(fh)
+    assert "CC BY-SA" in mly["quelle"]
+    typen = {s["v"] for s in mly["signs"]}
+    assert {"stop", "vorfahrt_achten", "vorfahrtstrasse", "kinder"} <= typen
+    assert sum(s["v"] == "stop" for s in mly["signs"]) >= 300
+
+
+def test_stoppschilder_nicht_doppelt(hz):
+    """Von Fotos erkannte Stoppschilder doppeln keinen anderen Stopp-Punkt (10 m)."""
+    from shapely.geometry import shape
+    from shapely.strtree import STRtree
+    pts = [shape(f["geometry"]) for f in hz if f["properties"]["k"] == "stop"]
+    tree, d = STRtree(pts), 10 / 111000
+    foto = [shape(f["geometry"]) for f in hz if f["properties"]["k"] == "stop" and f["properties"].get("q") == "foto"]
+    assert foto
+    assert all(len([j for j in tree.query(p.buffer(d)) if pts[j].distance(p) < d]) == 1 for p in foto)
 
 
 def test_unfallschwerpunkte_plausibel(hz):
