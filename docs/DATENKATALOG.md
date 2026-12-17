@@ -2,14 +2,14 @@
 
 Jede Quelle der App mit Inhalt, Zugriff, Aktualität und Lizenz. Neue Quellen kommen nur mit Eintrag hier in die Pipeline.
 
-Stand des Katalogs: 17.12.2026, Overture-Release `2026-11-18.0`. Das Repo ist öffentlich, deshalb müssen alle Namensnennungen aus der letzten Spalte auch in der App sichtbar sein.
+Stand des Katalogs: 17.12.2026, Overture-Release `2026-11-18.0`. Das Repo ist öffentlich, deshalb müssen alle Namensnennungen aus der letzten Spalte auch in der App sichtbar sein: Karten-Attribution in `web/app.js` und Quellen-Seite `web/info.html` (geprüft in `tests/validate_style.mjs`). Lizenzpflichten und ODbL-Share-Alike: `docs/LIZENZEN.md`.
 
 | Ebene in der App | Quelle | Zugriff | Aktualität | Lizenz / Namensnennung |
 |---|---|---|---|---|
 | Straßennetz, Straßennamen, Tempo, Einbahnstraßen, Tunnel, Auffahrten | Overture Maps `transportation/segment` (aus OpenStreetMap) | S3 `overturemaps-us-west-2`, GeoParquet, Filter auf Bounding Box | monatlich | ODbL, „© OpenStreetMap-Mitwirkende“ |
 | Ampeln, Zebrastreifen, Stoppschilder, Vorfahrt-Schilder, Bushaltestellen, Tram-Haltepunkte, Bahnsteige | Overture Maps `base/infrastructure` | wie oben | monatlich | ODbL |
 | Wasser, Parks, Spielplätze | Overture Maps `base/water`, `base/land_use` | wie oben | monatlich | ODbL |
-| Schulen | Overture Maps `places/place` (Kategorien elementary/middle/high_school) | wie oben | monatlich | ODbL / CDLA (Places) |
+| Schulen | Overture Maps `places/place` (Kategorien elementary/middle/high_school) | wie oben | monatlich | Places: überwiegend CDLA-Permissive 2.0, Anteile von Foursquare Apache 2.0 („Copyright 2024 Foursquare Labs, Inc.“) |
 | Kitas | Stadt München, „Kita-Einrichtungen“ (Referat für Bildung und Sport) | CSV über opendata.muenchen.de | jährlich (Stand 1.4.2026) | dl-de/by-2-0 |
 | Baustellen | Stadt München, Mobilitätsreferat, `mor_wfs:baustellen_opendata` | WFS geoportal.muenchen.de, GeoJSON, `srsName=EPSG:4326` | täglich, 4-Wochen-Fenster | dl-de/by-2-0 |
 | Ampeln (amtlich, für Rechts-vor-links-Ausschluss) | `mor_wfs:lsa_opendata` | WFS | unregelmäßig | dl-de/by-2-0 |
@@ -27,7 +27,8 @@ Stand des Katalogs: 17.12.2026, Overture-Release `2026-11-18.0`. Das Repo ist ö
 | Takt an Bus- und Tram-Halten: Abfahrten pro Stunde und Linien, Werktag 7–19 Uhr | MVV, „Soll-Fahrplandaten MVV-Gesamtnetz (GTFS)“, `https://www.mvv-muenchen.de/fileadmin/mediapool/developer/opendata/gesamt_gtfs.zip` (Datensatz auf opendata.muenchen.de); `pipeline/fetch_gtfs.py` wählt den Di/Mi/Do mit den meisten Fahrten in den nächsten 10 Wochen (Ferien und Feiertage fallen so heraus), zählt Abfahrten je Steig ohne Endhalt, nur Stadtgebiet; `build.py` ordnet jedem Bus-/Tram-Halt den nächsten Steig in 40 m zu | nur aus GitHub Actions erreichbar (`.github/workflows/gtfs-fetch.yml`); Ergebnis liegt als `pipeline/gtfs/takt_muenchen.json` im Repo (mit Feed-Version und Abrufdatum) | MVV aktualisiert alle 4–8 Wochen, Feed deckt rund 6 Monate ab; Abruf monatlich mit der Datenpipeline (am 1.) und bei Änderung am Skript, Stand Feed 20261210 | CC BY 4.0, „Münchner Verkehrs- und Tarifverbund GmbH (MVV)“ mit Abrufdatum und Feed-Version |
 | Prüfgebiet (berechnet) | Fahrzeit ab 7 TÜV-SÜD-Stellen (mit Belegstufe) und 160 Fahrschulen (Overture Places, Kategorie driving_school) über das Overture-Straßennetz bis rund 40 km um München (`segment_umland`, BBOX_UMLAND 10,85–12,25 °O / 47,75–48,60 °N, keine Grenze am Netzrand); Tagestempo je Straßenart, 12 s je Ampel, Einbahnstraßen; Grenzen 15 und 22,5 Minuten Hinweg (30 bzw. 45 Minuten Prüfungsfahrt, FeV Anlage 7); Straßen in 3-Minuten-Stufen bis 30 Minuten, ab 24 Minuten nur Hauptstraßen (motorway bis tertiary) | `pipeline/pruefgebiet.py` | mit der Datenpipeline | aus ODbL- und dl-de/by-2-0-Daten abgeleitet; Overture Places CDLA-Permissive 2.0 |
 | Häufige Prüfungsstraßen (berechnet, geschätzt) | Je Straßenstück Summe über alle Startpunkte des Prüfgebiets (7 TÜV-SÜD-Stellen, Gewicht 3/2/1 nach Belegstufe; 160 Fahrschulen, Gewicht 1) von Gewicht × max(0, 1 − Fahrzeit/15 Min); normiert auf das 99. Perzentil, 6 Stufen, nur bis 15 km um den Marienplatz | `pipeline/pruefdichte.py` (nutzt `pruefgebiet.py`) | mit der Datenpipeline | aus ODbL- und dl-de/by-2-0-Daten abgeleitet; Overture Places CDLA-Permissive 2.0 |
-| Schulferien Bayern | OpenHolidays API | JSON ohne Key | jährlich | offen, Quelle nennen |
+| Kinderunfälle je Uhrzeit (Thema Kinder, Näherung für Bring- und Schulzeiten) | Statistisches Bundesamt (Destatis), Verkehrsunfälle mit Kindern 2025, Anteil je Stunde an Werktagen | fest im Code (`KIDS` in `web/app.js`), von Hand übernommen | jährlich (Destatis-Veröffentlichung) | dl-de/by-2-0, „Statistisches Bundesamt (Destatis)“ |
+| Schulferien Bayern | OpenHolidays API | JSON ohne Key | jährlich | ODbL 1.0, „OpenHolidays API“ |
 | Verkehrszeichen-Symbole auf der Karte (Zeichen 102, 201, 205, 206, 306 u. a.) | eigene Zeichnung nach StVO-Vorlage (SVG in `web/app.js`) | im Code | bei Änderung der StVO | amtliche Verkehrszeichen gemeinfrei nach § 5 UrhG; eigene Zeichnung, keine Namensnennung nötig |
 
 ## Qualitätsregeln der Pipeline
