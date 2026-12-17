@@ -70,7 +70,7 @@
      <p id="pginfo" class="pginfo">Wird geladen …</p>
      <div class="pgscale" aria-label="Minuten Hinweg ab Startpunkt"><span style="--c:#440154">0</span><span style="--c:#3b528b">9</span><span style="--c:#21918c">15</span><span style="--c:#5ec962">21</span><span style="--c:#bddf26">24+ Min</span></div>
      <p class="note">Geschätzt aus dem Straßennetz: so weit kommst du in der halben Prüfungszeit. Durchgezogen = 30-Minuten-Fahrt, gestrichelt = 45 Minuten.</p>
-     <details class="how"><summary>Wie gerechnet?</summary><p class="note">Typisches Tagestempo je Straßenart, 12 Sekunden je Ampel, Einbahnstraßen beachtet. Die Fahrt endet wieder am Start, deshalb zählt nur der halbe Weg. Mindestfahrzeit laut FeV Anlage 7: 30 Minuten. Straßennetz bis rund 30 km um München.</p></details>
+     <details class="how"><summary>Wie gerechnet?</summary><p class="note">Typisches Tagestempo je Straßenart, 12 Sekunden je Ampel, Einbahnstraßen beachtet. Die Fahrt endet wieder am Start, deshalb zählt nur der halbe Weg. Mindestfahrzeit laut FeV Anlage 7: 30 Minuten. Straßennetz bis rund 40 km um München. Ab 24 Minuten zeigt die Karte nur Hauptstraßen.</p></details>
      <label class="switch"><input type="checkbox" id="pghz" role="switch"><span>Gefahrstellen einblenden</span></label>
     </section>
    </div>
@@ -85,8 +85,15 @@
 <!-- Optionen je Thema: werden beim Anzeigen unter das jeweilige Thema gehängt -->
 <div id="opts" hidden>
  <div id="opt-tempo" class="opt">
-  <div class="row" id="speeds"></div>
-  <p class="note">Farbe auf der Straße = erlaubtes Tempo laut Kartendaten. Grün getönt: amtliche Tempo-30-Zonen.</p>
+  <div id="speeds" class="spseg" role="group" aria-label="Tempo auswählen"></div>
+  <ul id="spleg" class="spleg" aria-label="Legende: Farbe der Straße = erlaubtes Tempo"></ul>
+  <p class="note">Laut Kartendaten, teils vom Schild auf Fotos. Straße antippen zeigt die Quelle. Schilder vor Ort gehen vor.</p>
+ </div>
+ <div id="opt-rvl" class="opt">
+  <p class="note">In Wohnvierteln gilt fast an jeder Ecke rechts vor links. <span id="rvlb"></span></p>
+ </div>
+ <div id="opt-stop" class="opt">
+  <p class="note">Nur sicher auf Straßenfotos erkannte Schilder, es gibt mehr. München hat für eine Großstadt wenige Stoppschilder.</p>
  </div>
  <div id="opt-kinder" class="opt">
   <div class="row"><label class="sel">Tag <input type="date" id="kday"></label><label class="sel">Uhrzeit <input type="range" id="khour" min="5" max="21" step="1"> <output id="khout"></output></label></div>
@@ -94,8 +101,8 @@
   <p class="note">Geschätzt: 300 m um Schulen und Kitas, stärker zu den Zeiten mit den meisten Kinderunfällen (Destatis). Schulferien Bayern berücksichtigt.</p>
  </div>
  <div id="opt-bau" class="opt">
-  <label class="sel">Stand am <input type="date" id="bday"></label>
-  <p class="note">Stadt München (täglich aktualisiert) und Autobahn GmbH.</p>
+  <p id="baustand" class="baustand" role="status">Stand: gespeichert</p>
+  <p class="note">Heute gültige Baustellen der Stadt München und der Autobahn GmbH.</p>
  </div>
  <div id="opt-unfall" class="opt">
   <div class="row" id="utyp"></div>

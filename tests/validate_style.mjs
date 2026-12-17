@@ -54,7 +54,7 @@ const G=new Set(['vorfahrt','strasse','fuss','tram','schnell','aktuell','weitere
 const unbekannt=W.filter(w=>!G.has(w.g)).map(w=>w.id);
 if(unbekannt.length) console.log('Hinweis: Themen ohne bekannte Gruppe landen in „Weitere“:',unbekannt.join(', '));
 /* Verkehrszeichen-Symbole ab Zoom 14, herausgezoomt Punkte */
-const SIGNCATS={stop:'z206',vfa:'z205',vfs:'z306',kinderschild:'z136',bue:'z201',minikreisel:'z215',gruenpfeil:'z720',zebra:'z350',rvl:'z102',kreisel:'z215',spiel:'z3251',spielf:'z3251',vorfahrt:'z306'};
+const SIGNCATS={stop:'z206',kinderschild:'z136',bue:'z201',minikreisel:'z215',gruenpfeil:'z720',zebra:'z350',rvl:'z102',kreisel:'z215',spiel:'z3251',spielf:'z3251',vorfahrt:'z306'};
 for(const [k,ic] of Object.entries(SIGNCATS)){
   const sym=layers.find(l=>l.id==='h_'+k+'_sym');
   if(!sym||sym.type!=='symbol'){fail('Symbol-Ebene fehlt: h_'+k+'_sym');continue;}
@@ -90,4 +90,43 @@ if(!/GeolocateControl/.test(src))fail('Standort-Knopf fehlt');
 const PGD=eval(src.match(/const PGC_D = (\[[^\]]*\])/)[1]);
 for(const c of PGD){const r=cr(c,'#0f1714');if(r<3)fail(`Prüfgebiet-Farbe ${c} im Dunkelmodus zu dunkel (${r.toFixed(2)})`);const h=hue(c);if(h!=null&&(h<25||h>335))fail('Prüfgebiet-Farbe ist rot: '+c);}
 if(/BELEG = \[[^\]]*'(Nicht belegt|Belegt)'/.test(src))fail('Startpunkt-Etiketten ohne Daten-Jargon („Belegt“)');
+/* Runde 4: Vorfahrt-Schilder ausgeblendet, Tempo-Legende und -Auswahl, Baustellen live mit Rückfall */
+for (const k of ['vfa','vfs']) {
+  if (W.some(w=>w.k.includes(k))) fail(`Kategorie ${k} soll in keinem Thema (Chips, „Alle Themen“) vorkommen`);
+  if (layers.some(l=>l.id.startsWith('h_'+k+'_'))) fail(`Kartenebene für ${k} soll es nicht mehr geben`);
+}
+if (/data-w="[^"]*"[^>]*>[^<]*<span class="dot"><\/span>Vorfahrt gewähren/.test(chips)) fail('„Vorfahrt gewähren“ als Chip');
+if (!/HIDDEN = new Set\(\[[^\]]*'vfa'/.test(src)) fail('vfa soll auch in Suche und Vorige/Nächste ausgeblendet sein (HIDDEN)');
+const spButtons=(els.speeds.innerHTML.match(/data-sp="[^"]+"/g)||[]).map(x=>x.slice(9,-1));
+if (spButtons.join()!=='all,20,30,50,60') fail('Tempo-Auswahl soll „Alle · ≤ 20 · 30 · 40–50 · ≥ 60“ sein, ist: '+spButtons.join());
+if (!/aria-pressed="true"/.test(els.speeds.innerHTML)) fail('Tempo-Auswahl ohne gewählte Stufe');
+const leg=els.spleg.innerHTML;
+if ((leg.match(/<li/g)||[]).length<6) fail('Tempo-Legende unvollständig (4 Stufen, unbekannt, Tempo-30-Zone)');
+if (!/ohne Schild 50/.test(leg)) fail('Tempo-Legende: Hinweis „innerorts gilt ohne Schild 50“ fehlt');
+if (!/Tempo-30-Zone/.test(leg)) fail('Tempo-Legende: Tempo-30-Zone fehlt');
+const sp=layers.find(l=>l.id==='speed');
+if (!sp || JSON.stringify(sp.filter)!=='["all"]') fail('Tempo startet mit „Alle“');
+const SPD=eval(src.match(/const SPD = (\[[\s\S]*?\n\]);/)[1]);
+for (const x of SPD){ if(!JSON.stringify(sp.paint['line-color']).includes(x.c[0])) fail('Tempo-Farbe fehlt auf der Karte: '+x.l);
+  const r=cr(x.c[1],'#0f1714'); if(r<3) fail(`Tempo ${x.l} im Dunkelmodus zu dunkel (${r.toFixed(2)})`);}
+for (let i=0;i<SPD.length;i++) for (let j=i+1;j<SPD.length;j++) if (hd(hue(SPD[i].c[0]),hue(SPD[j].c[0]))<30) fail(`Tempo ${SPD[i].l} und ${SPD[j].l} farblich zu ähnlich`);
+const {expression:ex}=await import('@maplibre/maplibre-gl-style-spec');
+const band=ex.createExpression(eval(src.match(/const SPD_BAND = (\[.*\]);/)[1])).value;
+for (const [v,want] of [[5,'20'],[10,'20'],[20,'20'],[30,'30'],[40,'50'],[50,'50'],[60,'60'],[100,'60'],[null,'0']]) {
+  const got=band.evaluate({zoom:14},{properties:v==null?{}:{v}}); if(got!==want) fail(`Tempo ${v} landet in Stufe ${got}, erwartet ${want}`);
+}
+const t30=layers.find(l=>l.id==='h_t30zone'); if(!(t30.paint['fill-opacity']<=.1)) fail('Tempo-30-Zonen-Fläche soll die Tempo-Farben nicht übertönen (Deckkraft ≤ 0,1)');
+/* Baustellen live: beide Quellen, Zeitlimit, Rückfall auf gespeicherte Daten, Stand im Blatt */
+if (!/geoportal\.muenchen\.de\/geoserver\/mor_wfs[^'"]*baustellen_opendata/.test(src)) fail('Live-Abruf Stadt-Baustellen (WFS) fehlt');
+if (!/verkehr\.autobahn\.de\/o\/autobahn\/\$\{a\}\/services\/roadworks/.test(src)) fail('Live-Abruf Autobahn-Baustellen fehlt');
+if (!/BAU_TIMEOUT = [3-8]\d{3}\b/.test(src)||!/AbortController/.test(src)) fail('Live-Abruf ohne Zeitlimit');
+if (!/\.catch\(\(\) => null\)/.test(src)||!/\(gespeichert\)/.test(src)) fail('Rückfall auf gespeicherte Baustellen fehlt');
+if (!/, live/.test(src)) fail('Stand „live“ im Blatt fehlt');
+if (/id="bday"/.test(html)) fail('Datumswahl für Baustellen passt nicht zu „heute live“');
+const pad=n=>String(n).padStart(2,'0');
+const deDay=eval('('+src.match(/function deDay[\s\S]*?\n\}/)[0]+')');
+for (const [t,want] of [['17.12.2026 23:59','2026-12-17'],['18.12.26','2026-12-18'],['1.5.2026','2026-05-01'],['Beginn vor mehr als einem Jahr',null]]) if(deDay(t)!==want) fail(`Datum ${t} → ${deDay(t)}, erwartet ${want}`);
+/* Stoppschild-Hinweis ehrlich */
+if (!/es gibt mehr/.test(html)) fail('Stoppschilder: Hinweis „es gibt mehr“ fehlt');
+if (!/fast an jeder Ecke rechts vor links/.test(html)) fail('Rechts vor links: Hinweis für Wohnviertel fehlt');
 console.log('UX-Prüfungen:',process.exitCode?'FEHLER':'ok',`(${nChips} Chips, ${nOn} an)`);

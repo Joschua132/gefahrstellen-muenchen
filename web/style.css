@@ -131,6 +131,24 @@ output{font-variant-numeric:tabular-nums;font-weight:700;min-width:5ch}
 .chip[aria-pressed=true]::before{content:"✓";font-weight:800}
 .chip i{width:14px;height:6px;border-radius:3px;display:inline-block}
 .kinfo{font-weight:600;margin:6px 0 0;font-size:14px}
+/* Tempo: Auswahl als Segmente (Farbbalken = Farbe auf der Karte) und Legende */
+:root{--zone:light-dark(#2060d01c,#4f8cf22b);--zone-line:light-dark(#2060d066,#4f8cf280)}
+.topics li[data-id=tempo] .opt{margin-left:0}
+.spseg{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));background:var(--soft);border-radius:12px;padding:3px;margin:6px 0 0}
+.spseg button{min-height:48px;border:0;border-radius:9px;background:none;font-size:15px;font-weight:650;color:var(--mute);display:grid;place-items:center;align-content:center;gap:4px;padding:4px 2px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.spseg button i{width:26px;height:4px;border-radius:2px;background:var(--c)}
+.spseg [aria-pressed=true]{background:var(--bg);color:var(--ink);box-shadow:0 1px 3px #0002;font-weight:750}
+.spseg [aria-pressed=true] i{width:34px;height:5px}
+.spleg{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:6px;font-size:13px;color:var(--mute)}
+.spleg li{display:grid;grid-template-columns:22px 3.6em minmax(0,1fr);gap:8px;align-items:center;transition:opacity .15s}
+.spleg li i{height:5px;border-radius:3px;background:var(--c)}
+.spleg li.zone i{height:14px;border-radius:3px;background:var(--zone);border:1px solid var(--zone-line)}
+.spleg li.off{opacity:.4}
+.spleg b{color:var(--ink);font-weight:650;font-variant-numeric:tabular-nums}
+/* Baustellen: Stand live oder gespeichert */
+.baustand{margin:4px 0 0;font-size:14px;font-weight:600;display:flex;align-items:center;gap:7px}
+.baustand.live::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--acc);box-shadow:0 0 0 3px color-mix(in srgb,var(--acc) 25%,transparent)}
+.baustand.load::before{content:"";width:10px;height:10px;border-radius:50%;border:2px solid var(--line);border-top-color:var(--acc);animation:spin .8s linear infinite}
 
 /* Prüfgebiet */
 .rows{list-style:none;margin:0;padding:0;display:grid}
@@ -244,4 +262,4 @@ dialog p{margin:6px 0}
  #sheet{left:10px;right:auto;width:400px;box-shadow:var(--shadow)}
  #card .x{right:-2px}
 }
-@media(prefers-reduced-motion:reduce){#sheet,.sw::before,.switch input::before{transition:none}.loadhint .spin{animation:none}}
+@media(prefers-reduced-motion:reduce){#sheet,.sw::before,.switch input::before,.spleg li{transition:none}.loadhint .spin,.baustand.load::before{animation:none}}
