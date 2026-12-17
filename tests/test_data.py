@@ -26,7 +26,7 @@ def meta():
 # Mindestanzahl je Kategorie: fällt eine Quelle aus, schlägt der Test an
 MIN = {"rvl": 5000, "spiel": 500, "zebra": 300, "ampel": 2000, "tramstr": 100, "bue": 100,
        "schule": 200, "kita": 1000, "bau": 300, "beleg": 40, "fahrrad": 50, "t30zone": 200,
-       "kreisel": 10, "minikreisel": 5, "uschwer": 50, "busspur": 10, "beruhigung": 50,
+       "kreisel": 250, "minikreisel": 30, "uschwer": 50, "busspur": 10, "beruhigung": 50,
        "stop": 150, "vfa": 2000, "vfs": 1000, "kinderschild": 300, "engstelle": 50,
        "rvl_bestaetigt": 400, "tempo_foto": 40,
        "gruenpfeil": 3, "abbiegen": 1000}
@@ -37,9 +37,25 @@ def test_mindestanzahl(meta, cat, minimum):
     assert meta["anzahl"].get(cat, 0) >= minimum, f"{cat}: nur {meta['anzahl'].get(cat, 0)}"
 
 
+def _bbox_umland():
+    import sys
+    sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "pipeline"))
+    from config import BBOX_UMLAND
+    return BBOX_UMLAND
+
+
+UMLAND_KATS = ("kreisel", "minikreisel")  # gibt es auch fürs Umland (BBOX_UMLAND)
+
+
 def test_koordinaten_in_muenchen(hz):
+    ub = _bbox_umland()
     for f in hz:
         if f["properties"]["k"] == "abau":  # Autobahn-Baustellen reichen über die Stadtgrenze
+            continue
+        if f["properties"]["k"] in UMLAND_KATS:
+            from shapely.geometry import shape
+            c = shape(f["geometry"]).centroid
+            assert ub[0] <= c.x <= ub[2] and ub[1] <= c.y <= ub[3], f["properties"]
             continue
         g = f["geometry"]
         c = g["coordinates"]
@@ -78,6 +94,9 @@ def test_osm_rohdaten_vorhanden():
     # Grünpfeil (in München nur wenige erfasst), Abbiegestreifen, Bushalte für bus_bay-Auswertung
     assert len(osm["gruen"]) >= 3 and len(osm["abbiegen"]) >= 1500 and len(osm["bushalt"]) >= 300
     assert "busfahrbahn" in osm and "busbucht" in osm
+    # Kreisel Stadt + Umland (eigene bbox-Abfrage)
+    ku = osm["kreisel_umland"]
+    assert len(ku["ways"]) >= 500 and len(ku["nodes"]) >= 20 and len(ku["bbox"]) == 4
     for a in osm["abbiegen"]:
         assert len(a["l"].split("|")) >= 2 and a["c"]
 
@@ -236,8 +255,8 @@ def test_keine_duplikate(hz, kat, rad):
 
 
 def test_alle_stellen_in_muenchen(hz):
-    """Jede Stelle (außer Autobahn-Baustellen) liegt in einem der 25 Stadtbezirke."""
-    assert all(1 <= f["properties"]["z"] <= 25 for f in hz if f["properties"]["k"] != "abau")
+    """Jede Stelle (außer Autobahn-Baustellen und Kreiseln im Umland) liegt in einem der 25 Stadtbezirke."""
+    assert all(1 <= f["properties"]["z"] <= 25 for f in hz if f["properties"]["k"] not in ("abau",) + UMLAND_KATS)
 
 
 def test_zebra_auf_kfz_strasse(hz, strassen):
@@ -260,11 +279,45 @@ def test_schilder_nicht_auf_autobahn_oder_abseits(hz, strassen, kat, filt):
 
 def test_kreisel_nur_echte_kreisverkehre(hz):
     """Kreisförmige Plätze ohne Zeichen 215 (OSM junction=circular, z. B. Karolinenplatz) sind kein Kreisverkehr."""
-    from shapely.geometry import LineString
+    from shapely.geometry import LineString, shape
     path = os.path.join(os.path.dirname(__file__), "..", "pipeline", "osm", "osm_muenchen.json")
     with open(path, encoding="utf-8") as fh:
         osm = json.load(fh)
-    circ = [LineString(w["c"]) for w in osm["ways"] if w["t"].get("junction") == "circular" and len(w["c"]) > 1]
-    kr = _pts(hz, "kreisel")
+    ways = osm["ways"] + osm.get("kreisel_umland", {}).get("ways", [])
+    circ = [LineString(w["c"]) for w in ways if w["t"].get("junction") == "circular" and len(w["c"]) > 1]
+    assert circ
+    kr = [shape(f["geometry"]) for f in hz if f["properties"]["k"] == "kreisel"
+          and not {"foto", "osm215"} & set(f["properties"]["qu"].split(","))]
     assert kr
     assert not [k for k in kr for c in circ if k.distance(c.interpolate(0.5, normalized=True)) < 3 * M]
+
+
+def test_kreisel_quellen(hz, meta):
+    """Jeder Kreisel stammt aus OSM (junction=roundabout) oder ist ein Overture-Ring mit Zeichen 215 in 40 m."""
+    kr = [f["properties"] for f in hz if f["properties"]["k"] == "kreisel"]
+    for p in kr:
+        q = set(p["qu"].split(","))
+        assert "osm" in q or ("overture" in q and q & {"foto", "osm215"}), p
+        assert 6 <= p["d"] <= 200, p
+        assert p["why"].startswith(("Kreisverkehr", "Kreisförmiger Platz")), p
+        if "osm" not in q:
+            assert "geschätzt" in p["why"], p
+    # Stichprobe aus dem PR: >90 % der Kreisel bestätigt eine zweite Quelle (Overture-Ring oder Zeichen 215)
+    assert sum(1 for p in kr if set(p["qu"].split(",")) - {"osm"}) >= 0.9 * len(kr)
+    assert sum(1 for p in kr if p["z"] > 0) >= 12  # Stadtgebiet: München hat wenige Kreisel
+    assert sum(1 for p in kr if p["z"] == 0) >= 200  # Umland
+
+
+def test_kreisel_nicht_doppelt(hz):
+    """Ein Kreisel = ein Ring: keine zwei Kreisel-Mittelpunkte unter 30 m, kein Mini-Kreisel im Ring,
+    keine zwei Mini-Kreisel unter 10 m."""
+    from shapely.geometry import shape
+    from shapely.strtree import STRtree
+    kr = [shape(f["geometry"]).centroid for f in hz if f["properties"]["k"] == "kreisel"]
+    mini = _pts(hz, "minikreisel")
+    t = STRtree(kr)
+    doppelt = [p for i, p in enumerate(kr) if any(j != i and kr[j].distance(p) < 30 * M for j in t.query(p.buffer(30 * M)))]
+    assert not doppelt, doppelt[:3]
+    assert not [p for p in mini if any(kr[j].distance(p) < 10 * M for j in t.query(p.buffer(10 * M)))]
+    tm = STRtree(mini)
+    assert not [p for i, p in enumerate(mini) if any(j != i and mini[j].distance(p) < 10 * M for j in tm.query(p.buffer(10 * M)))]
