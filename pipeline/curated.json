@@ -22,7 +22,7 @@
 "a": "Dachauer Straße",
 "b": "Schwere-Reiter-Straße",
 "why": "Rechtsabbieger vs. Radfahrer, Tram",
-"tip": "Vor dem Rechtsabbiegen Schulterblick auf den Radweg, auf Tramgleise achten.",
+"tip": "Vor dem Rechtsabbiegen Schulterblick auf den Radweg. Radler und Tram in gleicher Richtung durchfahren lassen (§ 9 Abs. 3 StVO).",
 "src": "https://www.abendzeitung-muenchen.de/muenchen/muenchen-die-gefaehrlichsten-ecken-der-stadt-fuer-radler-art-470130",
 "ev": "belegt"
 },
@@ -31,7 +31,7 @@
 "a": "Landsberger Straße",
 "b": "Friedenheimer Brücke",
 "why": "Unfallschwerpunkt Kreuzung, Tram",
-"tip": "Tram hat Vorrang, beim Abbiegen Gleise und Gegenverkehr prüfen.",
+"tip": "Die Tram hat nicht immer Vorrang, aber beim Abbiegen musst du sie durchfahren lassen, auch von hinten in gleicher Richtung (§ 9 Abs. 3 StVO). Gleise und Gegenverkehr prüfen.",
 "src": "https://www.abendzeitung-muenchen.de/inhalt.traurige-topliste-unfall-kreuzungen-hier-kracht-es-am-haeufigsten.d5860ef6-4736-4c16-b4a8-deddb9775548.html",
 "ev": "belegt"
 },
@@ -175,7 +175,7 @@
 "a": "Bayerstraße",
 "b": "Paul-Heyse-Straße",
 "why": "Linksabbiegen über Tramgleise (Tram in gleicher Richtung)",
-"tip": "Vor dem Linksabbiegen in den Spiegel schauen, ob von hinten eine Tram kommt.",
+"tip": "Vor dem Linksabbiegen Spiegel und Schulterblick: Kommt von hinten eine Tram, sie durchfahren lassen (§ 9 Abs. 3 StVO). Auf den Gleisen nur einordnen, wenn keine Tram behindert wird (§ 9 Abs. 1 StVO).",
 "src": "https://www.abendzeitung-muenchen.de/muenchen/beim-abbiegen-uebersehen-autounfall-mit-einer-tram-in-der-naehe-des-hauptbahnhofs-art-1092658",
 "ev": "belegt"
 },
