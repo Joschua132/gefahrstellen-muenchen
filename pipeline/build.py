@@ -11,15 +11,18 @@ import os
 import re
 import unicodedata
 
+import pyarrow as pa
 import pyarrow.parquet as pq
 import shapely
 import shapely.ops
+import shapely.prepared
 from shapely import wkb
 from shapely.geometry import Point, shape, mapping
 from shapely.strtree import STRtree
 
 from config import CACHE, OUT, BBOX
 import kreisel as kreisel_mod
+import richtung
 
 R = 5  # Nachkommastellen (~1 m)
 MX = 1 / (111320 * math.cos(math.radians(48.14)))
@@ -280,10 +283,10 @@ def main():
     # ---------- Gefahrstellen ----------
     hz = []
 
-    def add(geom, cat, **p):
+    def add(geom, cat, _umland=False, **p):
         p["k"] = cat
         p["z"] = bezirk(geom)
-        if p["z"] == 0 and cat not in ("abau", "kreisel", "minikreisel"):
+        if p["z"] == 0 and cat not in ("abau", "kreisel", "minikreisel") and not _umland:
             return  # außerhalb der Stadtgrenze (Kreisel gibt es auch fürs Umland, siehe kreisel.py)
         hz.append(feat(geom, **p))
 
@@ -385,7 +388,7 @@ def main():
         add(p, "bue", n=streets_near(p, 20, 1))
 
     # Punkte aus OSM: Ampeln, Zebrastreifen, Stoppschilder, Bushaltestellen
-    ctrl, sig, zeb, stp = [], [], [], []
+    ctrl, sig, zeb, stp, amp = [], [], [], [], []
     for r in infra:
         c, tg, g = r["class"], r["tags"], r["g"]
         if c in ("traffic_signals", "give_way", "stop") or (c == "crossing" and tg.get("crossing") == "traffic_signals"):
@@ -393,19 +396,78 @@ def main():
         if c == "traffic_signals" or (c == "crossing" and tg.get("crossing") == "traffic_signals"):
             sig.append(g)
         if c == "traffic_signals":
-            add(g, "ampel", n=streets_near(g, 20))
+            amp.append(g)
         elif c == "crossing" and "zebra" in (tg.get("crossing"), tg.get("crossing_ref"), tg.get("crossing:markings")):
             zeb.append((g,))
         elif c == "stop":
             stp.append((g,))
         elif c == "bus_stop":
             add(g, "bus", n=(r["names"] or {}).get("primary"))
+    # Ampeln: ein Punkt je Kreuzung. OSM hat oft einen Ampel-Knoten je Zufahrt (Audit Sprint 6: 540 Punkte
+    # mit Nachbar unter 15 m). Knoten ohne Kfz-Straße in 10 m (Betriebshöfe, Wege) fallen weg. Knoten unter
+    # 15 m und Knoten mit derselben nächsten Kreuzung (≤ 25 m) bilden eine Gruppe; der Punkt liegt auf der
+    # Kreuzung (Overture-Knoten mit ≥ 3 Armen), ohne Kreuzung (Fußgängerampel) auf dem mittleren Knoten.
+    amp_ok = [g for g in amp if nearest_road(g, 10) is not None]
+    par = list(range(len(amp_ok)))
+
+    def wurzel(i):
+        while par[i] != i:
+            par[i] = par[par[i]]
+            i = par[i]
+        return i
+    amp_tree = STRtree(amp_ok)
+    zu_kr = {}
+    for i, g in enumerate(amp_ok):
+        for j in amp_tree.query(g.buffer(m2d(15))):
+            if amp_ok[j].distance(g) < m2d(15):
+                par[wurzel(i)] = wurzel(int(j))
+        k = jct_tree.query_nearest(g, max_distance=m2d(25))
+        if len(k):
+            zu_kr[i] = int(k[0])
+    erst = {}
+    for i, k in zu_kr.items():
+        if k in erst:
+            par[wurzel(i)] = wurzel(erst[k])
+        else:
+            erst[k] = i
+    gruppen = collections.defaultdict(list)
+    for i in range(len(amp_ok)):
+        gruppen[wurzel(i)].append(i)
+    amp_pts = []
+    for ii in gruppen.values():
+        mx, my = sum(amp_ok[i].x for i in ii) / len(ii), sum(amp_ok[i].y for i in ii) / len(ii)
+        mitte = Point(mx, my)
+        krs = {zu_kr[i] for i in ii if i in zu_kr}
+        pt = min((jct[k] for k in krs), key=lambda q_: q_.distance(mitte)) if krs else \
+            min((amp_ok[i] for i in ii), key=lambda q_: q_.distance(mitte))
+        amp_pts.append((pt, -len(ii)))
+    amp_pts.sort(key=lambda x: x[1])  # große Gruppen zuerst
+    amp_keep = dedupe(amp_pts, 20)  # Kreuzungsknoten unter 20 m (getrennte Fahrbahnen) sind dieselbe Kreuzung
+    for g, _ in amp_keep:
+        add(g, "ampel", n=streets_near(g, 20))
+        sig.append(g)
+    print(f"Ampeln: {len(amp)} Knoten, {len(amp) - len(amp_ok)} ohne Kfz-Straße in 10 m, {len(gruppen)} Gruppen, "
+          f"{len(amp_keep)} Punkte")
     # Zebrastreifen nur auf Kfz-Straßen (nicht auf Parkplätzen, Betriebsgeländen, Wegen), höchstens einer je 10 m
     for (g,) in dedupe([z for z in zeb if nearest_road(z[0], 10) is not None], 10):
         add(g, "zebra", n=streets_near(g, 20, 1))
-    # Stoppschilder: an einer Kfz-Straße (keine Autobahn), höchstens eines je 15 m
-    for (g,) in dedupe([z for z in stp if (r := nearest_road(z[0], 15)) is not None and not autobahn(r)], 15):
+    # Stoppschilder (OSM-Knoten): an einer Kfz-Straße (keine Autobahn), Kfz-Kreuzung höchstens 35 m entfernt, nicht auf
+    # einer Service- oder Parkplatzstraße (Knoten liegt näher an ihr als an der Kfz-Straße: Ausfahrt), eines je 15 m.
+    # Audit Sprint 6: 10 von 44 Stadt-Knoten lagen an Grundstücks- oder Parkplatzausfahrten ohne Kreuzung.
+    sv_geoms = [r["g"] for r in segs if r["subtype"] == "road" and r["class"] in ("service", "unknown")]
+    sv_tree = STRtree(sv_geoms)
+
+    def ausfahrt(p, r):
+        d_kfz = r["g"].distance(p)
+        return any(sv_geoms[i].distance(p) + m2d(3) < d_kfz for i in sv_tree.query(p.buffer(d_kfz)))
+    stp_ok = []
+    for z in stp:
+        r = nearest_road(z[0], 15)
+        if r is not None and not autobahn(r) and nahe(jct_tree, jct, z[0], 35) and not ausfahrt(z[0], r):
+            stp_ok.append(z)
+    for (g,) in dedupe(stp_ok, 15):
         add(g, "stop", n=streets_near(g, 20))
+    print(f"Stopp (OSM, Stadt): {len(stp)} Knoten, {len(stp_ok)} an Kfz-Kreuzungen")
     for f in city("ampeln"):
         g = shape(f["geometry"])
         ctrl.append(g)
@@ -558,8 +620,68 @@ def main():
         print(f"OSM {osm.get('stand')}: {len(kreis_lines)} Kreisel, {len(prio_lines)} Vorfahrt-Züge")
     else:
         print("Hinweis: pipeline/osm/osm_muenchen.json fehlt, Kreisel/Vorfahrt übersprungen")
+    def stopp_umland(kand):
+        """Stoppschilder außerhalb der Stadt (z = 0) auf dem Overture-Umlandnetz (segment_umland, nur Kfz-Klassen).
+
+        OSM (highway=stop, DE:206): Kfz-Straße ≤ 15 m, keine Autobahn, Kreuzung (≥ 3 Arme) ≤ 35 m. Fotos zusätzlich:
+        Blickrichtung passt (richtung.py); Fotos ohne Blickrichtung fallen im Umland weg. Das Umlandnetz hat
+        keine Rampen-Kennung, deshalb zählt jede motorway-Straße als Autobahn."""
+        um_seg = os.path.join(CACHE, "segment_umland.parquet")
+        um_con = os.path.join(CACHE, "connector_umland.parquet")
+        if not kand or not (os.path.exists(um_seg) and os.path.exists(um_con)):
+            print("Umland-Stopp übersprungen (keine Kandidaten oder kein Umlandnetz)")
+            return
+        import pyarrow.compute as pc
+        rows = pq.read_table(um_seg, columns=["class", "connectors", "geometry"]).to_pylist()
+        ug = [wkb.loads(r["geometry"]) for r in rows]
+        ucl = [r["class"] for r in rows]
+        utree = STRtree(ug)
+        uarms = collections.Counter()
+        for r in rows:
+            for c in r["connectors"] or []:
+                uarms[c["connector_id"]] += 1 if c["at"] in (0, 1) else 2
+        ct = pq.read_table(um_con, columns=["id", "geometry"])
+        ct = ct.filter(pc.is_in(ct["id"], value_set=pa.array([c for c, n in uarms.items() if n >= 3])))
+        uj = [wkb.loads(g) for g in ct.column("geometry").to_pylist()]
+        ujt = STRtree(uj)
+        kein_bw = [i for i, c in enumerate(ucl) if c != "motorway"]
+        kg = [ug[i] for i in kein_bw]
+        kt = STRtree(kg)
+        st = collections.Counter()
+        out = []
+        for quelle, p, d in kand:
+            if bezirk(p) != 0:
+                continue
+            near = [(ug[i].distance(p), i) for i in utree.query(p.buffer(m2d(15)))]
+            near = [x for x in near if x[0] <= m2d(15)]
+            if not near or ucl[min(near)[1]] == "motorway":
+                st[quelle + "_abseits_oder_autobahn"] += 1
+                continue
+            if not any(uj[i].distance(p) <= m2d(35) for i in ujt.query(p.buffer(m2d(35)))):
+                st[quelle + "_keine_kreuzung"] += 1
+                continue
+            if quelle == "foto":
+                if d is None:
+                    st["foto_ohne_richtung"] += 1
+                    continue
+                e = richtung.pruefe(p, d, kg, kt, uj, ujt)
+                if e != "ok":
+                    st["foto_" + e] += 1
+                    continue
+            out.append((p, quelle))
+        osm_pts = dedupe([x for x in out if x[1] == "osm"], 15)
+        ot = STRtree([x[0] for x in osm_pts]) if osm_pts else None
+        foto = [x[0] for x in out if x[1] == "foto"]
+        foto = [p for p in cluster(foto, 25)
+                if ot is None or not any(osm_pts[i][0].distance(p) < m2d(25) for i in ot.query(p.buffer(m2d(25))))]
+        for p, _ in osm_pts:
+            add(p, "stop", _umland=True)
+        for p in foto:
+            add(p, "stop", _umland=True, q="foto")
+        print(f"Umland-Stopp: {len(osm_pts)} aus OSM, {len(foto)} von Fotos; verworfen {dict(st)}")
+
     # Verkehrszeichen von Mapillary
-    mly_ctrl, z102, mly_jct = [], [], set()
+    mly_ctrl, z102, mly_jct, stop_umland = [], [], set(), []
     if mly is not None:
         by = collections.defaultdict(list)
         for sg in mly["signs"]:
@@ -572,21 +694,75 @@ def main():
             return [p for p in cluster(pts, r)
                     if tree is None or not any(old[i].distance(p) < m2d(r) for i in tree.query(p.buffer(m2d(r))))]
         neu = collections.Counter()
-        for p in frei(by["stop"], ("stop",), 25):
-            if an_kreuzung(p):
-                add(p, "stop", n=streets_near(p, 25), q="foto"); neu["stop"] += 1
-            else:
+        # Stopp (Fotos): an einer Kfz-Kreuzung (an_kreuzung) und, wenn Mapillary die Blickrichtung kennt, längs zu
+        # einer Kfz-Straße mit der Kreuzung in Fahrtrichtung voraus (richtung.py). Außerhalb der Stadt: siehe unten.
+        stop_ok = []
+        for sg in mly["signs"]:
+            if sg["v"] != "stop":
+                continue
+            p = Point(sg["c"])
+            if bezirk(p) == 0:
+                stop_umland.append(("foto", p, sg.get("d")))
+                continue
+            if not an_kreuzung(p):
                 neu["stop_verworfen"] += 1
+                continue
+            if sg.get("d") is not None:
+                e = richtung.pruefe(p, sg["d"], road_geoms, road_tree, jct, jct_tree)
+                if e != "ok":
+                    neu["stop_" + e] += 1
+                    continue
+                neu["stop_richtung_ok"] += 1
+            stop_ok.append(p)
+        for p in frei(stop_ok, ("stop",), 25):
+            add(p, "stop", n=streets_near(p, 25), q="foto"); neu["stop"] += 1
+        stop_umland += [("foto", Point(sg["c"]), sg.get("d")) for sg in mly.get("umland", []) if sg["v"] == "stop"]
         for p in frei(by["vorfahrt_achten"], ("vfa",), 20):
             if an_kreuzung(p):
                 add(p, "vfa", n=streets_near(p, 25)); neu["vfa"] += 1
             else:
                 neu["vfa_verworfen"] += 1
-        for p in frei(by["vorfahrtstrasse"], ("vfs",), 30):
+        # Vorfahrtstraße (306): Kfz-Straße ≤ 15 m, keine Autobahn-Fahrbahn, Kreuzung ≤ 50 m (das Schild steht vor
+        # oder nach Kreuzungen); nicht an einer Wohnstraße in einer Tempo-30-Zone (dort gibt es keine
+        # Vorfahrtstraßen, § 45 Abs. 1c StVO; das Schild gehört dann zur Hauptstraße am Zonenrand)
+        t30p = shapely.prepared.prep(t30)
+        vfs_ok = []
+        for p in by["vorfahrtstrasse"]:
+            r = nearest_road(p, 15)
+            if r is None or autobahn(r) or not nahe(jct_tree, jct, p, 50):
+                neu["vfs_verworfen"] += 1
+            elif r["class"] in ("residential", "living_street") and t30p.contains(p):
+                neu["vfs_t30zone"] += 1
+            else:
+                vfs_ok.append(p)
+        for p in frei(vfs_ok, ("vfs",), 30):
             add(p, "vfs", n=streets_near(p, 25, 1)); neu["vfs"] += 1
         for p in frei(by["kinder"] + by["schule"], ("kinderschild",), 30):
             add(p, "kinderschild", n=streets_near(p, 25, 1)); neu["kinderschild"] += 1
-        for p in frei(by["engstelle"] + by["gegenverkehr_vorrang"], ("engstelle", "beruhigung"), 25):
+        # Engstelle (120/121/208): Kfz-Straße ≤ 15 m, keine Autobahn-Fahrbahn. Viele Engstellen-Schilder stehen nur
+        # an Baustellen: zuletzt vor 2023 gesehen, obwohl in 50 m andere Schilder seit 2025 auf Fotos sind -> weg.
+        alle = [sg for sg in mly["signs"] if sg.get("s")]
+        alle_tree = STRtree([Point(sg["c"]) for sg in alle])
+
+        def verschwunden(sg):
+            if sg.get("s", "9999") >= "2023-01":
+                return False
+            p = Point(sg["c"])
+            return any(alle[i].get("s", "") >= "2025-01" and Point(alle[i]["c"]).distance(p) < m2d(50)
+                       for i in alle_tree.query(p.buffer(m2d(50))))
+        eng_ok = []
+        for sg in mly["signs"]:
+            if sg["v"] not in ("engstelle", "gegenverkehr_vorrang"):
+                continue
+            p = Point(sg["c"])
+            r = nearest_road(p, 15)
+            if r is None or autobahn(r):
+                neu["engstelle_abseits"] += 1
+            elif verschwunden(sg):
+                neu["engstelle_verschwunden"] += 1
+            else:
+                eng_ok.append(p)
+        for p in frei(eng_ok, ("engstelle", "beruhigung"), 25):
             add(p, "engstelle", n=streets_near(p, 25, 1)); neu["engstelle"] += 1
         mly_ctrl = by["stop"] + by["vorfahrt_achten"] + by["vorfahrtstrasse"]
         z102 = by["kreuzung_rechts_vor_links"]
@@ -598,6 +774,9 @@ def main():
                 for i in jct_tree.query_nearest(p, max_distance=m2d(rad)):
                     mly_jct.add(int(i))
         print(f"Mapillary {mly.get('stand')}: {dict(neu)}")
+    if osm_path and os.path.exists(osm_path):
+        stop_umland = [("osm", Point(c), None) for c in osm.get("stop_umland", [])] + stop_umland
+    stopp_umland(stop_umland)
     mly_tree = STRtree(mly_ctrl) if mly_ctrl else None
 
     # Takt aus dem MVV-Fahrplan (GTFS, CC BY 4.0): Abfahrten je Stunde an Bus- und Tram-Halten

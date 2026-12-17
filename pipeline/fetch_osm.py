@@ -196,7 +196,12 @@ def fetch(query=QUERY):
             try:
                 req = urllib.request.Request(url, data=data, headers={"User-Agent": "gefahrstellen-muenchen (github.com/Joschua132/gefahrstellen-muenchen)"})
                 with urllib.request.urlopen(req, timeout=360) as r:
-                    return json.load(r)
+                    res = json.load(r)
+                # Overpass liefert bei Zeit- oder Speicherüberschreitung HTTP 200 mit einem Teilergebnis und
+                # einer Bemerkung ("remark: runtime error ..."). Das ist ein Verlust, kein Ergebnis.
+                if "runtime error" in (res.get("remark") or "") or "timed out" in (res.get("remark") or ""):
+                    raise RuntimeError(f"Teilergebnis: {res['remark'][:200]}")
+                return res
             except Exception as e:  # noqa: BLE001 – nächster Versuch / nächster Server
                 last = e
                 print(f"{url} Versuch {attempt + 1}: {e}", file=sys.stderr)

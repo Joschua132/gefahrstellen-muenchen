@@ -8,7 +8,7 @@ B  Overture-Geometrie: Overture markiert Kreisverkehre nicht (keine road_flags, 
    (polygonize), fast kreisrund (4πA/U² ≥ 0,95), Radius 6–40 m, mindestens 3 Zufahrten.
    service/parking_aisle sind im Kfz-Netz nicht enthalten. Allein reicht das nicht
    (kreisrunde Plätze und Grünflächen sehen gleich aus): ohne OSM nur mit Zeichen 215.
-C  Zeichen 215: Mapillary-Erkennungen (Stadtgebiet) und OSM-Knoten mit traffic_sign DE:215.
+C  Zeichen 215: Mapillary-Erkennungen (Stadt und Umland, BBOX_UMLAND) und OSM-Knoten mit traffic_sign DE:215.
    Bestätigung, wenn höchstens 40 m vom Ring entfernt.
 
 Ein Kreisel = ein Ring (LineString) mit Mittelpunkt; Ringe mit Mittelpunkten unter 30 m werden
@@ -82,7 +82,7 @@ def overture_ringe(geoms):
         circ = 4 * math.pi * a / per ** 2
         if circ < 0.75:
             continue
-        ring = p.exterior
+        ring = LineString(p.exterior.coords)  # LinearRing kann build.q() nicht ausgeben
         buf = ring.buffer(m2d(1.5))
         arms = sum(1 for i in tree.query(buf) if geoms[i].difference(buf).length >= m2d(1))
         out.append({"line": ring, "c": p.centroid, "r": r, "circ": circ, "arms": arms})
@@ -91,7 +91,8 @@ def overture_ringe(geoms):
 
 def zeichen215(mly, osm):
     """Standorte von Zeichen 215: Mapillary-Erkennungen und OSM-Schildknoten."""
-    pts = [Point(s["c"]) for s in (mly or {}).get("signs", []) if s["v"] == "kreisverkehr"]
+    m = mly or {}
+    pts = [Point(s["c"]) for s in m.get("signs", []) + m.get("umland", []) if s["v"] == "kreisverkehr"]
     osm_pts = [Point(c) for c in (osm.get("kreisel_umland") or {}).get("z215", [])]
     return pts, osm_pts
 
