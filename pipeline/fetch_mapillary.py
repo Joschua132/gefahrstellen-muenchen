@@ -8,10 +8,19 @@ Kinder, Tempolimits, Spielstraße, Engstellen).
 Braucht den Zugangsschlüssel in der Umgebungsvariable MAPILLARY_TOKEN (Repo-Secret).
 Läuft nur in GitHub Actions, weil Mapillary aus dem Agent-Container gesperrt ist.
 
+Außerhalb der Stadt (BBOX_UMLAND aus config.py) nur Stopp (206) und Kreisverkehr (215): für die
+Stopp-Ebene im Umland und als Bestätigung der Umland-Kreisel (kreisel.py).
+
+Blickrichtung: Für Stopp und Vorfahrt achten wird je Schild aligned_direction über die Graph-API
+geholt (Kompassrichtung, in die die Schildvorderseite zeigt, also zum ankommenden Verkehr hin).
+Die Vektor-Kacheln enthalten sie nicht. Fehlt sie, hat das Schild kein d.
+
 Ergebnis: pipeline/mapillary/schilder_muenchen.json
-  {stand, quelle, n, signs: [{v: kurzer Typ, c: [lon, lat], s: zuletzt gesehen (YYYY-MM)}]}
+  {stand, quelle, n, signs: [{v: kurzer Typ, c: [lon, lat], s: zuletzt gesehen (YYYY-MM), d: Blickrichtung (Grad)}],
+   bbox_umland, umland: [gleich aufgebaut, nur stop und kreisverkehr]}
 Lizenz: CC BY-SA 4.0, „© Mapillary“.
 """
+import concurrent.futures as cf
 import datetime as dt
 import json
 import math
@@ -28,6 +37,11 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(HERE, "mapillary", "schilder_muenchen.json")
 BBOX = (11.355, 48.060, 11.725, 48.250)  # Stadtgebiet München mit Rand; build.py schneidet auf die Stadtgrenze zu
 Z = 14
+sys.path.insert(0, HERE)
+from config import BBOX_UMLAND  # noqa: E402  (Umland: rund 40 km um die Stadt)
+
+UMLAND_TYPEN = {"stop", "kreisverkehr"}  # außerhalb der Stadt nur für Stopp-Ebene und Kreisel-Bestätigung
+RICHTUNG_TYPEN = {"stop", "vorfahrt_achten"}  # Blickrichtung über die Graph-API (nicht in den Kacheln)
 URL = "https://tiles.mapillary.com/maps/vtp/mly_map_feature_traffic_sign/2/{z}/{x}/{y}?access_token={t}"
 
 # Mapillary-Werte → kurzer Typ. Reihenfolge zählt: der erste Treffer gewinnt.
@@ -97,16 +111,51 @@ def get(url):
     raise SystemExit(f"Abruf fehlgeschlagen: {type(err).__name__}")  # keine URL ausgeben (enthält den Schlüssel)
 
 
+def richtungen(ids, token):
+    """Blickrichtung (aligned_direction, Grad, 0 = Nord, im Uhrzeigersinn) je Schild-ID über die Graph-API.
+
+    Die Vektor-Kacheln enthalten sie nicht. Fehler sind nicht schlimm: das Schild bleibt dann ohne d.
+    """
+    def one(fid):
+        url = f"https://graph.mapillary.com/{fid}?access_token={token}&fields=aligned_direction"
+        for i in range(3):
+            try:
+                with urllib.request.urlopen(url, timeout=30) as r:
+                    a = json.load(r).get("aligned_direction")
+                    return fid, (round(a) % 360 if isinstance(a, (int, float)) else None)
+            except urllib.error.HTTPError as e:
+                if e.code in (400, 404):
+                    return fid, None
+            except Exception:  # noqa: BLE001 – Netzwerk, nächster Versuch
+                pass
+            time.sleep(1 + i)
+        return fid, None
+    out = {}
+    with cf.ThreadPoolExecutor(16) as ex:
+        for fid, a in ex.map(one, ids):
+            if a is not None:
+                out[fid] = a
+    return out
+
+
+def kacheln(bbox):
+    x0, y0 = tile(bbox[0], bbox[3])
+    x1, y1 = tile(bbox[2], bbox[1])
+    return [(x, y) for x in range(x0, x1 + 1) for y in range(y0, y1 + 1)]
+
+
 def main():
     token = os.environ.get("MAPILLARY_TOKEN", "").strip()
     if not token:
         sys.exit("MAPILLARY_TOKEN fehlt")
-    x0, y0 = tile(BBOX[0], BBOX[3])
-    x1, y1 = tile(BBOX[2], BBOX[1])
-    signs, seen, roh, werte = [], set(), 0, {}
-    for x in range(x0, x1 + 1):
-        for y in range(y0, y1 + 1):
-            data = get(URL.format(z=Z, x=x, y=y, t=token))
+    tiles = kacheln(BBOX_UMLAND)  # enthält die Stadt-Kacheln
+
+    def lade(xy):
+        return xy, get(URL.format(z=Z, x=xy[0], y=xy[1], t=token))
+
+    signs, umland, seen, roh, werte = [], [], set(), 0, {}
+    with cf.ThreadPoolExecutor(8) as ex:
+        for (x, y), data in ex.map(lade, tiles):
             if not data:
                 continue
             layers = mapbox_vector_tile.decode(data, default_options={"y_coord_down": True})
@@ -116,7 +165,6 @@ def main():
                     roh += 1
                     pr = f.get("properties", {})
                     v = pr.get("value", "")
-                    werte[v] = werte.get(v, 0) + 1
                     t = kurz(v)
                     fid = pr.get("id") or f.get("id")
                     if not t or fid in seen or f["geometry"]["type"] != "Point":
@@ -124,27 +172,52 @@ def main():
                     seen.add(fid)
                     px, py = f["geometry"]["coordinates"]
                     lon, lat = lonlat(x, y, px, py, ext)
-                    if not (BBOX[0] <= lon <= BBOX[2] and BBOX[1] <= lat <= BBOX[3]):
+                    stadt = BBOX[0] <= lon <= BBOX[2] and BBOX[1] <= lat <= BBOX[3]
+                    if stadt:
+                        werte[v] = werte.get(v, 0) + 1
+                    elif t not in UMLAND_TYPEN or not (BBOX_UMLAND[0] <= lon <= BBOX_UMLAND[2]
+                                                       and BBOX_UMLAND[1] <= lat <= BBOX_UMLAND[3]):
                         continue
                     s = pr.get("last_seen_at")
                     if isinstance(s, (int, float)) and s > 0:
                         s = dt.datetime.fromtimestamp(s / 1000, dt.timezone.utc).strftime("%Y-%m")
                     else:
                         s = None
-                    signs.append({"v": t, "c": [lon, lat], **({"s": s} if s else {})})
-    count = {}
+                    (signs if stadt else umland).append({"v": t, "c": [lon, lat], **({"s": s} if s else {}), "_id": fid})
+    # Blickrichtung für die Schilder, bei denen sie Fehler trennt (Stopp, Vorfahrt achten)
+    frag = [s["_id"] for s in signs + umland if s["v"] in RICHTUNG_TYPEN]
+    t0 = time.time()
+    d = richtungen(frag, token)
+    print(f"Blickrichtung: {len(d)} von {len(frag)} Schildern ({time.time() - t0:.0f} s)")
+    for s in signs + umland:
+        if s["_id"] in d:
+            s["d"] = d[s["_id"]]
+        del s["_id"]
+    count, cu = {}, {}
     for s in signs:
         count[s["v"]] = count.get(s["v"], 0) + 1
-    print(f"Kacheln {(x1 - x0 + 1) * (y1 - y0 + 1)}, Schilder roh {roh}, behalten {len(signs)}")
-    print("Behalten je Typ:", json.dumps(dict(sorted(count.items(), key=lambda kv: -kv[1])), ensure_ascii=False))
-    print("Häufigste Rohwerte:", json.dumps(sorted(werte.items(), key=lambda kv: -kv[1])[:60]))
+    for s in umland:
+        cu[s["v"]] = cu.get(s["v"], 0) + 1
+    print(f"Kacheln {len(tiles)}, Schilder roh {roh}, Stadt behalten {len(signs)}, Umland behalten {len(umland)}")
+    print("Stadt je Typ:", json.dumps(dict(sorted(count.items(), key=lambda kv: -kv[1])), ensure_ascii=False))
+    print("Umland je Typ:", json.dumps(cu, ensure_ascii=False))
+    print("Häufigste Rohwerte (Stadt):", json.dumps(sorted(werte.items(), key=lambda kv: -kv[1])[:60]))
     if count.get("stop", 0) < 50 or len(signs) < 1000:
         sys.exit("Zu wenige Schilder, Ergebnis wird nicht gespeichert")
+    if cu.get("stop", 0) < 100 or cu.get("kreisverkehr", 0) < 100:
+        print("Umland: zu wenige Schilder, vorheriger Stand bleibt", file=sys.stderr)
+        alt = {}
+        if os.path.exists(OUT):
+            with open(OUT, encoding="utf-8") as fh:
+                alt = json.load(fh)
+        umland = alt.get("umland", [])
     signs.sort(key=lambda s: (s["v"], s["c"]))
+    umland.sort(key=lambda s: (s["v"], s["c"]))
     os.makedirs(os.path.dirname(OUT), exist_ok=True)
     with open(OUT, "w") as fh:
         json.dump({"stand": dt.date.today().isoformat(), "quelle": "Mapillary, CC BY-SA 4.0",
-                   "n": len(signs), "signs": signs}, fh, separators=(",", ":"), ensure_ascii=False)
+                   "n": len(signs), "signs": signs, "bbox_umland": list(BBOX_UMLAND), "umland": umland},
+                  fh, separators=(",", ":"), ensure_ascii=False)
 
 
 if __name__ == "__main__":

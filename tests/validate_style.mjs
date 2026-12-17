@@ -146,3 +146,33 @@ if (/['"]\/[a-z]/.test(sw.replace(/\/\*[\s\S]*?\*\//g,''))) fail('Service Worker
 if (!/startsWith\(SCOPE\)/.test(sw)) fail('Service Worker darf fremde Server (Live-Baustellen) nicht speichern');
 for (const f of eval(sw.match(/const SHELL = (\[[\s\S]*?\]);/)[1])) if (f!=='./'&&!fs.existsSync(WEB+f)) fail('Service Worker: Datei der App-Hülle fehlt: '+f);
 console.log('UX-Prüfungen:',process.exitCode?'FEHLER':'ok',`(${nChips} Chips, ${nOn} an)`);
+/* Release: Namensnennung (Lizenzpflichten), Quellen-Seite, Datenschutz, Impressum */
+{
+  const attr = (src.match(/customAttribution: '([^']*)'/) || [])[1] || '';
+  if (!/openstreetmap\.org\/copyright/.test(attr)) fail('Karten-Attribution: Link auf openstreetmap.org/copyright fehlt (ODbL)');
+  for (const t of ['Overture', 'Mapillary', 'München', 'Unfallatlas', 'MVV', 'info.html']) if (!attr.includes(t)) fail('Karten-Attribution ohne ' + t);
+  if (!/href="info\.html"/.test(html)) fail('Info-Dialog verlinkt nicht auf info.html');
+  const info = fs.readFileSync(WEB + 'info.html', 'utf8');
+  const PFLICHT = [
+    ['OpenStreetMap-Mitwirkende', 'ODbL'], ['Overture Maps Foundation', 'CDLA-Permissive 2.0'], ['Foursquare Labs', 'Apache 2.0'],
+    ['© Mapillary', 'CC BY-SA 4.0'], ['Landeshauptstadt München', 'dl-de/by-2-0'], ['Unfallatlas', 'dl-de/by-2-0'],
+    ['Destatis', 'dl-de/by-2-0'], ['Münchner Verkehrs- und Tarifverbund', 'CC BY 4.0'], ['Autobahn GmbH', ''], ['OpenHolidays', 'ODbL'],
+    ['MapLibre', 'BSD 3-Clause'], ['Noto Sans', 'Open Font License']
+  ];
+  for (const [wer, lz] of PFLICHT) {
+    const i = info.indexOf(wer);
+    if (i < 0) { fail('info.html: Quelle fehlt: ' + wer); continue; }
+    const li = info.slice(info.lastIndexOf('<li', i), info.indexOf('</li>', i));
+    if (lz && !li.includes(lz) && !(lz === 'dl-de/by-2-0' && li.includes('govdata.de/dl-de/by-2-0'))) fail(`info.html: Lizenz ${lz} bei ${wer} fehlt`);
+  }
+  for (const id of ['hinweis', 'quellen', 'datenschutz', 'impressum']) if (!info.includes(`id="${id}"`)) fail('info.html: Abschnitt fehlt: ' + id);
+  if (!/Kein Ersatz für die Fahrschule/.test(info) || !/ohne Gewähr/.test(info) || !/geschätzt/.test(info)) fail('info.html: Haftungshinweis unvollständig');
+  for (const h of ['geoportal.muenchen.de', 'verkehr.autobahn.de', 'GitHub', 'localStorage']) if (!info.includes(h)) fail('Datenschutz: ' + h + ' nicht erwähnt');
+  if (/<script\b|<link\b[^>]*stylesheet|@import|fonts\.(googleapis|gstatic)/i.test(info)) fail('info.html soll nichts nachladen (keine Skripte, Fremd-CSS, Schriften)');
+  const ph = (info.match(/\[(NAME|ADRESSE|E-MAIL)\]/g) || []).length;
+  if (ph) console.log(`Hinweis: info.html enthält noch ${ph} Platzhalter [NAME]/[ADRESSE]/[E-MAIL]; vor dem Release nach main ausfüllen (docs/RELEASE.md).`);
+  for (const [f, t] of [['fonts/OFL.txt', 'SIL OPEN FONT LICENSE Version 1.1'], ['vendor/LICENSE-maplibre-gl.txt', 'MapLibre contributors']])
+    if (!fs.existsSync(WEB + f) || !fs.readFileSync(WEB + f, 'utf8').includes(t)) fail('Lizenztext fehlt: web/' + f);
+  if (!/setTimeout\(\(\) => \{ at\.classList\.remove\('maplibregl-compact-show'\)[^\n]*, 5000\)/.test(src)) fail('Attribution darf erst nach 5 s oder Kartenbewegung einklappen (OSMF-Attribution-Guidelines)');
+  console.log('Release-Prüfungen:', process.exitCode ? 'FEHLER' : 'ok');
+}

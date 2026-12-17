@@ -34,7 +34,7 @@ def meta():
 
 
 # Mindestanzahl je Kategorie: fällt eine Quelle aus, schlägt der Test an
-MIN = {"rvl": 5000, "spiel": 500, "zebra": 300, "ampel": 2000, "tramstr": 100, "bue": 100,
+MIN = {"rvl": 5000, "spiel": 500, "zebra": 300, "ampel": 1200, "tramstr": 100, "bue": 100,
        "schule": 200, "kita": 1000, "bau": 300, "beleg": 40, "fahrrad": 50, "t30zone": 200,
        "kreisel": 250, "minikreisel": 30, "uschwer": 50, "busspur": 10, "beruhigung": 50,
        "stop": 150, "vfa": 2000, "vfs": 1000, "kinderschild": 300, "engstelle": 50,
@@ -54,7 +54,7 @@ def _bbox_umland():
     return BBOX_UMLAND
 
 
-UMLAND_KATS = ("kreisel", "minikreisel")  # gibt es auch fürs Umland (BBOX_UMLAND)
+UMLAND_KATS = ("kreisel", "minikreisel", "stop")  # gibt es auch fürs Umland (BBOX_UMLAND)
 
 
 def test_koordinaten_in_muenchen(hz):
@@ -102,7 +102,10 @@ def test_osm_rohdaten_vorhanden():
         osm = json.load(fh)
     assert len(osm["ways"]) >= 30 and len(osm["nodes"]) >= 300
     # Grünpfeil (in München nur wenige erfasst), Abbiegestreifen, Bushalte für bus_bay-Auswertung
-    assert len(osm["gruen"]) >= 3 and len(osm["abbiegen"]) >= 1500 and len(osm["bushalt"]) >= 300
+    assert len(osm["gruen"]) >= 3 and len(osm["abbiegen"]) >= 1500
+    # Bushalte: Knoten und Flächen (in München ist die Mehrheit als Fläche erfasst)
+    assert len(osm["bushalt"]) >= 2000 and sum(1 for h in osm["bushalt"] if h.get("w")) >= 1000
+    assert len(osm["stop_umland"]) >= 300  # Stoppschilder im Umland-Rechteck
     assert "busfahrbahn" in osm and "busbucht" in osm
     # Kreisel Stadt + Umland (eigene bbox-Abfrage)
     ku = osm["kreisel_umland"]
@@ -119,6 +122,13 @@ def test_mapillary_rohdaten_vorhanden():
     typen = {s["v"] for s in mly["signs"]}
     assert {"stop", "vorfahrt_achten", "vorfahrtstrasse", "kinder"} <= typen
     assert sum(s["v"] == "stop" for s in mly["signs"]) >= 300
+    # Umland: nur Stopp und Kreisverkehr
+    um = mly["umland"]
+    assert {s["v"] for s in um} == {"stop", "kreisverkehr"}
+    assert sum(s["v"] == "stop" for s in um) >= 500 and sum(s["v"] == "kreisverkehr" for s in um) >= 500
+    # Blickrichtung (Grad) für fast alle Stopp- und Vorfahrt-achten-Schilder
+    st = [s for s in mly["signs"] + um if s["v"] in ("stop", "vorfahrt_achten")]
+    assert sum(1 for s in st if 0 <= s.get("d", -1) < 360) >= 0.9 * len(st)
 
 
 def test_stoppschilder_nicht_doppelt(hz):
@@ -277,7 +287,8 @@ def test_keine_rvl_am_kreisel(hz):
     assert not [p for p in _pts(hz, "rvl") if any(kr[i].distance(p) < 8 * M for i in tree.query(p.buffer(8 * M)))]
 
 
-@pytest.mark.parametrize("kat,rad", [("rvl", 10), ("zebra", 10), ("stop", 10), ("vfa", 10), ("tramhalt", 10)])
+@pytest.mark.parametrize("kat,rad", [("rvl", 10), ("zebra", 10), ("stop", 10), ("vfa", 10), ("tramhalt", 10), ("ampel", 15),
+                                     ("vfs", 10), ("engstelle", 10)])
 def test_keine_duplikate(hz, kat, rad):
     """Innerhalb einer Ebene keine zwei Punkte unter 10 m für dieselbe Stelle."""
     from shapely.strtree import STRtree
@@ -298,12 +309,16 @@ def test_zebra_auf_kfz_strasse(hz, strassen):
     assert not weg, weg[:5]
 
 
-@pytest.mark.parametrize("kat,filt", [("vfa", {}), ("stop", {"q": "foto"})])
+@pytest.mark.parametrize("kat,filt", [("vfa", {}), ("stop", {"q": "foto"}), ("stop", {"q": None}), ("vfs", {}),
+                                      ("engstelle", {})])
 def test_schilder_nicht_auf_autobahn_oder_abseits(hz, strassen, kat, filt):
-    """Von Fotos erkannte Stopp-/Vorfahrt-achten-Schilder: Kfz-Straße höchstens 15 m entfernt, keine Autobahn-Fahrbahn
-    (dort gehören sie zu einer Parallelstraße oder sind Fehlerkennungen; Rampen sind erlaubt)."""
+    """Stopp-, Vorfahrt-achten-, Vorfahrtstraße- und Engstellen-Schilder in der Stadt: Kfz-Straße höchstens 15 m entfernt,
+    keine Autobahn-Fahrbahn (dort gehören sie zu einer Parallelstraße oder sind Fehlerkennungen; Rampen sind erlaubt).
+    Umland-Stellen (z = 0) prüft build.py gegen das Umlandnetz, roads.json enthält nur die Stadt."""
     schlecht = []
-    for p in _pts(hz, kat, **filt):
+    from shapely.geometry import shape
+    for p in [shape(f["geometry"]) for f in hz if f["properties"]["k"] == kat and f["properties"]["z"] > 0
+              and all(f["properties"].get(a) == b for a, b in filt.items())]:
         r = _naechste_strasse(strassen, p, 16)
         if r is None or (r["c"] == 0 and not r.get("l")):
             schlecht.append(p)
@@ -406,3 +421,36 @@ def test_startdaten_klein():
     """Startdaten (ohne Kompression): Index, Hauptstraßen, Rechts vor links. Grundkarte lädt daneben."""
     mb = sum(os.path.getsize(os.path.join(DATA, f)) for f in ("meta.json", "roads.json", "hz/rvl.json")) / 1e6
     assert mb < 3, f"Startdaten {mb:.1f} MB"
+
+
+def test_ampel_ein_punkt_je_kreuzung(hz, meta):
+    """Ampeln: ein Punkt je Kreuzung statt je Zufahrt. Die Stadt zählt rund 1160 Ampelanlagen (WFS lsa_opendata);
+    OSM hat zusätzlich Fußgängerampeln, deshalb etwas mehr, aber nicht mehr das Doppelte wie vor Sprint 6 (3384)."""
+    assert 1200 <= meta["anzahl"]["ampel"] <= 2200
+
+
+def test_stopp_umland(hz):
+    """Stoppschilder im Umland (z = 0): aus OSM und von Fotos (mit passender Blickrichtung), im Umland-Rechteck."""
+    um = [f["properties"] for f in hz if f["properties"]["k"] == "stop" and f["properties"]["z"] == 0]
+    assert sum(1 for p in um if p.get("q") == "foto") >= 150
+    assert sum(1 for p in um if not p.get("q")) >= 300
+    stadt = [f["properties"] for f in hz if f["properties"]["k"] == "stop" and f["properties"]["z"] > 0]
+    assert len(stadt) >= 100
+
+
+def test_richtung_modul():
+    """richtung.pruefe: Schild längs zur Straße mit Kreuzung voraus ist ok, quer oder mit Kreuzung im Rücken nicht."""
+    import sys
+    sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "pipeline"))
+    import richtung as R
+    from shapely.geometry import LineString, Point
+    from shapely.strtree import STRtree
+    m = R.m2d(1)
+    # Straße Nord-Süd, Kreuzung 30 m nördlich des Schilds
+    road = [LineString([(11.5, 48.1), (11.5, 48.1 + 100 * m)])]
+    k = [Point(11.5, 48.1 + 50 * m)]
+    p = Point(11.5 + 4 * m, 48.1 + 20 * m)
+    rt, kt = STRtree(road), STRtree(k)
+    assert R.pruefe(p, 180, road, rt, k, kt) == "ok"  # Schild zeigt nach Süden, Fahrer fährt nach Norden
+    assert R.pruefe(p, 0, road, rt, k, kt) == "kreuzung_hinten"
+    assert R.pruefe(p, 90, road, rt, k, kt) == "quer"
