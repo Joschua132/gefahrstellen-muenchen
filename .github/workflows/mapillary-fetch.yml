@@ -5,7 +5,7 @@ on:
   workflow_dispatch:
   push:
     branches: ["feat/daten/**"]
-    paths: ["pipeline/fetch_mapillary.py", ".github/workflows/mapillary-fetch.yml"]
+    paths: ["pipeline/fetch_mapillary.py", "pipeline/config.py", ".github/workflows/mapillary-fetch.yml"]
 permissions:
   contents: write
 jobs:

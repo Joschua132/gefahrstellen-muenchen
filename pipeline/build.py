@@ -453,7 +453,7 @@ def main():
             g = LineString(w["c"])
             if t.get("junction") in ("roundabout", "circular"):
                 continue  # Kreisverkehre: siehe kreisel.py (Stadt + Umland, drei Quellen)
-            elif t.get("priority_road") in ("designated", "yes_unposted"):
+            elif t.get("priority_road") in ("designated", "yes_unposted", "yes"):
                 pw[t.get("name") or t.get("ref") or ""].append(g)
             elif any(t.get(k) == "lane" for k in ("busway", "busway:left", "busway:right", "busway:both")) or "lanes:bus" in t or "lanes:psv" in t:
                 if g.length > m2d(20):
