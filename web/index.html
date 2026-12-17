@@ -5,8 +5,17 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Gefahrstellen München</title>
 <meta name="claude:search" content="Interaktive Straßenkarte von ganz München für Fahrschüler: Im Modus Gefahrstellen wählt man Themen wie Rechts vor links, Stoppschilder, Vorfahrt, Kreisverkehre, Einbahnstraßen oder Spielstraßen und sieht alle passenden Stellen mit Fahrtipp nach StVO. Im Modus Prüfgebiet wählt man zuerst die TÜV-Stelle oder Fahrschule, an der die Prüfung startet, und sieht das geschätzte Prüfgebiet. Ähnlich wie Google Maps als Übungsatlas für die Führerscheinprüfung.">
+<meta name="theme-color" content="#0b6e4f">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-title" content="Gefahrstellen">
 <link rel="stylesheet" href="vendor/maplibre-gl.css">
 <link rel="stylesheet" href="style.css">
+<link rel="preload" href="data/meta.json" as="fetch" crossorigin>
+<link rel="preload" href="data/roads.json" as="fetch" crossorigin>
+<script>/* Erstbesuch startet mit „Rechts vor links“: diese Daten gleich mitladen (sonst erst nach maplibre-gl.js) */
+(function () { try { var s = JSON.parse(localStorage.getItem('gfm3') || '{}'); if ((!s.on || s.on.indexOf('rvl') >= 0) && (s.mode !== 'pruef' || s.pgHz)) { var l = document.createElement('link'); l.rel = 'preload'; l.as = 'fetch'; l.crossOrigin = 'anonymous'; l.href = 'data/hz/rvl.json'; document.head.appendChild(l); } } catch (e) {} })();</script>
 </head>
 <body>
 <div id="app">

@@ -837,18 +837,63 @@ def main():
         "tempo_anteil": tempo,  # Anteil Straßensegmente mit Tempo in %, vor/nach Ergänzung aus Schildern
         "takt": collections.Counter(f["properties"]["k"] for f in hz if "tph" in f["properties"]),
     }
-    files = {"roads.json": {"type": "FeatureCollection", "features": roadf},
-             "base.json": {"type": "FeatureCollection", "features": base},
-             "hazards.json": {"type": "FeatureCollection", "features": hz},
-             "meta.json": meta}
-    for fn, obj in files.items():
-        with open(os.path.join(OUT, fn), "w", encoding="utf-8") as fh:
-            json.dump(obj, fh, separators=(",", ":"), ensure_ascii=False)
+    files = write_split(OUT, roadf, base, hz, meta)
     with open(os.path.join(CACHE, "unfaelle.json"), encoding="utf-8") as src, open(os.path.join(OUT, "unfaelle.json"), "w", encoding="utf-8") as dst:
         dst.write(src.read())
-    for fn in list(files) + ["unfaelle.json"]:
+    for fn in files + ["unfaelle.json"]:
         print(fn, os.path.getsize(os.path.join(OUT, fn)) // 1024, "KB")
     print(dict(counts))
+
+
+# Straßenklassen (CODE), die erst nach dem ersten Kartenbild geladen werden: Wohnstraßen und verkehrsberuhigte Bereiche
+WOHN = {CODE["residential"], CODE["living_street"]}
+
+
+def write_split(out, roadf, base, hz, meta):
+    """Schreibt die Datendateien so aufgeteilt, dass die App nur lädt, was sie gerade braucht.
+
+    - meta.json: wie bisher, dazu je Kategorie die Anzahl je Stadtbezirk (für Chips und „Alle Themen“)
+    - base.json: Grundkarte; roads.json: Hauptstraßen (erstes Kartenbild); roads_wohn.json: Wohnstraßen
+    - hz/<kategorie>.json: Gefahrstellen je Kategorie, erst beim Einschalten eines Themas geladen
+    - suche.json: Namen der Gefahrstellen je Kategorie für die Suche (lädt erst beim Tippen)
+    Gibt die geschriebenen Dateien (relativ zu out) zurück.
+    """
+    def dump(fn, obj):
+        os.makedirs(os.path.dirname(os.path.join(out, fn)), exist_ok=True)
+        with open(os.path.join(out, fn), "w", encoding="utf-8") as fh:
+            json.dump(obj, fh, separators=(",", ":"), ensure_ascii=False)
+        return fn
+
+    fc = lambda fs, **extra: {"type": "FeatureCollection", **extra, "features": fs}
+    bykat = collections.defaultdict(list)
+    for f in hz:
+        bykat[f["properties"]["k"]].append(f)
+    hzdir = os.path.join(out, "hz")
+    if os.path.isdir(hzdir):  # Kategorien, die es nicht mehr gibt, sollen nicht liegen bleiben
+        for fn in os.listdir(hzdir):
+            if fn.endswith(".json"):
+                os.remove(os.path.join(hzdir, fn))
+    if os.path.exists(os.path.join(out, "hazards.json")):
+        os.remove(os.path.join(out, "hazards.json"))
+    meta = dict(meta)
+    meta["teile"] = sorted(bykat)
+    meta["anzahl_bezirk"] = {k: dict(sorted(collections.Counter(str(f["properties"].get("z", 0)) for f in fs).items(), key=lambda x: int(x[0])))
+                             for k, fs in sorted(bykat.items())}
+    suche = {}
+    for k, fs in sorted(bykat.items()):
+        names = {}
+        for f in fs:
+            n = f["properties"].get("n")
+            if n:
+                e = names.setdefault(n, [n, 0, 1 if "Line" in f["geometry"]["type"] else 0])
+                e[1] += 1
+        suche[k] = [e if e[2] else e[:2] for e in names.values()]
+    files = [dump("meta.json", meta), dump("base.json", fc(base)),
+             dump("roads.json", fc([f for f in roadf if f["properties"]["c"] not in WOHN])),
+             dump("roads_wohn.json", fc([f for f in roadf if f["properties"]["c"] in WOHN])),
+             dump("suche.json", suche)]
+    files += [dump(f"hz/{k}.json", fc(fs, erstellt=meta["erstellt"])) for k, fs in sorted(bykat.items())]
+    return files
 
 
 if __name__ == "__main__":

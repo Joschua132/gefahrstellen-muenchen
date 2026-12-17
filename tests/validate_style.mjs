@@ -9,7 +9,7 @@ globalThis.location={href:'https://x/y/index.html'};
 globalThis.matchMedia=()=>({matches:false,addEventListener(){}});
 globalThis.MutationObserver=class{observe(){}};
 globalThis.Blob=class{constructor(c){this.c=c}async text(){return Buffer.concat(this.c).toString()}};
-globalThis.fetch=async u=>{const b=fs.readFileSync(WEB+u);let done=false;return{ok:true,body:{getReader:()=>({read:async()=>done?{done:true}:(done=true,{done:false,value:b})})}}};
+const FETCHED=[];globalThis.fetch=async u=>{FETCHED.push(u);const b=fs.readFileSync(WEB+u);let done=false;return{ok:true,body:{getReader:()=>({read:async()=>done?{done:true}:(done=true,{done:false,value:b})})}}};
 const layers=[],sources={};let handlers={};let style;
 globalThis.window={};
 const images=new Set();
@@ -129,4 +129,20 @@ for (const [t,want] of [['17.12.2026 23:59','2026-12-17'],['18.12.26','2026-12-1
 /* Stoppschild-Hinweis ehrlich */
 if (!/es gibt mehr/.test(html)) fail('Stoppschilder: Hinweis „es gibt mehr“ fehlt');
 if (!/fast an jeder Ecke rechts vor links/.test(html)) fail('Rechts vor links: Hinweis für Wohnviertel fehlt');
+/* Sprint 6: schneller Start (#3) und offline (PWA) */
+if (FETCHED.some(u=>/hazards\.json/.test(u))||/hazards\.json'/.test(src)) fail('hazards.json gibt es nicht mehr: Gefahrstellen je Thema aus data/hz/<kategorie>.json laden');
+const hzStart=FETCHED.filter(u=>u.startsWith('data/hz/'));
+if (hzStart.join()!=='data/hz/rvl.json') fail('Start soll nur die Gefahrstellen des Start-Themas laden, lädt: '+hzStart.join());
+if (FETCHED.includes('data/roads_wohn.json')) fail('Wohnstraßen (roads_wohn.json) erst bei Bedarf laden, nicht beim Start');
+if (FETCHED.includes('data/suche.json')) fail('Suchindex erst beim Tippen laden');
+if (!/fonts\/glyphs\.json/.test(src)||!fs.existsSync(WEB+'fonts/glyphs.json')) fail('Schrift: fonts/glyphs.json wird für die Vorschau gebraucht (keine .pbf)');
+if (!/<link rel="manifest" href="manifest\.webmanifest">/.test(html)) fail('Manifest nicht verlinkt');
+const man=JSON.parse(fs.readFileSync(WEB+'manifest.webmanifest','utf8'));
+for (const k of ['start_url','scope','id']) if (man[k]!=='./') fail(`Manifest ${k} soll relativ „./“ sein (GitHub Pages /gefahrstellen-muenchen/)`);
+for (const [sz,pur] of [['192x192','any'],['512x512','any'],['512x512','maskable']]) { const i=man.icons.find(x=>x.sizes===sz&&x.purpose===pur); if(!i||i.src.startsWith('/')||!fs.existsSync(WEB+i.src)) fail(`Icon ${sz} ${pur} fehlt oder hat absoluten Pfad`); }
+const sw=fs.readFileSync(WEB+'sw.js','utf8');
+if (!/serviceWorker\.register\('sw\.js'\)/.test(src)) fail('Service Worker nicht (relativ) angemeldet');
+if (/['"]\/[a-z]/.test(sw.replace(/\/\*[\s\S]*?\*\//g,''))) fail('Service Worker: nur relative Pfade');
+if (!/startsWith\(SCOPE\)/.test(sw)) fail('Service Worker darf fremde Server (Live-Baustellen) nicht speichern');
+for (const f of eval(sw.match(/const SHELL = (\[[\s\S]*?\]);/)[1])) if (f!=='./'&&!fs.existsSync(WEB+f)) fail('Service Worker: Datei der App-Hülle fehlt: '+f);
 console.log('UX-Prüfungen:',process.exitCode?'FEHLER':'ok',`(${nChips} Chips, ${nOn} an)`);

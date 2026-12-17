@@ -23,5 +23,10 @@ Geplant: Geofabrik/Overpass für Kreisverkehre und Vorfahrtstraßen (Host blocki
 - **Bahnübergänge**: Kreuzungen von Straße und Bahn, beide ohne Brücke oder Tunnel.
 - **Kinder-Aufkommen**: 300-m-Kreise um Schulen und Kitas, Stärke nach Stunde (Destatis-Verteilung der Kinderunfälle) und Schulferien.
 
+## Laden und offline (Sprint 6)
+`web/data`: `meta.json` (Index mit Zählungen je Thema und Bezirk), `roads.json` (Hauptstraßen) und `roads_wohn.json` (Wohnstraßen, bei Bedarf),
+`base.json` (Grundkarte), `hz/<kategorie>.json` (Gefahrstellen je Kategorie, erst beim Einschalten), `suche.json` (Namen für die Suche).
+Service Worker `web/sw.js` speichert App-Hülle und zuletzt genutzte Daten. Messungen: `docs/performance-s6.md`.
+
 ## Nächste Ausbaustufe
-Datenmenge ~15 MB GeoJSON: Umstieg auf Vektorkacheln (PMTiles via tippecanoe/planetiler), damit das Handy nur lädt, was sichtbar ist.
+Vektorkacheln (PMTiles via tippecanoe/planetiler), wenn die Daten weiter wachsen: dann lädt das Handy nur, was sichtbar ist.

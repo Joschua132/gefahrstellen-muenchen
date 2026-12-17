@@ -13,9 +13,19 @@ def load(name):
         return json.load(fh)
 
 
+def all_hz():
+    """Alle Gefahrstellen: je Kategorie eine Datei data/hz/<kategorie>.json (Liste in meta.json „teile“)."""
+    return [f for k in load("meta.json")["teile"] for f in load(f"hz/{k}.json")["features"]]
+
+
+def all_roads():
+    """Straßennetz: Hauptstraßen (roads.json) und Wohnstraßen (roads_wohn.json, lädt die App bei Bedarf)."""
+    return load("roads.json")["features"] + load("roads_wohn.json")["features"]
+
+
 @pytest.fixture(scope="module")
 def hz():
-    return load("hazards.json")["features"]
+    return all_hz()
 
 
 @pytest.fixture(scope="module")
@@ -177,7 +187,7 @@ def test_tempo_aus_schildern(meta):
     a = meta["tempo_anteil"]
     assert a["nachher"] > a["vorher"], a
     assert a["nachher"] >= 85, a
-    roads = load("roads.json")["features"]
+    roads = all_roads()
     foto = [f["properties"] for f in roads if f["properties"].get("vs")]
     assert len(foto) == meta["anzahl"]["tempo_foto"]
     assert all(p["vs"] == 1 and p["v"] in (20, 30, 40, 50, 60, 70, 80, 100, 120) for p in foto)
@@ -238,7 +248,7 @@ def _pts(hz, *kats, **filt):
 def strassen():
     from shapely.geometry import shape
     from shapely.strtree import STRtree
-    rs = load("roads.json")["features"]
+    rs = all_roads()
     gs = [shape(f["geometry"]) for f in rs]
     return gs, [f["properties"] for f in rs], STRtree(gs)
 
@@ -344,3 +354,55 @@ def test_kreisel_nicht_doppelt(hz):
     assert not [p for p in mini if any(kr[j].distance(p) < 10 * M for j in t.query(p.buffer(10 * M)))]
     tm = STRtree(mini)
     assert not [p for i, p in enumerate(mini) if any(j != i and mini[j].distance(p) < 10 * M for j in tm.query(p.buffer(10 * M)))]
+
+
+# ---------- Format der aufgeteilten Daten (#3: schneller Start, Laden je Thema) ----------
+WOHN = (6, 7)  # Straßenklassen residential, living_street (pipeline/build.py CAR)
+
+
+def test_hazards_aufgeteilt(meta):
+    """Keine große hazards.json mehr; jede Kategorie hat genau eine Datei, jede Datei nur ihre Kategorie."""
+    assert not os.path.exists(os.path.join(DATA, "hazards.json"))
+    dateien = sorted(f[:-5] for f in os.listdir(os.path.join(DATA, "hz")) if f.endswith(".json"))
+    assert dateien == sorted(meta["teile"])
+    for k in meta["teile"]:
+        d = load(f"hz/{k}.json")
+        assert d["type"] == "FeatureCollection" and d["erstellt"] == meta["erstellt"], k
+        assert d["features"] and {f["properties"]["k"] for f in d["features"]} == {k}, k
+
+
+def test_index_zaehlt_wie_daten(meta, hz):
+    """Chips und „Alle Themen“ zählen aus meta.json, ohne die Kategorie zu laden: muss zu den Daten passen."""
+    import collections
+    n = collections.Counter((f["properties"]["k"], str(f["properties"].get("z", 0))) for f in hz)
+    for k, bz in meta["anzahl_bezirk"].items():
+        for z, c in bz.items():
+            assert n[(k, z)] == c, (k, z, c, n[(k, z)])
+    assert sum(sum(bz.values()) for bz in meta["anzahl_bezirk"].values()) == len(hz)
+
+
+def test_suchindex(meta, hz):
+    """suche.json: je Kategorie [Name, Anzahl] bzw. [Name, Anzahl, 1] für Linien; deckt alle Namen ab."""
+    import collections
+    s = load("suche.json")
+    assert sorted(s) == sorted(meta["teile"])
+    n = collections.Counter((f["properties"]["k"], f["properties"]["n"]) for f in hz if f["properties"].get("n"))
+    for k, rows in s.items():
+        assert len({r[0] for r in rows}) == len(rows), k
+        for r in rows:
+            assert len(r) in (2, 3) and n[(k, r[0])] == r[1], (k, r)
+    assert sum(r[1] for rows in s.values() for r in rows) == sum(n.values())
+
+
+def test_strassen_aufgeteilt():
+    """Erstes Kartenbild nur mit Hauptstraßen; Wohnstraßen extra und ohne Überschneidung."""
+    haupt, wohn = load("roads.json")["features"], load("roads_wohn.json")["features"]
+    assert haupt and wohn
+    assert not any(f["properties"]["c"] in WOHN for f in haupt)
+    assert all(f["properties"]["c"] in WOHN for f in wohn)
+
+
+def test_startdaten_klein():
+    """Startdaten (ohne Kompression): Index, Hauptstraßen, Rechts vor links. Grundkarte lädt daneben."""
+    mb = sum(os.path.getsize(os.path.join(DATA, f)) for f in ("meta.json", "roads.json", "hz/rvl.json")) / 1e6
+    assert mb < 3, f"Startdaten {mb:.1f} MB"
