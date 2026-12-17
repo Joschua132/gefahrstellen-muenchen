@@ -609,8 +609,9 @@ function bauAutobahn(list, day) {
   return list.filter(r => r.geometry && r.future !== true && inBox(r.geometry)).map(r => {
     const lines = (r.description || []).map(x => String(x).trim()).filter(Boolean), txt = lines.join(' ');
     /* Zeitraum steht nur im Text: „Beginn: 23.11.26“, „Ende: 31.12.28“ oder „zwischen dem 26.10.26 und dem 18.12.26“ */
-    const ds = [...txt.matchAll(/(?:Beginn:|Ende:|zwischen dem|und dem)\s*(\d{1,2}\.\d{1,2}\.\d{2,4})/g)].map(m => deDay(m[1])).filter(Boolean).sort();
-    return {type: 'Feature', geometry: r.geometry, properties: {k: 'abau', n: r.title, sub: (r.subtitle || '').trim() || undefined, s: ds[0], e: ds.length > 1 ? ds[ds.length - 1] : undefined, why: txt.slice(0, 400)}};
+    const pick = re => { const m = re.exec(txt); return m ? deDay(m[1]) || undefined : undefined; };
+    const s = pick(/(?:Beginn:|zwischen dem)\s*(\d{1,2}\.\d{1,2}\.\d{2,4})/), e = pick(/(?:Ende:|und dem)\s*(\d{1,2}\.\d{1,2}\.\d{2,4})/);
+    return {type: 'Feature', geometry: r.geometry, properties: {k: 'abau', n: r.title, sub: (r.subtitle || '').trim() || undefined, s, e, why: txt.slice(0, 400)}};
   }).filter(f => (f.properties.s || '0000') <= day && (f.properties.e || '9999') >= day);
 }
 function loadBauLive() {
