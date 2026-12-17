@@ -24,7 +24,8 @@ Schlüssel der Ausgabe:
   von 15 m einem Abschnitt mit bus_bay=no zu.
 - kreisel_umland: Kreisverkehre für Stadt und Umland aus einer eigenen, kleinen Abfrage per
   Rechteck (BBOX_UMLAND aus config.py, wird bei jedem Lauf neu gelesen): Wege mit
-  junction=roundabout|circular (ways: id, t, c) und Knoten highway=mini_roundabout (nodes).
+  junction=roundabout|circular (ways: id, t, c, a = Namen der Zufahrten) und Knoten
+  highway=mini_roundabout (nodes, ebenfalls mit a), dazu Knoten mit traffic_sign DE:215 (z215).
   Schlägt nur diese Abfrage fehl, bleibt der vorige Stand in der Datei.
 
 Aufruf: python pipeline/fetch_osm.py
@@ -88,10 +89,15 @@ def umland_query():
     x0, y0, x1, y1 = config.BBOX_UMLAND
     bb = f"({y0},{x0},{y1},{x1})"  # Overpass: Süd, West, Nord, Ost
     return f"""[out:json][timeout:180];
-way["highway"]["junction"~"^(roundabout|circular)$"]{bb};
-out tags geom qt;
-node["highway"="mini_roundabout"]{bb};
+way["highway"]["junction"~"^(roundabout|circular)$"]{bb}->.kr;
+node["highway"="mini_roundabout"]{bb}->.mn;
+.kr out body geom qt;
+.mn out qt;
+node["traffic_sign"~"DE:215"]{bb};
 out qt;
+node(w.kr)->.kn;
+(way(bn.kn)["highway"]["name"][!"junction"]; way(bn.mn)["highway"]["name"];);
+out body qt;
 """, config.BBOX_UMLAND
 
 
@@ -192,19 +198,36 @@ def kreisel_umland():
     except SystemExit as e:
         print(f"Umland-Kreisel: {e}", file=sys.stderr)
         return None
-    ways, nodes = [], []
+    ways, nodes, z215 = [], [], []
+    ring_of, arms = {}, []  # Knoten-ID -> Kreisel (Weg oder Mini-Kreisel); Zufahrten mit Namen
     for e in raw["elements"]:
         t = e.get("tags") or {}
         tags = {k: v for k, v in t.items() if k in KEEP}
         if e["type"] == "way" and e.get("geometry"):
             ways.append({"id": e["id"], "t": tags, "c": [[round(p["lon"], 6), round(p["lat"], 6)] for p in e["geometry"]]})
+            for nd in e.get("nodes", []):
+                ring_of.setdefault(nd, []).append(ways[-1])
+        elif e["type"] == "way" and "nodes" in e:
+            arms.append(e)
         elif e["type"] == "node" and t.get("highway") == "mini_roundabout":
             nodes.append({"id": e["id"], "t": tags, "c": [round(e["lon"], 6), round(e["lat"], 6)]})
+            ring_of.setdefault(e["id"], []).append(nodes[-1])
+        elif e["type"] == "node" and "215" in t.get("traffic_sign", ""):
+            z215.append([round(e["lon"], 6), round(e["lat"], 6)])
+    # Namen der Zufahrten (a): Straßen, die einen Knoten mit dem Kreisel teilen
+    for e in arms:
+        nm = (e.get("tags") or {}).get("name")
+        for nd in e["nodes"]:
+            for r in ring_of.get(nd, []):
+                if nm not in r.setdefault("a", []):
+                    r["a"].append(nm)
     if len(ways) < 100:
         print(f"Umland-Kreisel: nur {len(ways)} Wege, vorheriger Stand bleibt", file=sys.stderr)
         return None
-    print(f"Umland-Kreisel {bbox}: {len(ways)} Wege, {len(nodes)} Mini-Kreisel")
-    return {"bbox": list(bbox), "stand": raw.get("osm3s", {}).get("timestamp_osm_base"), "ways": ways, "nodes": nodes}
+    print(f"Umland-Kreisel {bbox}: {len(ways)} Wege ({sum('a' in w for w in ways)} mit Zufahrtsnamen), "
+          f"{len(nodes)} Mini-Kreisel, {len(z215)} Knoten mit Zeichen 215")
+    return {"bbox": list(bbox), "stand": raw.get("osm3s", {}).get("timestamp_osm_base"), "ways": ways, "nodes": nodes,
+            "z215": z215}
 
 
 def main():
