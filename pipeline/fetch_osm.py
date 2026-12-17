@@ -18,7 +18,11 @@ Schlüssel der Ausgabe:
 - busfahrbahn: Bushalte ohne Busbucht. highway=bus_stop oder public_transport=platform mit
   bus=yes, jeweils mit bus_bay=no (in OSM: „Bus hält auf der Fahrbahn“). Stellen ohne
   bus_bay-Angabe sind unbekannt und fehlen, die Liste ist also lückenhaft.
-- bushalt, busbucht: bus_bay steht in OSM oft nicht am Haltestellen-Knoten, sondern am
+- priority_road: designated, yes_unposted und yes (yes ist kein Standardwert, wird in München aber
+  für 11 Wege genutzt und meint dieselbe Vorfahrtstraße).
+- bushalt, busbucht: In München ist rund die Hälfte der Bushalte als Fläche (Weg) erfasst, nicht als
+  Knoten. Deshalb werden auch Wege mit highway=bus_stop bzw. public_transport=platform+bus=yes
+  geholt (Mittelpunkt als c). bus_bay steht in OSM oft nicht am Haltestellen-Knoten, sondern am
   Straßenabschnitt (bus_bay=no|right|left|both). Deshalb alle Bushalte-Knoten (c, n) und alle
   Straßenabschnitte mit bus_bay (v = Wert, c = Geometrie). build.py ordnet Halte innerhalb
   von 15 m einem Abschnitt mit bus_bay=no zu.
@@ -27,6 +31,8 @@ Schlüssel der Ausgabe:
   junction=roundabout|circular (ways: id, t, c, a = Namen der Zufahrten) und Knoten
   highway=mini_roundabout (nodes, ebenfalls mit a), dazu Knoten mit traffic_sign DE:215 (z215).
   Schlägt nur diese Abfrage fehl, bleibt der vorige Stand in der Datei.
+- stop_umland: Stoppschilder im Umland-Rechteck (Knoten highway=stop oder traffic_sign mit DE:206),
+  je [lon, lat]. Eigene kleine Abfrage; schlägt sie fehl, bleibt der vorige Stand.
 
 Aufruf: python pipeline/fetch_osm.py
 Lizenz: ODbL, „© OpenStreetMap-Mitwirkende“.
@@ -53,7 +59,7 @@ QUERY = """[out:json][timeout:300];
 area["de:amtlicher_gemeindeschluessel"="09162000"]["boundary"="administrative"]->.m;
 (
   way["highway"]["junction"~"^(roundabout|circular)$"](area.m);
-  way["highway"]["priority_road"~"^(designated|yes_unposted)$"](area.m);
+  way["highway"]["priority_road"~"^(designated|yes_unposted|yes)$"](area.m);
   way["highway"][~"^busway(:left|:right|:both)?$"~"^lane$"](area.m);
   way["highway"]["lanes:bus"](area.m);
   way["highway"]["lanes:psv"](area.m);
@@ -77,6 +83,11 @@ out qt;
   way["highway"]["bus_bay"](area.m);
 );
 out tags geom qt;
+(
+  way["highway"="bus_stop"](area.m);
+  way["public_transport"="platform"]["bus"="yes"](area.m);
+);
+out tags center qt;
 """
 
 
@@ -113,7 +124,7 @@ def old_way(t):
     """Auswahl der bisherigen Wege-Abfrage (unverändert)."""
     return "highway" in t and (
         re.search("^(roundabout|circular)$", t.get("junction", "")) is not None
-        or re.search("^(designated|yes_unposted)$", t.get("priority_road", "")) is not None
+        or re.search("^(designated|yes_unposted|yes)$", t.get("priority_road", "")) is not None
         or any(re.search("^busway(:left|:right|:both)?$", k) and re.search("^lane$", v) for k, v in t.items())
         or "lanes:bus" in t or "lanes:psv" in t)
 
@@ -136,9 +147,12 @@ def gruen(t):
                for k, v in t.items())
 
 
+def ist_bushalt(t):
+    return t.get("highway") == "bus_stop" or (t.get("public_transport") == "platform" and t.get("bus") == "yes")
+
+
 def bus_ohne_bucht(t):
-    return t.get("bus_bay") == "no" and (
-        t.get("highway") == "bus_stop" or (t.get("public_transport") == "platform" and t.get("bus") == "yes"))
+    return t.get("bus_bay") == "no" and ist_bushalt(t)
 
 
 def dist_m(a, b):
@@ -182,7 +196,12 @@ def fetch(query=QUERY):
             try:
                 req = urllib.request.Request(url, data=data, headers={"User-Agent": "gefahrstellen-muenchen (github.com/Joschua132/gefahrstellen-muenchen)"})
                 with urllib.request.urlopen(req, timeout=360) as r:
-                    return json.load(r)
+                    res = json.load(r)
+                # Overpass liefert bei Zeit- oder Speicherüberschreitung HTTP 200 mit einem Teilergebnis und
+                # einer Bemerkung ("remark: runtime error ..."). Das ist ein Verlust, kein Ergebnis.
+                if "runtime error" in (res.get("remark") or "") or "timed out" in (res.get("remark") or ""):
+                    raise RuntimeError(f"Teilergebnis: {res['remark'][:200]}")
+                return res
             except Exception as e:  # noqa: BLE001 – nächster Versuch / nächster Server
                 last = e
                 print(f"{url} Versuch {attempt + 1}: {e}", file=sys.stderr)
@@ -230,6 +249,27 @@ def kreisel_umland():
             "z215": z215}
 
 
+def stop_umland():
+    """Stoppschilder (highway=stop, traffic_sign DE:206) im Umland-Rechteck; bei Fehler None."""
+    sys.path.insert(0, HERE)
+    import importlib
+    import config
+    importlib.reload(config)
+    x0, y0, x1, y1 = config.BBOX_UMLAND
+    bb = f"({y0},{x0},{y1},{x1})"
+    try:
+        raw = fetch(f'[out:json][timeout:180];(node["highway"="stop"]{bb};node["traffic_sign"~"DE:206"]{bb};);out qt;')
+    except SystemExit as e:
+        print(f"Umland-Stopp: {e}", file=sys.stderr)
+        return None
+    pts = sorted({(round(e["lon"], 6), round(e["lat"], 6)) for e in raw["elements"] if e["type"] == "node"})
+    if len(pts) < 100:
+        print(f"Umland-Stopp: nur {len(pts)} Knoten, vorheriger Stand bleibt", file=sys.stderr)
+        return None
+    print(f"Umland-Stopp {config.BBOX_UMLAND}: {len(pts)} Knoten")
+    return [list(p) for p in pts]
+
+
 def main():
     raw = fetch()
     ways, nodes, gr, ab, bus, halt, bucht = [], [], [], [], [], [], []
@@ -243,6 +283,18 @@ def main():
         seen.add(key)
         full = e.get("tags") or {}
         tags = {k: v for k, v in full.items() if k in KEEP}
+        if e["type"] == "way" and ist_bushalt(full) and ("center" in e or e.get("geometry")):
+            if "center" in e:
+                c = [round(e["center"]["lon"], 6), round(e["center"]["lat"], 6)]
+            else:
+                g = e["geometry"]
+                c = [round(sum(p["lon"] for p in g) / len(g), 6), round(sum(p["lat"] for p in g) / len(g), 6)]
+            stat["Halt (Fläche) bus_bay=" + full.get("bus_bay", "(fehlt)")] += 1
+            halt.append({"id": e["id"], "w": 1, "c": c, **({"n": full["name"]} if full.get("name") else {})})
+            if bus_ohne_bucht(full):
+                bus.append({"id": e["id"], "c": c, **({"n": full["name"]} if full.get("name") else {})})
+            if not e.get("geometry"):
+                continue
         if e["type"] == "way" and e.get("geometry"):
             if old_way(full):
                 ways.append({"id": e["id"], "t": tags, "c": [[round(p["lon"], 6), round(p["lat"], 6)] for p in e["geometry"]]})
@@ -258,7 +310,7 @@ def main():
                 nodes.append({"id": e["id"], "t": tags, "c": c})
             if gruen(full):
                 gr.append({"id": e["id"], "c": c})
-            if full.get("highway") == "bus_stop" or (full.get("public_transport") == "platform" and full.get("bus") == "yes"):
+            if ist_bushalt(full):
                 stat["Halt bus_bay=" + full.get("bus_bay", "(fehlt)")] += 1
                 halt.append({"id": e["id"], "c": c, **({"n": full["name"]} if full.get("name") else {})})
             for k, v in full.items():
@@ -268,18 +320,21 @@ def main():
                 bus.append({"id": e["id"], "c": c, **({"n": full["name"]} if full.get("name") else {})})
     if len(ways) < 30:
         raise SystemExit(f"Zu wenige Wege von Overpass ({len(ways)}), Datei bleibt unverändert")
-    ku = kreisel_umland()
-    if ku is None and os.path.exists(OUT):
+    ku, su = kreisel_umland(), stop_umland()
+    if (ku is None or su is None) and os.path.exists(OUT):
         with open(OUT, encoding="utf-8") as fh:
-            ku = json.load(fh).get("kreisel_umland")
+            alt = json.load(fh)
+        ku = ku if ku is not None else alt.get("kreisel_umland")
+        su = su if su is not None else alt.get("stop_umland")
     os.makedirs(os.path.dirname(OUT), exist_ok=True)
     with open(OUT, "w", encoding="utf-8") as fh:
         json.dump({"stand": raw.get("osm3s", {}).get("timestamp_osm_base"), "ways": ways, "nodes": nodes,
                    "gruen": gr, "abbiegen": ab, "busfahrbahn": bus,
-                   "bushalt": halt, "busbucht": bucht, **({"kreisel_umland": ku} if ku else {})}, fh, ensure_ascii=False, separators=(",", ":"))
+                   "bushalt": halt, "busbucht": bucht, **({"kreisel_umland": ku} if ku else {}),
+                   **({"stop_umland": su} if su else {})}, fh, ensure_ascii=False, separators=(",", ":"))
     print(f"{len(ways)} Wege, {len(nodes)} Knoten, {len(gr)} Grünpfeile, {len(ab)} Abbiege-Richtungen "
           f"(aus {turn_ways} Wegen mit turn:lanes), {len(bus)} Bushalte mit bus_bay=no, "
-          f"{len(halt)} Bushalte gesamt, {len(bucht)} Abschnitte mit bus_bay -> {OUT} "
+          f"{len(halt)} Bushalte gesamt ({sum('w' in h for h in halt)} als Fläche), {len(bucht)} Abschnitte mit bus_bay -> {OUT} "
           f"({os.path.getsize(OUT) // 1024} KB)")
     print("Tag-Statistik:", dict(stat.most_common(30)))
 
