@@ -7,7 +7,7 @@ OUT = os.environ.get("GFM_OUT", os.path.join(ROOT, "web", "data"))
 # Stadtgebiet München (großzügig), WGS84: xmin, ymin, xmax, ymax
 BBOX = (11.36, 48.06, 11.73, 48.25)
 # Umland nur fürs Routing (Prüfgebiet): rund 30 km um die Stadt, damit Autobahn und Landstraße drin sind
-BBOX_UMLAND = (11.08, 47.93, 12.02, 48.40)
+BBOX_UMLAND = (10.85, 47.75, 12.25, 48.60)
 
 GEOPORTAL = "https://geoportal.muenchen.de/geoserver/{ws}/ows?service=WFS&version=1.1.0&request=GetFeature&typeName={ws}:{layer}&outputFormat=application/json&srsName=EPSG:4326"
 

@@ -375,7 +375,8 @@ const dark = () => { const t = document.documentElement.dataset.theme; return t 
 const PAL = () => dark()
   ? {pgc: PGC_D, kids: .55, bg:'#0f1714',park:'#16301f',water:'#123a4f',rail:'#56625c',case:'#05080a',minor:'#3a4741',sec:'#58676a',major:'#8a6d2c',mway:'#a35d32',label:'#d8e2dc',halo:'#0f1714',bez:'#9fb2a8',sel:'#ffffff'}
   : {pgc: PGC, kids: 1, bg:'#f3f2ee',park:'#dcebd6',water:'#bcdbe7',rail:'#b3b6b4',case:'#d3cfc6',minor:'#ffffff',sec:'#ffffff',major:'#f6e6bd',mway:'#f1cfa2',label:'#3c4043',halo:'#ffffff',bez:'#5f6b66',sel:'#16181d'};
-const pgRamp = c => ['interpolate', ['linear'], ['get', 'm'], 0, c[0], 9, c[1], 15, c[2], 21, c[3], 24, c[4]];
+// m = Beginn der 3-Minuten-Stufe; feste Stufen wie in der Legende .pgscale (0 · 9 · 15 · 21 · 24+ Min)
+const pgRamp = c => ['step', ['get', 'm'], c[0], 9, c[1], 15, c[2], 21, c[3], 24, c[4]];
 /* Legende der Prüfgebiet-Skala in den Farben des aktuellen Modus */
 const pgScale = () => { const c = PAL().pgc; document.querySelectorAll('.pgscale span').forEach((el, i) => el.style.setProperty('--c', c[i])); };
 const base = location.href.replace(/[#?].*$/, '').replace(/[^/]*$/, '');

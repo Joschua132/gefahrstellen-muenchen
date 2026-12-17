@@ -19,6 +19,7 @@ from shapely.geometry import Point, shape, mapping
 from shapely.strtree import STRtree
 
 from config import CACHE, OUT, BBOX
+import kreisel as kreisel_mod
 
 R = 5  # Nachkommastellen (~1 m)
 MX = 1 / (111320 * math.cos(math.radians(48.14)))
@@ -282,8 +283,8 @@ def main():
     def add(geom, cat, **p):
         p["k"] = cat
         p["z"] = bezirk(geom)
-        if p["z"] == 0 and cat not in ("abau",):
-            return  # außerhalb der Stadtgrenze
+        if p["z"] == 0 and cat not in ("abau", "kreisel", "minikreisel"):
+            return  # außerhalb der Stadtgrenze (Kreisel gibt es auch fürs Umland, siehe kreisel.py)
         hz.append(feat(geom, **p))
 
     def streets_near(pt, rad=25, k=2):
@@ -444,32 +445,49 @@ def main():
         def merge(gs):
             u = shapely.union_all(gs)
             return shapely.ops.linemerge(u) if u.geom_type == "MultiLineString" else u
-        kw, pw = [], collections.defaultdict(list)
+        pw = collections.defaultdict(list)
         for w in osm["ways"]:
             t = w["t"]
             if len(w["c"]) < 2 or t.get("highway") in ("footway", "cycleway", "path", "service"):
                 continue
             g = LineString(w["c"])
-            if t.get("junction") == "roundabout":
-                kw.append((g, t.get("name")))
-            elif t.get("junction") == "circular":
-                # Kreisförmiger Platz ohne Zeichen 215 (z. B. Karolinenplatz): keine Kreisel-Regeln,
-                # aber auch keine Rechts-vor-links-Schätzung
-                kreis_lines.append(g)
+            if t.get("junction") in ("roundabout", "circular"):
+                continue  # Kreisverkehre: siehe kreisel.py (Stadt + Umland, drei Quellen)
             elif t.get("priority_road") in ("designated", "yes_unposted"):
                 pw[t.get("name") or t.get("ref") or ""].append(g)
             elif any(t.get(k) == "lane" for k in ("busway", "busway:left", "busway:right", "busway:both")) or "lanes:bus" in t or "lanes:psv" in t:
                 if g.length > m2d(20):
                     add(g.simplify(m2d(2)), "busspur", n=t.get("name") or streets_near(g.centroid, 15, 1))
-        # Kreisel: zusammenhängende Teilstücke zu einem Ring verbinden
-        if kw:
-            merged = shapely.union_all([g.buffer(m2d(2)) for g, _ in kw])
-            for comp in getattr(merged, "geoms", [merged]):
-                parts = [(g, n) for g, n in kw if g.intersects(comp)]
-                line = merge([g for g, _ in parts])
-                nm = next((n for _, n in parts if n), None) or streets_near(comp.centroid, 40, 2)
-                kreis_lines.append(line)
-                add(line.simplify(m2d(1)), "kreisel", n=nm, d=round(shapely.minimum_bounding_radius(line) * 2 / m2d(1)))
+        # Kreisel: OSM (Stadt + Umland), Overture-Geometrie, Zeichen 215 (Mapillary, OSM), siehe kreisel.py
+        um_path = os.path.join(CACHE, "segment_umland.parquet")
+        if os.path.exists(um_path):
+            um_geoms = [wkb.loads(r["geometry"]) for r in pq.read_table(um_path, columns=["geometry"]).to_pylist()]
+        else:
+            um_geoms = road_geoms
+        kr_list, mini_list, kr_excl, kr_stat = kreisel_mod.kreisel(osm, mly, um_geoms)
+        WHY_KR = {"osm": "Kreisverkehr laut OpenStreetMap.",
+                  "osm_circular": "Kreisförmiger Platz laut OpenStreetMap."}
+
+        def kr_name(k, pt):
+            return k["n"] or " / ".join(k["a"][:2]) or streets_near(pt, 40, 2) or None
+
+        def kr_why(q):
+            if "osm" in q or "osm_circular" in q:
+                t = WHY_KR["osm" if "osm" in q else "osm_circular"]
+            else:
+                t = "Kreisverkehr geschätzt: kreisrunde Fahrbahn auf der Karte (Overture)."
+            if q & {"foto", "osm215"}:
+                t += " Zeichen 215 " + ("auf Straßenfotos erkannt." if "foto" in q else "in OpenStreetMap eingetragen.")
+            return t
+        kreis_lines += kr_excl
+        for k in kr_list:
+            kreis_lines.append(k["line"])
+            add(k["line"].simplify(m2d(1.5)), "kreisel", n=kr_name(k, k["c"]), d=k["d"],
+                qu=",".join(sorted(k["qu"])), why=kr_why(k["qu"]))
+        for k in mini_list:
+            kreis_lines.append(k["c"])
+            add(k["c"], "minikreisel", n=kr_name(k, k["c"]), qu=",".join(sorted(k["qu"])))
+        print("Kreisel:", dict(kr_stat))
         for nm, gs in pw.items():
             line = merge(gs)
             prio_lines.append(line)
@@ -494,8 +512,7 @@ def main():
                 add(g, "beruhigung", n=streets_near(g, 20, 1), art=TC[t["traffic_calming"]])
                 continue
             if t.get("highway") == "mini_roundabout":
-                kreis_lines.append(g)
-                add(g, "minikreisel", n=streets_near(g, 25, 2))
+                continue  # siehe kreisel.py
             elif t.get("highway") in ("give_way", "stop") or any(x in ts for x in ("DE:205", "DE:206", "DE:301", "DE:306")):
                 ctrl.append(g)
         # Grünpfeil (Zeichen 720): Ampel-Knoten und Schild liegen oft wenige Meter auseinander
