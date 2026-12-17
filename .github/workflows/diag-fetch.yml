@@ -1,0 +1,25 @@
+name: Diagnose OSM/Mapillary (temporär)
+on:
+  push:
+    branches: ["feat/daten/sprint6"]
+    paths: ["pipeline/diag/**", ".github/workflows/diag-fetch.yml"]
+permissions:
+  contents: read
+jobs:
+  osm:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: python pipeline/diag/osm_diag.py
+  mapillary:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: pip install mapbox-vector-tile==2.1.0
+      - run: python pipeline/diag/mly_diag.py
+        env:
+          MAPILLARY_TOKEN: ${{ secrets.MAPILLARY_TOKEN }}
