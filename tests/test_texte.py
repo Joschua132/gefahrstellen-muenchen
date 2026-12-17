@@ -171,3 +171,35 @@ def test_tram_laengsverkehr(cats):
 
 def test_pruefgebiet_keine_ueberzogene_aussage(cats):
     assert "fast jeder" not in cats["zeit"]["tip"]
+
+
+# --- QA-Runde 3 (feat/qa/release-vorbereitung) ---
+
+def test_minikreisel_ohne_schild_rechts_vor_links(cats):
+    # Mini-Kreisel in OSM sind nicht immer mit Zeichen 215/205 beschildert; dann gilt § 8 Abs. 1
+    tip = cats["minikreisel"]["tip"]
+    assert "rechts vor links" in tip and "Zeichen 215" in tip
+
+
+def test_bahnuebergang_geschlossene_schranke(cats):
+    assert "geschlossener Schranke" in cats["bue"]["tip"]
+
+
+def test_rvl_von_links_vorlassen(cats):
+    assert "muss dich lassen" not in cats["rvl"]["tip"]
+
+
+def test_tram_einordnen_auf_gleisen_kein_widerspruch(cats):
+    # § 9 Abs. 1 erlaubt das Einordnen auf Schienen, wenn keine Tram behindert wird: kein pauschales „Nie anhalten“
+    tip = cats["tramstr"]["tip"]
+    assert "Nie auf den Gleisen" not in tip and "durchfahren lassen" in tip
+
+
+def test_minikreisel_paragraphen(cats):
+    tip = cats["minikreisel"]["tip"]
+    assert "§ 8 Abs. 1a" in tip and "§ 8 Abs. 1 StVO" in tip
+
+
+def test_fussgaengerzone_wortlaut(cats):
+    # Zeichen 242.1: Fußgänger weder gefährden noch behindern
+    assert "weder gefährden noch behindern" in cats["fuzo"]["tip"]
