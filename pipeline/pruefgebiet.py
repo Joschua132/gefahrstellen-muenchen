@@ -7,8 +7,9 @@ Modell (bewusst einfach und offen gelegt):
 - Tempo je Straßenart als typischer Tagesschnitt in München mit Verkehr (nicht das Tempolimit),
   höchstens 85 % des Limits. Jede Ampel kostet im Schnitt 12 Sekunden.
 Ergebnis: web/data/pruefgebiet.json (Übersicht), web/data/pg/<id>.json je TÜV-Stelle (Straßen je 3-Minuten-Stufe
-+ Grenzen) und web/data/pg/fahrschulen.json (Grenzen ab jeder Fahrschule).
-Straßennetz: segment_umland.parquet (rund 30 km um die Stadt), sonst nur das Stadtnetz.
+bis 30 Minuten + Grenzen) und web/data/pg/fahrschulen.json (Grenzen ab jeder Fahrschule).
+Straßennetz: segment_umland.parquet (rund 40 km um die Stadt, BBOX_UMLAND), sonst nur das Stadtnetz.
+Das Netz ist so groß, dass keine Grenze und keine Zeitstufe an seinen Rand stößt (wird geprüft und ausgegeben).
 Alles ist eine Schätzung und wird in der App so gekennzeichnet.
 """
 import collections
@@ -54,14 +55,19 @@ KMH = {"motorway": 75, "trunk": 45, "primary": 30, "secondary": 27, "tertiary": 
 SIGNAL_S = 12
 STUFE = 3  # Minuten je Farbstufe
 GRENZEN = [15, 22.5]  # Minuten Hinweg (30 bzw. 45 Minuten Fahrt)
-MAXMIN = 24
+MAXMIN = 30  # zwei Stufen über die 45-Minuten-Grenze hinaus (24–27 und 27–30), damit „24+“ in der Karte auftaucht
+VEREINFACHT_M = 6  # Straßenlinien vereinfachen (Meter)
+# Stufen ab der 45-Minuten-Grenze zeigen nur Hauptstraßen, sonst wird die Datei zu groß (Wohnstraßen sind dort viele)
+NUR_HAUPT_AB = 24
+HAUPT = {"motorway", "trunk", "primary", "secondary", "tertiary"}
 
 
 def meters(g):
     return shapely.affinity.scale(g, 1 / MX, 1 / MY, origin=(0, 0)).length
 
 
-def load_graph():
+def load_graph(mit_klasse=False):
+    """Straßengraph. pieces: (von, nach, Geometrie, Sekunden), mit_klasse=True hängt die Straßenart an."""
     suf = "_umland" if os.path.exists(os.path.join(CACHE, "segment_umland.parquet")) else ""
     box = BBOX_UMLAND if suf else BBOX
     segs = pq.read_table(os.path.join(CACHE, f"segment{suf}.parquet"),
@@ -88,7 +94,7 @@ def load_graph():
             part = shapely.ops.substring(g, c1["at"], c2["at"], normalized=True)
             sec = meters(part) / (v / 3.6)
             i = len(pieces)
-            pieces.append((c1["connector_id"], c2["connector_id"], part, sec))
+            pieces.append((c1["connector_id"], c2["connector_id"], part, sec) + ((r["class"],) if mit_klasse else ()))
             if ow >= 0:
                 adj[c1["connector_id"]].append((c2["connector_id"], sec))
             if ow <= 0:
@@ -123,9 +129,13 @@ def outline(gs, box, p0):
         return None, None, None
     area = shapely.MultiPolygon([shapely.Polygon(p.exterior) for p in big]) if len(big) > 1 else shapely.Polygon(big[0].exterior)
     km = max(meters(shapely.LineString([p0, Point(c)])) for c in shapely.get_coordinates(area)) / 1000
-    x0, y0, x1, y1 = area.bounds
-    rand = min(x0 - box[0], y0 - box[1], box[2] - x1, box[3] - y1) < m2d(500)
-    return area, round(km, 1), rand
+    return area, round(km, 1), am_rand(area, box)
+
+
+def am_rand(g, box):
+    """True, wenn die Geometrie bis auf 500 m an den Rand des Straßennetzes reicht (dann ist sie abgeschnitten)."""
+    x0, y0, x1, y1 = g.bounds
+    return min(x0 - box[0], y0 - box[1], box[2] - x1, box[3] - y1) < m2d(500)
 
 
 def fahrschulen():
@@ -144,11 +154,11 @@ def fahrschulen():
 
 
 def main():
-    adj, pieces, con, nodes, sig, box = load_graph()
+    adj, pieces, con, nodes, sig, box = load_graph(mit_klasse=True)
     node_tree = STRtree([con[n] for n in nodes])
     lim = MAXMIN * 60
     os.makedirs(os.path.join(OUT, "pg"), exist_ok=True)
-    idx = {"modell": {"kmh": KMH, "ampel_s": SIGNAL_S, "grenzen_min": GRENZEN, "stufe_min": STUFE, "netz": list(box),
+    idx = {"modell": {"kmh": KMH, "ampel_s": SIGNAL_S, "grenzen_min": GRENZEN, "stufe_min": STUFE, "max_min": MAXMIN, "netz": list(box),
                       "quelle_dauer": "FeV Anlage 7: Klasse B mindestens 55 Minuten Prüfung, davon mindestens 30 Minuten Fahrzeit"},
            "starts": [], "fahrschulen": []}
     for st in STARTS:
@@ -156,21 +166,25 @@ def main():
         t = dijkstra(adj, sig, nodes[node_tree.nearest(p0)], lim)
         bins = collections.defaultdict(list)
         reach = {g: [] for g in GRENZEN}
-        for a, b, geom, sec in pieces:
+        for a, b, geom, sec, cls in pieces:
             ts = [x for x in (t.get(a), t.get(b)) if x is not None]
             if not ts:
                 continue
             tm = min(ts) + sec / 2
             if tm > lim:
                 continue
-            bins[int(tm // (STUFE * 60))].append(geom)
+            k = int(tm // (STUFE * 60))
+            if k * STUFE < NUR_HAUPT_AB or cls in HAUPT:
+                bins[k].append(geom)
             for g in GRENZEN:
                 if tm <= g * 60:
                     reach[g].append(geom)
         feats = []
         for k, gs in sorted(bins.items()):
             u = shapely.ops.linemerge(shapely.union_all(gs)) if len(gs) > 1 else gs[0]
-            feats.append(feat(u.simplify(m2d(6)), k="zeit", m=k * STUFE))
+            feats.append(feat(u.simplify(m2d(VEREINFACHT_M)), k="zeit", m=k * STUFE))
+            if am_rand(u, box):
+                print(f"{st['id']}: Stufe {k * STUFE} Min stößt an den Netzrand", flush=True)
         info = {k: v for k, v in st.items()}
         for g, gs in reach.items():
             area, km, rand = outline(gs, box, p0) if gs else (None, None, None)
@@ -194,7 +208,9 @@ def main():
                 continue
             hull = shapely.concave_hull(pts, ratio=0.04).buffer(m2d(80)).simplify(m2d(60))
             if hull.geom_type == "Polygon":
-                fs_feats.append(feat(hull, k="grenze", m=g, i=i))
+                fs_feats.append(feat(hull, k="grenze", m=g, i=i, rand=1 if am_rand(hull, box) else None))
+                if am_rand(hull, box):
+                    print(f"Fahrschule {f['n']}: {g} Min stößt an den Netzrand", flush=True)
         idx["fahrschulen"].append(f)
     with open(os.path.join(OUT, "pg", "fahrschulen.json"), "w", encoding="utf-8") as fh:
         json.dump({"type": "FeatureCollection", "features": fs_feats}, fh, separators=(",", ":"), ensure_ascii=False)
