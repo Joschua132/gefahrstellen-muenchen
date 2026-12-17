@@ -124,10 +124,33 @@ def test_pruefgebiet_plausibel():
         gr = {x["properties"]["m"]: shape(x["geometry"]) for x in f if x["properties"]["k"] == "grenze"}
         assert set(gr) == {15, 22.5}, st["id"]
         assert gr[15].buffer(0.003).contains(Point(st["c"])) and gr[22.5].area > gr[15].area * 1.3, st["id"]
+        # Grenzen dürfen nicht am Rand des Straßennetzes abgeschnitten sein (BBOX_UMLAND groß genug)
+        assert not any(x["properties"].get("rand") for x in f if x["properties"]["k"] == "grenze"), st["id"]
+        # gelbe Stufe „24+ Min“ muss es bei jedem Start geben (#Prüfgebiet ohne Gelb)
+        stufen = {x["properties"]["m"] for x in f if x["properties"]["k"] == "zeit"}
+        assert max(stufen) >= 24 and {0, 9, 15, 21} <= stufen, (st["id"], stufen)
+        assert os.path.getsize(os.path.join(base, "pg", st["id"] + ".json")) < 1.1 * 1024 * 1024, st["id"]
+    assert pg["modell"]["max_min"] >= 27
     assert len(pg["fahrschulen"]) >= 100
     with open(os.path.join(base, "pg", "fahrschulen.json"), encoding="utf-8") as fh:
         fs = json.load(fh)["features"]
     assert len({x["properties"]["i"] for x in fs}) >= 100
+    assert not any(x["properties"].get("rand") for x in fs)
+
+
+def test_pruefgebiet_legende_passt_zur_farbskala():
+    """Jede Farbstufe in app.js (pgRamp) beginnt dort, wo die Legende .pgscale sie beschriftet."""
+    import re
+    web = os.path.join(os.path.dirname(__file__), "..", "web")
+    with open(os.path.join(web, "app.js"), encoding="utf-8") as fh:
+        ramp = re.search(r"const pgRamp = c => \[(.*?)\];", fh.read()).group(1)
+    assert ramp.startswith("'step'"), ramp
+    stops = [0] + [int(x) for x in re.findall(r"(\d+), c\[\d\]", ramp)]
+    with open(os.path.join(web, "index.html"), encoding="utf-8") as fh:
+        leg = re.search(r'class="pgscale".*?</div>', fh.read()).group(0)
+    labels = [int(x) for x in re.findall(r">(\d+)\+?(?: Min)?</span>", leg)]
+    assert labels == stops, (labels, stops)
+    assert "24+ Min" in leg
 
 
 def test_tempo_aus_schildern(meta):
