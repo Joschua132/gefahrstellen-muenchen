@@ -718,8 +718,8 @@ def main():
     # Baustellen der Stadt (aktuell und in den nächsten 4 Wochen)
     def d(s):
         try:
-            return dt.datetime.strptime(s, "%d.%m.%Y").date()
-        except (TypeError, ValueError):
+            return dt.datetime.strptime(s.strip()[:10], "%d.%m.%Y").date()
+        except (TypeError, ValueError, AttributeError):
             return None
     for f in city("baustellen"):
         p = f["properties"]

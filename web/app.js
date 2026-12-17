@@ -396,7 +396,7 @@ if (window.maplibregl) maplibregl.addProtocol('gfmfont', async params => {
 });
 const map = (gl && window.maplibregl) ? new maplibregl.Map({
   container: 'map', center: [11.565, 48.14], zoom: 12, minZoom: 10, maxZoom: 19,
-  maxBounds: [[11.2, 47.98], [11.9, 48.33]],
+  maxBounds: [[10.95, 47.85], [12.15, 48.5]],
   attributionControl: {compact: true, customAttribution: '© OpenStreetMap-Mitwirkende · © Mapillary · LH München · Unfallatlas · <a href="#about">Alle Quellen</a>'},
   style: {version: 8, glyphs: 'gfmfont://{fontstack}/{range}', sources: {}, layers: [{id: 'bg', type: 'background', paint: {'background-color': P.bg}}]}
 }) : null;
