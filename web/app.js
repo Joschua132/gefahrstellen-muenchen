@@ -78,7 +78,7 @@ const W = [
   {id:'beleg',t:'Belegte Gefahrstellen',c:'#c8102e',k:['beleg','fsunfall','tuev'],q:'rech',g:'aktuell'},
   {id:'dichte',t:'Häufige Prüfungsstraßen',c:'#2b8a3e',k:[],q:'est',g:'aktuell'}
 ];
-/* Nicht angezeigt (Daten bleiben in hazards.json): „Vorfahrt gewähren“ (Zeichen 205, ~3.700) und
+/* Nicht angezeigt (Daten bleiben in data/hz/vfa.json und vfs.json): „Vorfahrt gewähren“ (Zeichen 205, ~3.700) und
    „Vorfahrtstraße“-Schilder (Zeichen 306, ~3.200) stehen an fast jeder Hauptstraßen-Einmündung, als Übungsziel taugen sie nicht. */
 const HIDDEN = new Set(['vfa', 'vfs']);
 /* Wie verlässlich ist eine Ebene? Sichtbar am Thema nur bei „geschätzt“ und „lückenhaft“, alles im Dialog „Über die App & Daten“ */
@@ -383,10 +383,12 @@ const base = location.href.replace(/[#?].*$/, '').replace(/[^/]*$/, '');
 const gl = (() => { try { const c = document.createElement('canvas'); return !!(c.getContext('webgl2') || c.getContext('webgl')); } catch (e) { return false; } })();
 if (!gl || !window.maplibregl) { $('load').innerHTML = '<b>Die Karte braucht WebGL.</b><span>Bitte in einem aktuellen Browser öffnen.</span>'; }
 const P = PAL();
-/* Schrift-Glyphen kommen aus fonts/glyphs.json (base64), weil .pbf-Dateien hier nicht ausgeliefert werden */
-let GLYPHS = null;
+/* Schrift-Glyphen kommen aus fonts/glyphs.json (base64), weil .pbf-Dateien in der Vorschau nicht ausgeliefert werden.
+   Die Datei lädt erst nach den Startdaten (FIRST), damit Beschriftungen dem ersten Kartenbild keine Leitung wegnehmen. */
+let GLYPHS = null, firstDone;
+const FIRST = new Promise(r => { firstDone = r; });
 if (window.maplibregl) maplibregl.addProtocol('gfmfont', async params => {
-  GLYPHS = GLYPHS || fetch(base + 'fonts/glyphs.json').then(r => r.json());
+  GLYPHS = GLYPHS || FIRST.then(() => fetch(base + 'fonts/glyphs.json')).then(r => r.json());
   const g = await GLYPHS, key = params.url.replace('gfmfont://', '').split(',')[0];
   const b64 = g[decodeURIComponent(key)];
   if (!b64) return {data: new ArrayBuffer(0)};
@@ -428,7 +430,12 @@ async function getBytes(url, label) {
   for (;;) { const {done, value} = await rd.read(); if (done) break; ch.push(value); n += value.length; prog[label] = n; showProg(); }
   return ch;
 }
-const parseJSON = async ch => JSON.parse(await new Blob(ch).text());
+/* Bytes direkt dekodieren (schneller als der Umweg über Blob.text()) */
+const parseJSON = async ch => {
+  const u = new Uint8Array(ch.reduce((a, c) => a + c.length, 0)); let o = 0;
+  for (const c of ch) { u.set(c, o); o += c.length; }
+  return JSON.parse(new TextDecoder().decode(u));
+};
 const getJSON = (url, label) => getBytes(url, label).then(parseJSON);
 const prog = {};
 const showProg = () => {
@@ -436,13 +443,16 @@ const showProg = () => {
   const el = $('pr'); if (el) el.textContent = mb + ' geladen';
   const lh = $('lhp'); if (lh) lh.textContent = mb;
 };
-/* Schneller Start: erst Grundkarte (klein), dann Straßen, dann Gefahrstellen. Nacheinander, damit die
-   Grundkarte bei langsamer Leitung nicht auf die großen Dateien warten muss. Start sofort, nicht erst nach map.load. */
-const DL = {};
+/* Schneller Start: Index (meta.json: Zählungen je Thema und Bezirk), Hauptstraßen und nur die Gefahrstellen der
+   gewählten Themen (data/hz/<kategorie>.json) zuerst, die Grundkarte (Flächen, Wasser, Bezirke) daneben. Wohnstraßen (roads_wohn.json) kommen erst beim
+   Heranzoomen, für Tempo/Einbahn oder die Straßensuche. Start sofort, nicht erst nach map.load. */
+const DL = {}, HZB = {};
 if (gl && window.maplibregl) {
-  DL.meta = getBytes('data/meta.json', 'm'); DL.base = getBytes('data/base.json', 'b');
-  DL.roads = DL.base.then(() => getBytes('data/roads.json', 'r'));
-  DL.hz = DL.roads.then(() => getBytes('data/hazards.json', 'h'));
+  DL.meta = getBytes('data/meta.json', 'm'); DL.roads = getBytes('data/roads.json', 'r');
+  DL.metaJ = DL.meta.then(parseJSON);
+  DL.base = getBytes('data/base.json', 'b');
+  /* Gefahrstellen der Start-Themen schon vorab holen (parallel zu den Hauptstraßen) */
+  DL.hz = DL.metaJ.then(m => { for (const k of needHz(m)) HZB[k] = getBytes('data/hz/' + k + '.json', 'h' + k); });
   for (const p of Object.values(DL)) p.catch(() => {});
 }
 const mark = n => { try { performance.mark(n); } catch (e) {} };
@@ -532,26 +542,93 @@ if (map) map.on('load', async () => {
   map.on('click', onClick);
   if (S.mode === 'pruef') { loadPGIndex(); if (S.pg) showPG(S.pg, true); }
 
-  /* 1. Grundkarte: Flächen, Wasser, Bezirke */
-  try { [META, BAS] = await Promise.all([DL.meta.then(parseJSON), DL.base.then(parseJSON)]); } catch (e) { fail(e); return; }
-  map.getSource('base').setData(BAS);
-  render(); area(false);
-  $('load').remove(); $('lh').hidden = false; mark('gfm-base');
+  /* 1. Index (Zählungen je Thema und Bezirk) */
+  try { META = await DL.metaJ; } catch (e) { fail(e); firstDone(); return; }
+  HZ = FC(); BAU.saved = (META.erstellt || '').slice(0, 10);
+  render();
+  /* 2. Hauptstraßen und die Gefahrstellen der gewählten Themen; Grundkarte (Flächen, Wasser, Bezirke) daneben */
+  await DL.hz.catch(() => {});
+  const start = needHz().map(loadHz);
+  DL.base.then(parseJSON).then(d => {
+    BAS = d; BZR = null; map.getSource('base').setData(BAS);
+    if (S.bez) area(false);
+    render(); mark('gfm-base');
+  }).catch(fail);
+  try { ROADM = (await DL.roads.then(parseJSON)).features; } catch (e) { fail(e); firstDone(); return; }
+  setRoads();
+  if ($('load')) $('load').remove();
+  $('lh').hidden = false;
   const at = document.querySelector('.maplibregl-ctrl-attrib');
   /* Namensnennung erst nach 5 s einklappen (OSMF-Attribution-Guidelines); beim Verschieben klappt MapLibre sie selbst ein */
   if (at) setTimeout(() => { at.classList.remove('maplibregl-compact-show'); at.removeAttribute('open'); }, 5000);
-  /* 2. Straßen */
-  try { ROADS = await DL.roads.then(parseJSON); } catch (e) { fail(e); return; }
-  map.getSource('roads').setData(ROADS); IDX = null;
-  $('lht').textContent = 'Gefahrstellen werden geladen …';
   map.once('idle', () => mark('gfm-map'));
-  /* 3. Gefahrstellen */
-  try { HZ = await DL.hz.then(parseJSON); } catch (e) { fail(e); return; }
-  BAU.saved = (META && META.erstellt || '').slice(0, 10);
-  if (BAU.live) mergeBau(); else { map.getSource('hz').setData(HZ); setBauPt(); }
-  TOT = {}; IDX = null; render(); if ($('q').value.trim().length >= 2 && document.activeElement === $('q')) renderRes();
-  map.once('idle', () => { $('lh').hidden = true; mark('gfm-hz'); });
+  /* 3. Gefahrstellen der Start-Themen */
+  await Promise.all(start);
+  /* Messpunkt „erstes Bild“: Straßen und Start-Thema sind gezeichnet (docs/performance-s6.md) */
+  const drawn = () => { if (map.isSourceLoaded('roads') && map.isSourceLoaded('hz')) { mark('gfm-bild'); map.off('render', drawn); } };
+  map.on('render', drawn);
+  /* erst jetzt Schrift laden (idle wartet auch auf die Schrift, darum nicht erst nach idle) */
+  firstDone();
+  map.once('idle', () => { mark('gfm-hz'); wohnCheck(); });
+  map.on('moveend', wohnCheck);
 });
+
+/* ---------- Gefahrstellen je Kategorie nachladen ----------
+   HZK: geladene Kategorien, HZ: alle geladenen zusammen (Quelle „hz“). Zählungen für nicht geladene Kategorien
+   kommen aus meta.json (anzahl_bezirk), die Suche nutzt dafür suche.json. */
+const HZK = {}, HZL = {};
+let hzBusy = 0;
+const hzOf = (id, m = META) => { const g = wOf(id); return g && m && m.teile ? g.k.filter(k => m.teile.includes(k)) : []; };
+function needHz(m = META) { return S.mode === 'gefahr' || S.pgHz ? [...new Set(S.on.flatMap(id => hzOf(id, m)))] : []; }
+function loadHz(k) {
+  if (HZL[k]) return HZL[k];
+  hzBusy++; hzHint();
+  HZL[k] = (HZB[k] || getBytes('data/hz/' + k + '.json', 'h' + k)).then(parseJSON).then(d => {
+    HZK[k] = d.features;
+    if (k === 'bau' && d.erstellt) BAU.saved = d.erstellt.slice(0, 10);
+    if (k === 'bau' || k === 'abau') mergeBau();
+    hzChanged();
+  }).catch(e => {
+    delete HZL[k]; delete HZB[k]; render();
+    const off = typeof navigator !== 'undefined' && navigator.onLine === false;
+    const el = $('lht'); if (el) { $('lh').hidden = false; el.textContent = off ? 'Offline: Dieses Thema ist noch nicht gespeichert. Mit Internet einmal öffnen, dann geht es auch offline.' : 'Daten konnten nicht geladen werden (' + e.message + ').'; }
+  }).finally(() => { hzBusy--; hzHint(); });
+  return HZL[k];
+}
+/* Ladehinweis, solange Gefahrstellen geladen werden */
+function hzHint() {
+  const lh = $('lh'); if (!lh || !$('lht')) return;
+  if (hzBusy > 0) { lh.hidden = false; $('lht').textContent = 'Gefahrstellen werden geladen …'; }
+  else if (map) map.once('idle', () => { if (!hzBusy && !/nicht (geladen|gespeichert)/.test($('lht').textContent)) lh.hidden = true; });
+}
+function hzChanged() {
+  if (!HZ) return;
+  HZ.features = [].concat(...Object.values(HZK));
+  if (map && map.getSource('hz')) { map.getSource('hz').setData(HZ); setBauPt(); }
+  TOT = {}; IDX = null; render();
+  if ($('q').value.trim().length >= 2 && document.activeElement === $('q')) renderRes();
+}
+
+/* ---------- Straßen: Hauptstraßen sofort, Wohnstraßen bei Bedarf ---------- */
+const WOHN_Z = 12.5;
+let ROADM = null, ROADW = null, wohnLoading = null;
+function setRoads() {
+  if (!ROADM || !map) return;
+  ROADS = FC(ROADW ? ROADM.concat(ROADW) : ROADM);
+  map.getSource('roads').setData(ROADS); IDX = null;
+}
+function loadWohn() {
+  wohnLoading = wohnLoading || getJSON('data/roads_wohn.json', 'w').then(d => {
+    ROADW = d.features; setRoads();
+    if ($('q').value.trim().length >= 2 && document.activeElement === $('q')) renderRes();
+  }).catch(() => { wohnLoading = null; });
+  return wohnLoading;
+}
+/* Wohnstraßen braucht es nah herangezoomt, für Tempo und Einbahnstraßen */
+function wohnCheck() {
+  if (wohnLoading || !map || !ROADM) return;
+  if ((map.getZoom && map.getZoom() >= WOHN_Z) || (S.mode === 'gefahr' && S.on.some(id => id === 'tempo' || id === 'einbahn'))) loadWohn();
+}
 
 /* Welche Kartenebenen gehören zu welchem Thema */
 function layersFor(id) {
@@ -578,7 +655,8 @@ function loadUnf() {
 
 /* ---------- Baustellen live: Stadt München (WFS) und Autobahn GmbH ----------
    Startet, sobald das Thema Baustellen an ist, und blockiert den Start nicht. Beide Server erlauben CORS.
-   Bei Fehler oder nach 6 Sekunden bleiben die gespeicherten Baustellen aus hazards.json. */
+   Bei Fehler oder nach 6 Sekunden bleiben die gespeicherten Baustellen aus data/hz/bau.json und abau.json.
+   Der Service Worker speichert diese Abrufe nie (fremde Server), „live“ heißt also immer: gerade geladen. */
 const BAU_CITY = 'https://geoportal.muenchen.de/geoserver/mor_wfs/ows?service=WFS&version=1.1.0&request=GetFeature&typeName=mor_wfs:baustellen_opendata&outputFormat=application/json&srsName=EPSG:4326' +
   '&propertyName=shape,strasse_hausnr,beschreibung,beeintraechtigung,beginn_datum_kombiniert,ende_datum_kombiniert&CQL_FILTER=' + encodeURIComponent("art='Baumaßnahme'");
 const BAU_AB = ['A8', 'A9', 'A92', 'A94', 'A95', 'A96', 'A99', 'A995'];
@@ -626,28 +704,27 @@ function loadBauLive() {
   bauLoading = Promise.all([city, ab]).then(([c, a]) => {
     BAU.live = {city: c, ab: a}; BAU.t = new Date();
     BAU.state = c || a.some(x => x.f) ? 'live' : 'saved';
-    if (HZ) mergeBau(); else renderBau();
+    if (HZK.bau && HZK.abau) { mergeBau(); hzChanged(); } else renderBau();
   });
   return bauLoading;
 }
 /* Gespeicherte Baustellen durch die live geladenen ersetzen (je Quelle nur, wenn der Abruf geklappt hat) */
 function mergeBau() {
-  if (!HZ || !BAU.live || BAU.merged) return;
+  if (!HZK.bau || !HZK.abau || !BAU.live || BAU.merged) return;
   const {city, ab} = BAU.live, okA = ab.filter(x => x.f).map(x => x.a);
   const abOf = n => (/^(A\d+)\b/.exec(n || '') || [])[1];
   const keep = f => { const k = f.properties.k; return k === 'bau' ? !city : k === 'abau' ? !okA.includes(abOf(f.properties.n)) : true; };
   const add = [...(city || []), ...ab.flatMap(x => x.f || [])];
   for (const f of add) { const z = bezirkId(anchor(f.geometry)); if (z) f.properties.z = z; }
-  HZ.features = HZ.features.filter(keep).concat(add);
-  BAU.merged = true; BAU.v++; TOT = {}; IDX = null;
-  map.getSource('hz').setData(HZ); setBauPt();
-  render();
+  for (const k of ['bau', 'abau']) HZK[k] = HZK[k].filter(keep).concat(add.filter(f => f.properties.k === k));
+  BAU.merged = true; BAU.v++;
 }
-function setBauPt() { map.getSource('baupt').setData(FC(HZ.features.filter(f => f.properties.k === 'bau').map(f => ({type: 'Feature', geometry: {type: 'Point', coordinates: anchor(f.geometry)}, properties: f.properties})))); }
+function setBauPt() { if (map) map.getSource('baupt').setData(FC(HZ.features.filter(f => f.properties.k === 'bau').map(f => ({type: 'Feature', geometry: {type: 'Point', coordinates: anchor(f.geometry)}, properties: f.properties})))); }
 /* Stand der Baustellen im Blatt: live mit Uhrzeit oder gespeichert mit Datum */
 function bauStand() {
   if (BAU.state === 'loading') return {cls: 'load', t: 'Lade aktuelle Baustellen …'};
   const saved = BAU.saved ? `${fmtDay(BAU.saved)} (gespeichert)` : 'gespeichert';
+  if (BAU.state !== 'live' && !HZK.bau && !HZL.bau) return {cls: '', t: 'Keine Verbindung, Baustellen sind noch nicht gespeichert.'};
   if (BAU.state !== 'live') return {cls: '', t: `Stand: ${saved}`};
   const hm = `heute ${pad(BAU.t.getHours())}:${pad(BAU.t.getMinutes())}, live`;
   const city = !!BAU.live.city, abOk = BAU.live.ab.filter(x => x.f).length, abAll = abOk === BAU_AB.length;
@@ -772,6 +849,8 @@ function apply() {
   if (hzOn && S.on.includes('unfall') && !UNF) loadUnf();
   if (hzOn && S.on.includes('dichte') && !DICHTE) loadDichte();
   if (hzOn && S.on.includes('bau')) loadBauLive();
+  for (const k of needHz()) loadHz(k);
+  wohnCheck();
   for (const g of W) for (const l of layersFor(g.id)) if (map.getLayer(l)) map.setLayoutProperty(l, 'visibility', hzOn && S.on.includes(g.id) ? 'visible' : 'none');
   /* zuletzt gewähltes Thema oben */
   if (LAST && S.on.includes(LAST) && map.moveLayer) { for (const l of layersFor(LAST)) { const L = map.getLayer(l); if (L && L.type !== 'fill') map.moveLayer(l, 'mask'); } LAST = null; }
@@ -812,7 +891,7 @@ function anchor(g) { return g.type === 'Point' ? g.coordinates : g.type === 'Lin
 let TOT = {};
 function totals() {
   if (!HZ || !META) return {};
-  const key = S.bez + '|' + S.utyp.join() + '|' + (UNF ? 1 : 0) + '|' + bauDay() + '|' + BAU.v;
+  const key = S.bez + '|' + S.utyp.join() + '|' + (UNF ? 1 : 0) + '|' + bauDay() + '|' + BAU.v + '|' + Object.keys(HZK).join();
   if (TOT.key === key) return TOT.v;
   const n = {}, day = bauDay();
   for (const f of HZ.features) {
@@ -822,7 +901,10 @@ function totals() {
     n[p.k] = (n[p.k] || 0) + 1;
   }
   const v = {};
-  for (const g of W) v[g.id] = g.k.length ? g.k.reduce((a, k) => a + (n[k] || 0), 0) : null;
+  /* Nicht geladene Kategorien: Anzahl aus dem Index; Baustellen erst geladen (hängen vom Tag und vom Live-Abruf ab) */
+  const AB = META.anzahl_bezirk || {};
+  const cnt = k => HZK[k] ? n[k] || 0 : k === 'bau' || k === 'abau' ? null : !AB[k] ? 0 : S.bez ? AB[k][S.bez] || 0 : Object.values(AB[k]).reduce((a, b) => a + b, 0);
+  for (const g of W) { const c = g.k.map(cnt); v[g.id] = g.k.length && !c.includes(null) ? c.reduce((a, b) => a + b, 0) : null; }
   v.einbahn = S.bez ? null : META.anzahl.einbahn;
   v.tempo = null;  /* Tempo ist eine Straßenfärbung, keine Anzahl */
   v.unfall = UNF && !S.bez ? UNF.rows.filter(r => S.utyp.includes(r[8])).length : null;
@@ -979,10 +1061,20 @@ $('cx').onclick = hide;
 
 /* ---------- Suche: Bezirke, Straßen, Gefahrstellen (gruppiert) ---------- */
 let IDX = null, HITS = [], ACT = -1;
+let SUCHE = null, sucheLoading = null;
+function loadSuche() {
+  sucheLoading = sucheLoading || getJSON('data/suche.json', 's').then(d => { SUCHE = d; IDX = null; if ($('q').value.trim().length >= 2) renderRes(); }).catch(() => { sucheLoading = null; });
+  return sucheLoading;
+}
 function buildIdx() {
   const st = new Map(), hz = new Map();
   if (ROADS) ROADS.features.forEach((f, i) => { const n = f.properties.n; if (!n) return; const k = norm(n); let e = st.get(k); if (!e) st.set(k, e = {n, ids: []}); e.ids.push(i); });
-  (HZ ? HZ.features : []).forEach((f, i) => { const p = f.properties; if (!p.n || HIDDEN.has(p.k)) return; const key = norm(p.n) + '|' + p.k; let e = hz.get(key); if (!e) hz.set(key, e = {n: p.n, k: p.k, s: norm(p.n), ids: []}); e.ids.push(i); });
+  /* Gefahrstellen: geladene Kategorien aus den Daten, die übrigen aus suche.json (Name, Anzahl, Linie) */
+  for (const k of (META.teile || [])) {
+    if (HIDDEN.has(k)) continue;
+    if (HZK[k]) for (const f of HZK[k]) { const p = f.properties; if (!p.n) continue; const key = norm(p.n) + '|' + k; let e = hz.get(key); if (!e) hz.set(key, e = {n: p.n, k, s: norm(p.n), cnt: 0, line: /Line/.test(f.geometry.type)}); e.cnt++; }
+    else for (const [n, cnt, line] of ((SUCHE || {})[k] || [])) hz.set(norm(n) + '|' + k, {n, k, s: norm(n), cnt, line: !!line});
+  }
   IDX = {bz: META.bezirke.map(b => ({z: b[0], n: b[1], s: norm(b[1])})), st: [...st].map(([s, e]) => ({...e, s})), hz: [...hz.values()]};
 }
 function find(q) {
@@ -996,6 +1088,8 @@ function renderRes() {
   const q = $('q').value.trim(), res = $('res');
   $('qx').hidden = !q;
   if (q.length < 2 || !META) { res.innerHTML = ''; HITS = []; $('q').setAttribute('aria-expanded', 'false'); return; }
+  if (!SUCHE) loadSuche();
+  if (!ROADW) loadWohn();
   if (!IDX) buildIdx();
   HITS = find(q); ACT = -1;
   const T = {b: 'Bezirke', s: 'Straßen', h: 'Gefahrstellen'}; let last = '', h = '';
@@ -1004,7 +1098,7 @@ function renderRes() {
     let sub, dot;
     if (x.t === 'b') { sub = 'Stadtbezirk'; dot = '<i class="sq" style="--c:var(--acc)"></i>'; }
     else if (x.t === 's') { sub = 'Straße'; dot = '<i class="sq" style="--c:var(--mute)"></i>'; }
-    else { const c = C[x.k] || C.beleg; sub = c.t + (x.ids.length > 1 ? ` · ${x.ids.length} ${/Line/.test(HZ.features[x.ids[0]].geometry.type) ? 'Abschnitte' : 'Stellen'}` : ''); dot = `<i style="--c:${c.c}"></i>`; }
+    else { const c = C[x.k] || C.beleg; sub = c.t + (x.cnt > 1 ? ` · ${nf(x.cnt)} ${x.line ? 'Abschnitte' : 'Stellen'}` : ''); dot = `<i style="--c:${c.c}"></i>`; }
     h += `<li class="hit" role="option" id="hit${i}" data-i="${i}">${dot}<span>${esc(x.n)}</span><small>${esc(sub)}</small></li>`;
   });
   res.innerHTML = h || '<li class="none">Keine Treffer</li>';
@@ -1015,7 +1109,7 @@ function bboxOf(geoms) {
   for (const g of geoms) { const c = g.coordinates.flat(Infinity); for (let i = 0; i < c.length; i += 2) { x0 = Math.min(x0, c[i]); x1 = Math.max(x1, c[i]); y0 = Math.min(y0, c[i + 1]); y1 = Math.max(y1, c[i + 1]); } }
   return [[x0, y0], [x1, y1]];
 }
-function pick(i) {
+async function pick(i) {
   const x = HITS[i]; if (!x) return;
   $('res').innerHTML = ''; $('q').value = x.n; $('qx').hidden = false; $('q').blur(); $('q').setAttribute('aria-expanded', 'false');
   hintSeen();
@@ -1025,7 +1119,9 @@ function pick(i) {
     hide(); const gs = x.ids.map(i => ROADS.features[i].geometry); setSel(gs);
     map.fitBounds(bboxOf(gs), {padding: fitPad(), maxZoom: 17}); return;
   }
-  const fs = x.ids.map(i => HZ.features[i]), w0 = W.find(g => g.k.includes(x.k));
+  await loadHz(x.k);
+  const fs = (HZK[x.k] || []).filter(f => f.properties.n === x.n), w0 = W.find(g => g.k.includes(x.k));
+  if (!fs.length) return;
   if (S.mode !== 'gefahr') setMode('gefahr');
   if (w0 && !S.on.includes(w0.id)) toggleTopic(w0.id, true);
   show(fs[0].properties, midOf(fs[0].geometry)); setSel(fs.map(f => f.geometry));
@@ -1091,4 +1187,16 @@ renderSpeeds();
 
 render(); pgScale(); setSheet(S.mode === 'pruef' ? (S.pg ? 'half' : 'full') : 'peek');
 if (S.mode === 'pruef') loadPGIndex();
+
+/* ---------- Offline: Service Worker (sw.js) speichert App-Hülle und zuletzt genutzte Daten ----------
+   Erst nach dem Laden der Seite anmelden, damit er dem Start keine Leitung wegnimmt. In der Vorschau
+   (eingebettet, ohne Service Worker) schlägt die Anmeldung still fehl, die App läuft dann wie bisher. */
+if (typeof navigator !== 'undefined' && navigator.serviceWorker && window.addEventListener) {
+  /* Beim ersten Besuch lädt die Seite ihre Daten, bevor der Service Worker läuft: ihm danach sagen, was gespeichert werden soll */
+  const loaded = () => performance.getEntriesByType('resource').map(r => r.name).filter(u => u.startsWith(base) && /\/(data|fonts)\/[^?#]+\.json$/.test(u));
+  const reg = () => { try { navigator.serviceWorker.register('sw.js').then(() => navigator.serviceWorker.ready).then(r => { if (r.active) r.active.postMessage({cache: loaded()}); }).catch(() => {}); } catch (e) {} };
+  if (document.readyState === 'complete') reg(); else window.addEventListener('load', reg);
+  /* Wieder online: Themen nachladen, die offline nicht gespeichert waren */
+  window.addEventListener('online', () => { if (META) apply(); });
+}
 }
