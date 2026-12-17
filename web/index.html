@@ -85,8 +85,15 @@
 <!-- Optionen je Thema: werden beim Anzeigen unter das jeweilige Thema gehängt -->
 <div id="opts" hidden>
  <div id="opt-tempo" class="opt">
-  <div class="row" id="speeds"></div>
-  <p class="note">Farbe auf der Straße = erlaubtes Tempo laut Kartendaten. Grün getönt: amtliche Tempo-30-Zonen.</p>
+  <div id="speeds" class="spseg" role="group" aria-label="Tempo auswählen"></div>
+  <ul id="spleg" class="spleg" aria-label="Legende: Farbe der Straße = erlaubtes Tempo"></ul>
+  <p class="note">Laut Kartendaten, teils vom Schild auf Fotos. Straße antippen zeigt die Quelle. Schilder vor Ort gehen vor.</p>
+ </div>
+ <div id="opt-rvl" class="opt">
+  <p class="note">In Wohnvierteln gilt fast an jeder Ecke rechts vor links. <span id="rvlb"></span></p>
+ </div>
+ <div id="opt-stop" class="opt">
+  <p class="note">Nur sicher auf Straßenfotos erkannte Schilder, es gibt mehr. München hat für eine Großstadt wenige Stoppschilder.</p>
  </div>
  <div id="opt-kinder" class="opt">
   <div class="row"><label class="sel">Tag <input type="date" id="kday"></label><label class="sel">Uhrzeit <input type="range" id="khour" min="5" max="21" step="1"> <output id="khout"></output></label></div>
@@ -94,8 +101,8 @@
   <p class="note">Geschätzt: 300 m um Schulen und Kitas, stärker zu den Zeiten mit den meisten Kinderunfällen (Destatis). Schulferien Bayern berücksichtigt.</p>
  </div>
  <div id="opt-bau" class="opt">
-  <label class="sel">Stand am <input type="date" id="bday"></label>
-  <p class="note">Stadt München (täglich aktualisiert) und Autobahn GmbH.</p>
+  <p id="baustand" class="baustand" role="status">Stand: gespeichert</p>
+  <p class="note">Heute gültige Baustellen der Stadt München und der Autobahn GmbH.</p>
  </div>
  <div id="opt-unfall" class="opt">
   <div class="row" id="utyp"></div>

@@ -6,7 +6,7 @@ const C = {
   spielf:{t:'Spielstraße (amtliche Fläche)',c:'#6a45d9',why:'Verkehrsberuhigter Bereich laut Mobilitätsreferat der Stadt München.',tip:'Schrittgeschwindigkeit, Fußgänger nicht behindern (Zeichen 325.1). Beim Verlassen des Bereichs alle anderen vorlassen (§ 10 StVO).'},
   einbahn:{t:'Einbahnstraße',c:'#8e3cc4',why:'Nur in Pfeilrichtung befahrbar.',tip:'Auf das blaue Pfeilschild achten (Zeichen 220). Radfahrer dürfen oft entgegenkommen (Zusatzzeichen „Radverkehr frei“): beim Abbiegen auch gegen die Fahrtrichtung schauen. Linksabbiegen aus der Einbahnstraße: weit links einordnen (§ 9 Abs. 1 StVO).'},
   tempo:{t:'Tempolimit',c:'#7a52cc',why:'Erlaubtes Höchsttempo laut Kartendaten.',tip:'Wo kein Schild steht, gilt innerorts 50 km/h (§ 3 Abs. 3 StVO). In Tempo-30-Zonen gilt grundsätzlich rechts vor links (§ 45 Abs. 1c StVO). Schilder vor Ort gehen vor.'},
-  t30zone:{t:'Tempo-30-Zone (amtlich)',c:'#37b24d',why:'Tempo-30-Zone laut Stadt München.',tip:'Höchstens 30 km/h bis zum Zonenende (Zeichen 274.1 und 274.2). An Kreuzungen gilt grundsätzlich rechts vor links, Ampeln gibt es nur ausnahmsweise (§ 45 Abs. 1c StVO).'},
+  t30zone:{t:'Tempo-30-Zone (amtlich)',c:'#2060d0',why:'Tempo-30-Zone laut Stadt München.',tip:'Höchstens 30 km/h bis zum Zonenende (Zeichen 274.1 und 274.2). An Kreuzungen gilt grundsätzlich rechts vor links, Ampeln gibt es nur ausnahmsweise (§ 45 Abs. 1c StVO).'},
   schule:{t:'Schule',c:'#c2287f',why:'Schule in der Nähe.',tip:'Morgens zwischen 7 und 8 Uhr und mittags mit vielen Kindern rechnen, die plötzlich zwischen Autos auf die Straße laufen. Oft gilt Tempo 30. Hält ein Schulbus mit Warnblinker an der Haltestelle: nur mit Schrittgeschwindigkeit vorbei, auch im Gegenverkehr auf derselben Fahrbahn (§ 20 Abs. 4 StVO).'},
   kita:{t:'Kita',c:'#c2287f',why:'Kindertageseinrichtung (Liste der Stadt München).',tip:'Bring- und Abholzeiten morgens und nachmittags: Eltern halten in zweiter Reihe, kleine Kinder sind schwer zu sehen.'},
   spielplatz:{t:'Spielplatz',c:'#b5418f',why:'Spielplatz in der Nähe.',tip:'Mit Kindern rechnen, die einem Ball hinterherlaufen. Langsam und bremsbereit.'},
@@ -49,13 +49,13 @@ const C = {
 /* Themen-Gruppen für „Alle Themen“. Neue W-Einträge ohne bekanntes g landen in „Weitere“. */
 const GROUPS = [['vorfahrt', 'Vorfahrt & Kreuzungen'], ['strasse', 'Straßenarten & Regeln'], ['fuss', 'Fußgänger & Kinder'], ['tram', 'Tram & Bahn'], ['schnell', 'Schnellstraße'], ['aktuell', 'Aktuell & Unfälle'], ['weitere', 'Weitere']];
 /* Haupt-Chips (Prüfungsklassiker), immer sichtbar */
-const TOP = ['rvl', 'stop', 'vorfahrt', 'kreisel', 'einbahn', 'spiel'];
+const TOP = ['rvl', 'stop', 'tempo', 'kreisel', 'einbahn', 'spiel'];
 /* Themen: jedes fasst eine oder mehrere Kategorien zusammen. s = kurzer Name für den Chip, g = Gruppe */
 const W = [
   {id:'rvl',t:'Rechts vor links',c:'#1c6fd1',k:['rvl'],q:'est',g:'vorfahrt'},
   {id:'spiel',t:'Spielstraßen',c:'#6a45d9',k:['spiel','spielf'],q:'amt',g:'strasse'},
   {id:'einbahn',t:'Einbahnstraßen',c:'#8e3cc4',k:[],q:'osm',g:'strasse'},
-  {id:'tempo',t:'Tempolimits',c:'#7a52cc',k:['t30zone'],q:'osm',g:'strasse'},
+  {id:'tempo',t:'Tempolimits',s:'Tempo',c:'#7a52cc',k:['t30zone'],q:'osm',g:'strasse'},
   {id:'kinder',t:'Kinder, Schulen, Kitas',c:'#c2287f',k:['schule','kita','spielplatz','kinderschild'],q:'osm',g:'fuss'},
   {id:'zebra',t:'Zebrastreifen',c:'#b03a82',k:['zebra'],q:'teil',g:'fuss'},
   {id:'ampel',t:'Ampeln',c:'#2b7bb9',k:['ampel'],q:'osm',g:'vorfahrt'},
@@ -63,7 +63,7 @@ const W = [
   {id:'rad',t:'Fahrradstraßen',c:'#6f52d0',k:['fahrrad'],q:'amt',g:'strasse'},
   {id:'bue',t:'Bahnübergänge',c:'#a8460a',k:['bue'],q:'est',g:'tram'},
   {id:'kreisel',t:'Kreisverkehre',c:'#4a5ce2',k:['kreisel','minikreisel'],q:'osm',g:'vorfahrt'},
-  {id:'vorfahrt',t:'Vorfahrt-Schilder',s:'Vorfahrt',c:'#1a64c0',k:['vfa','vfs','vorfahrt'],q:'foto',g:'vorfahrt'},
+  {id:'vorfahrt',t:'Vorfahrtstraßen',c:'#1a64c0',k:['vorfahrt'],q:'teil',g:'vorfahrt'},
   {id:'stop',t:'Stoppschilder',c:'#d42020',k:['stop'],q:'foto',g:'vorfahrt'},
   {id:'schnell',t:'Tunnel & Auffahrten',c:'#0b7285',k:['tunnel','auffahrt'],q:'osm',g:'schnell'},
   {id:'bus',t:'Bushaltestellen',c:'#b23a96',k:['bus'],q:'osm',g:'fuss'},
@@ -78,6 +78,9 @@ const W = [
   {id:'beleg',t:'Belegte Gefahrstellen',c:'#c8102e',k:['beleg','fsunfall','tuev'],q:'rech',g:'aktuell'},
   {id:'dichte',t:'Häufige Prüfungsstraßen',c:'#2b8a3e',k:[],q:'est',g:'aktuell'}
 ];
+/* Nicht angezeigt (Daten bleiben in hazards.json): „Vorfahrt gewähren“ (Zeichen 205, ~3.700) und
+   „Vorfahrtstraße“-Schilder (Zeichen 306, ~3.200) stehen an fast jeder Hauptstraßen-Einmündung, als Übungsziel taugen sie nicht. */
+const HIDDEN = new Set(['vfa', 'vfs']);
 /* Wie verlässlich ist eine Ebene? Sichtbar am Thema nur bei „geschätzt“ und „lückenhaft“, alles im Dialog „Über die App & Daten“ */
 const QD = {
   amt:['Amtlich','#0b6e4f','Daten der Stadt München oder der Statistischen Ämter.'],
@@ -88,7 +91,18 @@ const QD = {
   rech:['Recherche','#d7263d','Einzeln belegt, mit Quelle.']
 };
 const QHINT = {est: 'geschätzt', teil: 'lückenhaft'};
-const SPEEDS = [[10,'≤ 20','#7048e8'],[30,'30','#37b24d'],[40,'40','#94d82d'],[50,'50','#fab005'],[60,'60–70','#f76707'],[80,'≥ 80','#e03131']];
+/* Tempo: vier Stufen statt acht Werte, damit man auf dem Handy 30 und 50 sofort auseinanderhält.
+   Farben farbenblind-tauglich (Blau/Orange für die häufigen 30 und 50), je eine Reihe für hell und dunkel.
+   Schrittgeschwindigkeit (≤ 10) zählt zu „≤ 20“, die seltene 40 (309 Abschnitte) zu „40–50“. Unbekannt grau. */
+const SPD = [
+  {id: '20', l: '≤ 20', d: 'Schrittgeschwindigkeit oder 20', c: ['#0f9a7a', '#0d8f78']},
+  {id: '30', l: '30', d: 'Tempo 30', c: ['#2060d0', '#4f8cf2']},
+  {id: '50', l: '40–50', d: 'meist 50, selten 40', c: ['#cc7a00', '#d28e05']},
+  {id: '60', l: '≥ 60', d: '60 bis 100, große Ausfallstraßen', c: ['#b62d8a', '#f59ac8']}
+];
+const SPD_NONE = ['#b4b9bf', '#5d6964'];
+/* Stufe eines Abschnitts aus dem Feld v (km/h): 0 = unbekannt */
+const SPD_BAND = ['step', ['coalesce', ['get', 'v'], 0], '0', 1, '20', 30, '30', 40, '50', 60, '60'];
 const UTYP = {1:'Fahrunfall',2:'Abbiegen',3:'Einbiegen / Kreuzen',4:'Fußgänger quert',5:'Ruhender Verkehr',6:'Längsverkehr',7:'Sonstiges'};
 const UART = {1:'Zusammenstoß mit anfahrendem/haltendem Fahrzeug',2:'Auffahren auf Vorausfahrenden',3:'Seitlicher Zusammenstoß gleiche Richtung',4:'Gegenverkehr',5:'Einbiegen / Kreuzen',6:'Zusammenstoß mit Fußgänger',7:'Aufprall auf Hindernis',8:'Abkommen rechts',9:'Abkommen links',0:'Sonstige Art'};
 const UKAT = {1:'tödlich',2:'schwer verletzt',3:'leicht verletzt'};
@@ -119,7 +133,6 @@ const RING = (() => { let p = ''; for (let i = 0; i < 3; i++) { const a0 = -Math
   p += `<polygon points="${poly([[x1 - t[0] * 5, y1 - t[1] * 5], [x1 + n[0] * 4.6, y1 + n[1] * 4.6], [x1 - n[0] * 4.6, y1 - n[1] * 4.6]])}" fill="#fff"/>`; } return p; })();
 const SIGNS = {
   z206: svg(`<polygon points="${ngon(8, 23, Math.PI / 8)}" fill="#fff"/><polygon points="${ngon(8, 21, Math.PI / 8)}" fill="#d42020"/><text x="24" y="28.3" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-weight="700" font-size="12.5" fill="#fff">STOP</text>`),
-  z205: svg(`<path d="M2 5H46L24 45Z" fill="#d42020" stroke="#fff" stroke-width="2" stroke-linejoin="round"/><path d="M11.5 10.5H36.5L24 33.5Z" fill="#fff"/>`),
   z306: svg(`<path d="M24 1 47 24 24 47 1 24Z" fill="#fff" stroke="#333" stroke-width="1.2"/><path d="M24 9.5 38.5 24 24 38.5 9.5 24Z" fill="#f5c400" stroke="#333" stroke-width="1"/>`),
   z102: WARN('<path d="M22.6 19.5h2.8v17h-2.8z M17 27.6h14v1.8H17z" fill="#111"/>'),
   rvlest: svg(`<circle cx="24" cy="24" r="14" fill="#1c6fd1" stroke="#fff" stroke-width="3"/><path d="M22.5 15.5h3v17h-3z M15.5 23h17v2h-17z" fill="#fff"/>`),
@@ -132,10 +145,10 @@ const SIGNS = {
 };
 /* Welche Kategorie zeigt welches Zeichen. pt = Punkte, ln = Linie (Symbol in der Mitte), fl = Fläche */
 /* Reihenfolge = Zeichenreihenfolge: Stopp liegt oben */
-const SIGN_OF = {rvl: ['case', ['to-boolean', ['get', 'b']], 'z102', 'rvlest'], zebra: 'z350', gruenpfeil: 'z720', minikreisel: 'z215', bue: 'z201', kinderschild: 'z136', vfs: 'z306', vfa: 'z205', stop: 'z206'};
+const SIGN_OF = {rvl: ['case', ['to-boolean', ['get', 'b']], 'z102', 'rvlest'], zebra: 'z350', gruenpfeil: 'z720', minikreisel: 'z215', bue: 'z201', kinderschild: 'z136', stop: 'z206'};
 const SIGN_LN = {kreisel: 'z215', spiel: 'z3251', vorfahrt: 'z306'}, SIGN_FL = {spielf: 'z3251'};
 /* Legende im Blatt: Thema → Zeichen */
-const SIGN_LEG = {stop: [['z206', 'Stopp']], vorfahrt: [['z205', 'Vorfahrt gewähren'], ['z306', 'Vorfahrtstraße']], rvl: [['z102', 'mit Warnschild'], ['rvlest', 'ohne Schild (geschätzt)']], kinder: [['z136', 'Warnschild Kinder']], bue: [['z201', 'Bahnübergang']], kreisel: [['z215', 'Kreisverkehr']], spiel: [['z3251', 'Spielstraße']], gruenpfeil: [['z720', 'Grünpfeil']], zebra: [['z350', 'Zebrastreifen']]};
+const SIGN_LEG = {stop: [['z206', 'Stopp']], vorfahrt: [['z306', 'Vorfahrtstraße']], rvl: [['z102', 'mit Warnschild'], ['rvlest', 'ohne Schild (geschätzt)']], kinder: [['z136', 'Warnschild Kinder']], bue: [['z201', 'Bahnübergang']], kreisel: [['z215', 'Kreisverkehr']], spiel: [['z3251', 'Spielstraße']], gruenpfeil: [['z720', 'Grünpfeil']], zebra: [['z350', 'Zebrastreifen']]};
 const signURL = id => 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(SIGNS[id]);
 function loadSigns(m) {
   return Promise.all(Object.keys(SIGNS).map(id => new Promise(res => {
@@ -159,13 +172,15 @@ const grpOf = w => GROUPS.some(g => g[0] === w.g) ? w.g : 'weitere';
 const mobile = () => matchMedia('(max-width: 860px)').matches;
 
 /* ---------- Zustand (im Browser gemerkt) ---------- */
-let S = {on: ['rvl'], speeds: [30], utyp: [2,3,4], bez: 0, pg: null, mode: 'gefahr', pgHz: false};
+let S = {on: ['rvl'], sp: 'all', utyp: [2,3,4], bez: 0, pg: null, mode: 'gefahr', pgHz: false};
 try { S = {...S, ...JSON.parse(localStorage.getItem('gfm3') || '{}')}; } catch (e) {}
 S.on = (S.on || []).filter(id => wOf(id));
 if (S.mode !== 'pruef') S.mode = 'gefahr';
 const saveS = () => { try { localStorage.setItem('gfm3', JSON.stringify(S)); } catch (e) {} };
 const now = new Date();
-$('kday').value = isoDay(now); $('bday').value = isoDay(now);
+$('kday').value = isoDay(now);
+/* Baustellen: immer der heutige Stand (live geladen, sonst gespeichert) */
+const bauDay = () => isoDay(new Date());
 $('khour').value = Math.min(21, Math.max(5, now.getHours()));
 
 let META = null, HZ = null, UNF = null, BAS = null, ROADS = null, PG = null;
@@ -206,11 +221,18 @@ function chipTopic(id) {
   if (!$('card').hidden) hide();
   saveS(); render(); apply();
 }
-$('speeds').innerHTML = SPEEDS.map(([v,l,c]) => `<button class="chip" data-v="${v}" aria-pressed="${S.speeds.includes(v)}"><i style="background:${c}"></i>${l}</button>`).join('');
+/* Tempo: Auswahl (eine Stufe oder alle) und Legende */
+if (!['all', ...SPD.map(x => x.id)].includes(S.sp)) S.sp = 'all';
+const spCol = (x, d = dark()) => x.c[d ? 1 : 0];
+function renderSpeeds() {
+  $('speeds').innerHTML = [{id: 'all', l: 'Alle'}, ...SPD].map(x => `<button data-sp="${x.id}" aria-pressed="${S.sp === x.id}"${x.c ? ` style="--c:${spCol(x)}"` : ''}>${x.c ? '<i></i>' : ''}${esc(x.l)}</button>`).join('');
+  $('spleg').innerHTML = SPD.map(x => `<li style="--c:${spCol(x)}"${S.sp !== 'all' && S.sp !== x.id ? ' class="off"' : ''}><i></i><b>${esc(x.l)}</b><span>${esc(x.d)}</span></li>`).join('') +
+    `<li style="--c:${SPD_NONE[dark() ? 1 : 0]}"${S.sp !== 'all' ? ' class="off"' : ''}><i></i><b>?</b><span>Unbekannt. Innerorts gilt ohne Schild 50.</span></li>` +
+    `<li class="zone"><i></i><b>Fläche</b><span>Amtliche Tempo-30-Zone</span></li>`;
+}
 $('speeds').addEventListener('click', e => {
-  const b = e.target.closest('button'); if (!b) return; const v = +b.dataset.v;
-  S.speeds = S.speeds.includes(v) ? S.speeds.filter(x => x !== v) : [...S.speeds, v];
-  b.setAttribute('aria-pressed', S.speeds.includes(v)); saveS(); apply();
+  const b = e.target.closest('button[data-sp]'); if (!b) return;
+  S.sp = b.dataset.sp; saveS(); renderSpeeds(); apply();
 });
 $('utyp').innerHTML = Object.entries(UTYP).map(([v,l]) => `<button class="chip" data-v="${v}" aria-pressed="${S.utyp.includes(+v)}">${esc(l)}</button>`).join('');
 $('utyp').addEventListener('click', e => {
@@ -254,6 +276,11 @@ function renderList() {
   });
   $('vl').innerHTML = li.join('') || '<li class="empty">Wähle oben ein Thema, z. B. Rechts vor links.</li>';
   for (const id of S.on) { const o = $('opt-' + id), host = document.querySelector(`.topics li[data-id="${id}"]`); if (o && host) host.appendChild(o); }
+  if (S.on.includes('bau')) renderBau();
+  if (S.on.includes('rvl')) {
+    const nb = HZ ? HZ.features.filter(f => f.properties.k === 'rvl' && f.properties.b && (!S.bez || f.properties.z === S.bez)).length : 0;
+    $('rvlb').textContent = nb ? `Größere Punkte (${nf(nb)}): Warnschild „Kreuzung“ (Zeichen 102) auf Fotos bestätigt.` : '';
+  }
 }
 $('vl').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
@@ -422,6 +449,7 @@ const mark = n => { try { performance.mark(n); } catch (e) {} };
 const w = (a, b) => ['interpolate', ['exponential', 1.6], ['zoom'], 11, a, 18, b];
 const meters = m => ['interpolate', ['exponential', 2], ['zoom'], 10, m * 1024 / 104500, 20, m * 1048576 / 104500];
 const FC = (features = []) => ({type: 'FeatureCollection', features});
+const spPaint = () => ['match', SPD_BAND, ...SPD.flatMap(x => [x.id, spCol(x)]), SPD_NONE[dark() ? 1 : 0]];
 const PGL = ['pg_fill', 'h_pg_zeit', 'h_pg_grenze', 'h_pg_grenze2', 'h_pg_start'];
 
 if (map) map.on('load', async () => {
@@ -442,13 +470,13 @@ if (map) map.on('load', async () => {
   add({id: 'river', type: 'line', source: 'base', filter: ['==', ['get', 'k'], 'river'], paint: {'line-color': P.water, 'line-width': w(1.5, 8)}});
   add({id: 'rail', type: 'line', source: 'base', filter: ['==', ['get', 'k'], 'rail'], paint: {'line-color': P.rail, 'line-width': w(0.8, 3), 'line-dasharray': [4, 2]}});
   /* Flächen unter den Straßen */
-  for (const k of ['t30zone', 'fuzo', 'spielf', 'bau']) add({id: 'h_' + k, type: 'fill', source: 'hz', filter: ['==', ['get', 'k'], k], paint: {'fill-color': C[k].c, 'fill-opacity': k === 't30zone' ? .12 : .35, 'fill-outline-color': C[k].c}});
+  for (const k of ['t30zone', 'fuzo', 'spielf', 'bau']) add({id: 'h_' + k, type: 'fill', source: 'hz', filter: ['==', ['get', 'k'], k], paint: {'fill-color': C[k].c, 'fill-opacity': k === 't30zone' ? .08 : .35, 'fill-outline-color': C[k].c}});
   add({id: 'kids', type: 'circle', source: 'hz', filter: ['match', ['get', 'k'], ['schule', 'kita'], true, false], paint: {'circle-radius': meters(300), 'circle-color': C.schule.c, 'circle-opacity': .12, 'circle-blur': .6}});
   /* Straßen wie in Google Maps: Hülle + Füllung je Klasse */
   const cls = (a, b, c, d, e) => ['match', ['get', 'c'], [0, 1], a, 2, b, 3, c, 4, d, e];
   add({id: 'rcase', type: 'line', source: 'roads', layout: {'line-cap': 'round', 'line-join': 'round'}, paint: {'line-color': P.case, 'line-width': ['interpolate', ['exponential', 1.6], ['zoom'], 11, cls(2.6, 2.2, 1.8, 1.4, .8), 18, cls(28, 24, 20, 17, 14)]}});
   add({id: 'road', type: 'line', source: 'roads', layout: {'line-cap': 'round', 'line-join': 'round'}, paint: {'line-color': cls(P.mway, P.major, P.major, P.sec, P.minor), 'line-width': ['interpolate', ['exponential', 1.6], ['zoom'], 11, cls(1.8, 1.5, 1.2, 1, .5), 18, cls(24, 20, 17, 14, 11)], 'line-opacity': ['case', ['==', ['get', 't'], 1], .5, 1]}});
-  add({id: 'speed', type: 'line', source: 'roads', layout: {'line-cap': 'round', visibility: 'none'}, paint: {'line-color': ['step', ['coalesce', ['get', 'v'], 0], '#adb5bd', 10, '#7048e8', 30, '#37b24d', 40, '#94d82d', 50, '#fab005', 60, '#f76707', 80, '#e03131'], 'line-width': w(1.5, 9)}});
+  add({id: 'speed', type: 'line', source: 'roads', layout: {'line-cap': 'round', visibility: 'none', 'line-sort-key': ['case', ['==', SPD_BAND, '0'], 0, 1]}, paint: {'line-color': spPaint(), 'line-width': ['interpolate', ['exponential', 1.6], ['zoom'], 11, ['case', ['==', SPD_BAND, '0'], 1, 1.6], 18, ['case', ['==', SPD_BAND, '0'], 5, 9]], 'line-opacity': ['case', ['==', SPD_BAND, '0'], .7, 1]}});
   add({id: 'oneway', type: 'line', source: 'roads', filter: ['!=', ['coalesce', ['get', 'o'], 0], 0], layout: {visibility: 'none', 'line-cap': 'round'}, paint: {'line-color': C.einbahn.c, 'line-width': w(1.5, 7), 'line-opacity': .8}});
   add({id: 'oneway-arrow', type: 'symbol', source: 'roads', minzoom: 14.5, filter: ['!=', ['coalesce', ['get', 'o'], 0], 0], layout: {visibility: 'none', 'symbol-placement': 'line', 'symbol-spacing': 90, 'text-field': ['case', ['==', ['get', 'o'], 1], '→', '←'], 'text-font': ['NotoSansMedium'], 'text-size': 16, 'text-keep-upright': false, 'text-allow-overlap': true}, paint: {'text-color': '#ffffff', 'text-halo-color': C.einbahn.c, 'text-halo-width': 2}});
   /* Linien-Gefahrstellen */
@@ -474,10 +502,13 @@ if (map) map.on('load', async () => {
   /* Haltestellen: Punkt umso größer, je öfter Bus bzw. Tram fahren (Takt laut MVV-Fahrplan, Feld tph) */
   const takt = ['interpolate', ['linear'], ['coalesce', ['get', 'tph'], 4], 2, .75, 6, 1, 20, 1.6];
   const rad = (k, stops) => ['interpolate', ['linear'], ['zoom'], ...stops.flatMap(([z, r]) => [z, k === 'bus' || k === 'tramhalt' ? ['*', r, takt] : r])];
-  for (const k of ['spielplatz', 'bus', 'ampel', 'zebra', 'kita', 'schule', 'rvl', 'stop', 'tramx', 'tramhalt', 'bue', 'minikreisel', 'beruhigung', 'fuzo_pt', 'vfa', 'vfs', 'kinderschild', 'engstelle', 'gruenpfeil', 'abbiegen', 'busfahrbahn']) {
+  /* Rechts vor links: Kreuzungen mit Warnschild (Zeichen 102, Feld b) größer und oben, auch herausgezoomt */
+  const rvlB = (a, b) => ['case', ['to-boolean', ['get', 'b']], b, a];
+  const RVL_PT = {'circle-color': C.rvl.c, 'circle-radius': ['interpolate', ['linear'], ['zoom'], 10, rvlB(1.6, 3), 12, rvlB(2.6, 4.5), 14, rvlB(4.5, 7)], 'circle-stroke-color': '#fff', 'circle-stroke-width': ['interpolate', ['linear'], ['zoom'], 10, rvlB(0, 1), 13, rvlB(1, 2)], 'circle-opacity': rvlB(.75, 1)};
+  for (const k of ['spielplatz', 'bus', 'ampel', 'zebra', 'kita', 'schule', 'rvl', 'stop', 'tramx', 'tramhalt', 'bue', 'minikreisel', 'beruhigung', 'fuzo_pt', 'kinderschild', 'engstelle', 'gruenpfeil', 'abbiegen', 'busfahrbahn']) {
     if (!C[k]) continue;
     /* auf jeder Zoomstufe sichtbar: herausgezoomt kleine Punkte, nah größere mit Rand */
-    add({id: 'h_' + k + '_pt', type: 'circle', source: 'hz', ...(SIGN_OF[k] ? {maxzoom: SIGNZ} : {}), filter: ['all', ['==', ['get', 'k'], k], ['==', ['geometry-type'], 'Point']], paint: k === 'vfa' ? {'circle-color': '#fff', 'circle-radius': ['interpolate', ['linear'], ['zoom'], 10, 1.8, 12, 2.8, 14, 4.5, 16, 7, 18, 10], 'circle-stroke-color': C.vfa.c, 'circle-stroke-width': ['interpolate', ['linear'], ['zoom'], 10, 1, 14, 2, 18, 3.5]} : {'circle-color': C[k].c, 'circle-radius': rad(k, [[10, 1.6], [12, 2.6], [14, 4.5], [16, 7], [18, 10]]), 'circle-stroke-color': '#fff', 'circle-stroke-width': ['interpolate', ['linear'], ['zoom'], 11, 0, 13, 1], 'circle-opacity': .9}});
+    add({id: 'h_' + k + '_pt', type: 'circle', source: 'hz', ...(SIGN_OF[k] ? {maxzoom: SIGNZ} : {}), ...(k === 'rvl' ? {layout: {'circle-sort-key': rvlB(0, 1)}} : {}), filter: ['all', ['==', ['get', 'k'], k], ['==', ['geometry-type'], 'Point']], paint: k === 'rvl' ? RVL_PT : {'circle-color': C[k].c, 'circle-radius': rad(k, [[10, 1.6], [12, 2.6], [14, 4.5], [16, 7], [18, 10]]), 'circle-stroke-color': '#fff', 'circle-stroke-width': ['interpolate', ['linear'], ['zoom'], 11, 0, 13, 1], 'circle-opacity': .9}});
   }
   /* Nah herangezoomt: Verkehrszeichen statt Punkten (Linien und Flächen bekommen das Zeichen zusätzlich) */
   const isz = ['interpolate', ['linear'], ['zoom'], SIGNZ, .8, 16, 1, 18, 1.25];
@@ -514,8 +545,8 @@ if (map) map.on('load', async () => {
   map.once('idle', () => mark('gfm-map'));
   /* 3. Gefahrstellen */
   try { HZ = await DL.hz.then(parseJSON); } catch (e) { fail(e); return; }
-  map.getSource('hz').setData(HZ);
-  map.getSource('baupt').setData(FC(HZ.features.filter(f => f.properties.k === 'bau').map(f => ({type: 'Feature', geometry: {type: 'Point', coordinates: anchor(f.geometry)}, properties: f.properties}))));
+  BAU.saved = (META && META.erstellt || '').slice(0, 10);
+  if (BAU.live) mergeBau(); else { map.getSource('hz').setData(HZ); setBauPt(); }
   TOT = {}; IDX = null; render(); if ($('q').value.trim().length >= 2 && document.activeElement === $('q')) renderRes();
   map.once('idle', () => { $('lh').hidden = true; mark('gfm-hz'); });
 });
@@ -542,6 +573,87 @@ function loadUnf() {
   }).catch(() => { unfLoading = null; });
   return unfLoading;
 }
+
+/* ---------- Baustellen live: Stadt München (WFS) und Autobahn GmbH ----------
+   Startet, sobald das Thema Baustellen an ist, und blockiert den Start nicht. Beide Server erlauben CORS.
+   Bei Fehler oder nach 6 Sekunden bleiben die gespeicherten Baustellen aus hazards.json. */
+const BAU_CITY = 'https://geoportal.muenchen.de/geoserver/mor_wfs/ows?service=WFS&version=1.1.0&request=GetFeature&typeName=mor_wfs:baustellen_opendata&outputFormat=application/json&srsName=EPSG:4326' +
+  '&propertyName=shape,strasse_hausnr,beschreibung,beeintraechtigung,beginn_datum_kombiniert,ende_datum_kombiniert&CQL_FILTER=' + encodeURIComponent("art='Baumaßnahme'");
+const BAU_AB = ['A8', 'A9', 'A92', 'A94', 'A95', 'A96', 'A99', 'A995'];
+const BAU_ABURL = a => `https://verkehr.autobahn.de/o/autobahn/${a}/services/roadworks`;
+const BAU_BBOX = [11.36, 48.06, 11.73, 48.25];  /* wie pipeline/config.py BBOX */
+const BAU_TIMEOUT = 6000;
+/* v zählt jede Änderung (für den Zahlen-Zwischenspeicher), live = Ergebnis des Abrufs */
+const BAU = {v: 0, state: 'idle', live: null, t: null, saved: ''};
+let bauLoading = null;
+async function getLive(url) {
+  const ac = typeof AbortController !== 'undefined' ? new AbortController() : null;
+  const tm = setTimeout(() => ac && ac.abort(), BAU_TIMEOUT);
+  try { const r = await fetch(url, ac ? {signal: ac.signal, cache: 'no-store'} : undefined); if (!r.ok) throw new Error(r.status); return await r.json(); }
+  finally { clearTimeout(tm); }
+}
+/* „17.12.2026 23:59“ oder „17.12.26“ → „2026-12-17“, sonst null */
+function deDay(t) {
+  const m = /(\d{1,2})\.(\d{1,2})\.(\d{4}|\d{2})\b/.exec(t || ''); if (!m) return null;
+  return `${m[3].length === 2 ? '20' + m[3] : m[3]}-${pad(m[2])}-${pad(m[1])}`;
+}
+const inBox = g => { const c = g.coordinates.flat(Infinity); for (let i = 0; i < c.length; i += 2) if (c[i] >= BAU_BBOX[0] && c[i] <= BAU_BBOX[2] && c[i + 1] >= BAU_BBOX[1] && c[i + 1] <= BAU_BBOX[3]) return true; return false; };
+function bauCity(d, day) {
+  return (d.features || []).filter(f => f.geometry).map(f => {
+    const p = f.properties || {};
+    return {type: 'Feature', geometry: f.geometry, properties: {k: 'bau', n: p.strasse_hausnr || undefined, s: deDay(p.beginn_datum_kombiniert) || undefined, e: deDay(p.ende_datum_kombiniert) || undefined,
+      why: (p.beschreibung || '').trim().slice(0, 400) || undefined, bt: (p.beeintraechtigung || '').trim().slice(0, 200) || undefined}};
+  }).filter(f => (f.properties.s || '0000') <= day && (f.properties.e || '9999') >= day);
+}
+function bauAutobahn(list, day) {
+  return list.filter(r => r.geometry && r.future !== true && inBox(r.geometry)).map(r => {
+    const lines = (r.description || []).map(x => String(x).trim()).filter(Boolean), txt = lines.join(' ');
+    /* Zeitraum steht nur im Text: „Beginn: 23.11.26“, „Ende: 31.12.28“ oder „zwischen dem 26.10.26 und dem 18.12.26“ */
+    const ds = [...txt.matchAll(/(?:Beginn:|Ende:|zwischen dem|und dem)\s*(\d{1,2}\.\d{1,2}\.\d{2,4})/g)].map(m => deDay(m[1])).filter(Boolean).sort();
+    return {type: 'Feature', geometry: r.geometry, properties: {k: 'abau', n: r.title, sub: (r.subtitle || '').trim() || undefined, s: ds[0], e: ds.length > 1 ? ds[ds.length - 1] : undefined, why: txt.slice(0, 400)}};
+  }).filter(f => (f.properties.s || '0000') <= day && (f.properties.e || '9999') >= day);
+}
+function loadBauLive() {
+  if (bauLoading) return bauLoading;
+  BAU.state = 'loading'; renderBau();
+  const day = bauDay();
+  const city = getLive(BAU_CITY).then(d => bauCity(d, day)).catch(() => null);
+  /* Autobahn je Strecke: fällt eine aus, bleiben für sie die gespeicherten Baustellen */
+  const ab = Promise.all(BAU_AB.map(a => getLive(BAU_ABURL(a)).then(d => ({a, f: bauAutobahn(d.roadworks || [], day)})).catch(() => ({a, f: null}))));
+  bauLoading = Promise.all([city, ab]).then(([c, a]) => {
+    BAU.live = {city: c, ab: a}; BAU.t = new Date();
+    BAU.state = c || a.some(x => x.f) ? 'live' : 'saved';
+    if (HZ) mergeBau(); else renderBau();
+  });
+  return bauLoading;
+}
+/* Gespeicherte Baustellen durch die live geladenen ersetzen (je Quelle nur, wenn der Abruf geklappt hat) */
+function mergeBau() {
+  if (!HZ || !BAU.live || BAU.merged) return;
+  const {city, ab} = BAU.live, okA = ab.filter(x => x.f).map(x => x.a);
+  const abOf = n => (/^(A\d+)\b/.exec(n || '') || [])[1];
+  const keep = f => { const k = f.properties.k; return k === 'bau' ? !city : k === 'abau' ? !okA.includes(abOf(f.properties.n)) : true; };
+  const add = [...(city || []), ...ab.flatMap(x => x.f || [])];
+  for (const f of add) { const z = bezirkId(anchor(f.geometry)); if (z) f.properties.z = z; }
+  HZ.features = HZ.features.filter(keep).concat(add);
+  BAU.merged = true; BAU.v++; TOT = {}; IDX = null;
+  map.getSource('hz').setData(HZ); setBauPt();
+  render();
+}
+function setBauPt() { map.getSource('baupt').setData(FC(HZ.features.filter(f => f.properties.k === 'bau').map(f => ({type: 'Feature', geometry: {type: 'Point', coordinates: anchor(f.geometry)}, properties: f.properties})))); }
+/* Stand der Baustellen im Blatt: live mit Uhrzeit oder gespeichert mit Datum */
+function bauStand() {
+  if (BAU.state === 'loading') return {cls: 'load', t: 'Lade aktuelle Baustellen …'};
+  const saved = BAU.saved ? `${fmtDay(BAU.saved)} (gespeichert)` : 'gespeichert';
+  if (BAU.state !== 'live') return {cls: '', t: `Stand: ${saved}`};
+  const hm = `heute ${pad(BAU.t.getHours())}:${pad(BAU.t.getMinutes())}, live`;
+  const city = !!BAU.live.city, abOk = BAU.live.ab.filter(x => x.f).length, abAll = abOk === BAU_AB.length;
+  if (city && abAll) return {cls: 'live', t: `Stand: ${hm}`};
+  return {cls: 'live', t: `Stadt: ${city ? hm : saved} · Autobahn: ${abAll ? hm : abOk ? `${hm} (${abOk} von ${BAU_AB.length} Strecken)` : saved}`};
+}
+function renderBau() { const el = $('baustand'); if (!el) return; const b = bauStand(); el.className = 'baustand ' + b.cls; el.textContent = b.t; }
+/* Stadtbezirk-Nummer eines Punkts (für live geladene Baustellen) */
+function bezirkId(c) { const n = bezirkAt(c); const b = n && META ? META.bezirke.find(x => x[1] === n) : null; return b ? b[0] : 0; }
 
 /* Häufige Prüfungsstraßen erst laden, wenn die Ebene zum ersten Mal eingeschaltet wird */
 let dichteLoading = null, DICHTE = null;
@@ -656,6 +768,7 @@ function apply() {
   const hzOn = S.mode === 'gefahr' || S.pgHz;
   if (hzOn && S.on.includes('unfall') && !UNF) loadUnf();
   if (hzOn && S.on.includes('dichte') && !DICHTE) loadDichte();
+  if (hzOn && S.on.includes('bau')) loadBauLive();
   for (const g of W) for (const l of layersFor(g.id)) if (map.getLayer(l)) map.setLayoutProperty(l, 'visibility', hzOn && S.on.includes(g.id) ? 'visible' : 'none');
   /* zuletzt gewähltes Thema oben */
   if (LAST && S.on.includes(LAST) && map.moveLayer) { for (const l of layersFor(LAST)) { const L = map.getLayer(l); if (L && L.type !== 'fill') map.moveLayer(l, 'mask'); } LAST = null; }
@@ -663,15 +776,13 @@ function apply() {
   for (const l of PGL) map.setLayoutProperty(l, 'visibility', S.mode === 'pruef' ? 'visible' : 'none');
   map.setPaintProperty('h_pg_zeit', 'line-opacity', S.pg ? .8 : .25);
   for (const l of ['h_pg_grenze', 'h_pg_grenze2', 'h_pg_start']) map.setPaintProperty(l, l === 'h_pg_start' ? 'circle-opacity' : 'line-opacity', S.pg ? 1 : .3);
-  /* Tempo: nur gewählte Stufen */
-  const sp = S.speeds.length ? S.speeds : [-1];
-  const band = ['step', ['coalesce', ['get', 'v'], 0], 0, 10, 10, 30, 30, 40, 40, 50, 50, 60, 60, 80, 80];
-  map.setFilter('speed', ['in', band, ['literal', sp]]);
+  /* Tempo: alle Stufen oder nur die gewählte (dann ohne „unbekannt“) */
+  map.setFilter('speed', S.sp === 'all' ? ['all'] : ['==', SPD_BAND, S.sp]);
   /* Unfälle: Unfalltypen */
   const uf = ['in', ['get', 'typ'], ['literal', S.utyp.length ? S.utyp : [-1]]];
   map.setFilter('u_heat', uf); map.setFilter('h_unfall', uf);
   /* Baustellen am gewählten Tag */
-  const day = $('bday').value || isoDay(new Date());
+  const day = bauDay();
   const bf = ['all', ['==', ['get', 'k'], 'bau'], ['<=', ['coalesce', ['get', 's'], '0000'], day], ['>=', ['coalesce', ['get', 'e'], '9999'], day]];
   map.setFilter('h_bau', bf); map.setFilter('h_bau_pt', bf);
   kids();
@@ -692,16 +803,15 @@ function kids() {
   if (map && map.getLayer('kids')) map.setPaintProperty('kids', 'circle-opacity', (.05 + .35 * k) * PAL().kids);
 }
 for (const id of ['kday', 'khour']) $(id).addEventListener('input', kids);
-$('bday').addEventListener('input', () => { apply(); render(); });
 
 /* Gesamtzahlen je Thema: ganz München oder gewählter Bezirk */
 function anchor(g) { return g.type === 'Point' ? g.coordinates : g.type === 'LineString' ? g.coordinates[0] : g.type === 'Polygon' || g.type === 'MultiLineString' ? g.coordinates[0][0] : g.coordinates[0][0][0]; }
 let TOT = {};
 function totals() {
   if (!HZ || !META) return {};
-  const key = S.bez + '|' + S.utyp.join() + '|' + (UNF ? 1 : 0) + '|' + ($('bday').value || '');
+  const key = S.bez + '|' + S.utyp.join() + '|' + (UNF ? 1 : 0) + '|' + bauDay() + '|' + BAU.v;
   if (TOT.key === key) return TOT.v;
-  const n = {}, day = $('bday').value || isoDay(new Date());
+  const n = {}, day = bauDay();
   for (const f of HZ.features) {
     const p = f.properties;
     if (S.bez && p.z !== S.bez) continue;
@@ -769,8 +879,8 @@ function navList(k) {
     return UNF.rows.filter(r => S.utyp.includes(r[8]) && (!bz || (r[0] >= bz[0] && r[0] <= bz[2] && r[1] >= bz[1] && r[1] <= bz[3])))
       .map(r => ({ll: [r[0], r[1]], g: {type: 'Point', coordinates: [r[0], r[1]]}, p: {k: 'unfall', j: r[2], m: r[3], h: r[4], wd: r[5], kat: r[6], art: r[7], typ: r[8], rad: r[9], fuss: r[11]}}));
   }
-  if (!HZ || !C[k] || ['zeit', 'grenze', 'pgstart', 'dichte'].includes(k)) return null;
-  const day = $('bday').value || isoDay(new Date());
+  if (!HZ || !C[k] || HIDDEN.has(k) || ['zeit', 'grenze', 'pgstart', 'dichte'].includes(k)) return null;
+  const day = bauDay();
   return HZ.features.filter(f => { const p = f.properties; return p.k === k && (!S.bez || p.z === S.bez) && (k !== 'bau' || ((p.s || '0000') <= day && (p.e || '9999') >= day)); })
     .map(f => ({ll: midOf(f.geometry), g: f.geometry, p: f.properties}));
 }
@@ -827,7 +937,7 @@ function show(p, ll, keepNav) {
     h += `<h3>${esc(UTYP[p.typ] || 'Unfall')}</h3><p>${esc(UART[p.art] || '')}, ${esc(UKAT[p.kat] || '')}. ${pad(p.m)}/${p.j}, gegen ${p.h} Uhr${p.rad ? ', Radfahrer beteiligt' : ''}${p.fuss ? ', Fußgänger beteiligt' : ''}.</p>`;
     h += `<p class="tip"><b>Lehre daraus:</b> ${esc(LEHRE[p.typ] || 'Aufmerksam fahren.')}</p><p class="note">Quelle: Unfallatlas, Statistische Ämter des Bundes und der Länder.</p>`;
   } else if (p.k === 'bau' || p.k === 'abau') {
-    h += `<h3>${esc(p.n || 'Baustelle')}</h3>${p.sub ? `<p>${esc(p.sub)}</p>` : ''}${p.s || p.e ? `<p><b>${fmtDay(p.s)} bis ${fmtDay(p.e)}</b></p>` : ''}${p.bt ? `<p>${esc(p.bt)}</p>` : ''}${p.why ? `<p class="note">${esc(p.why)}</p>` : ''}<p class="tip"><b>So machst du es richtig:</b> ${esc(c.tip)}</p><p class="note">Quelle: ${p.k === 'bau' ? 'Landeshauptstadt München, Mobilitätsreferat' : 'Autobahn GmbH des Bundes'}.</p>`;
+    h += `<h3>${esc(p.n || 'Baustelle')}</h3>${p.sub ? `<p>${esc(p.sub)}</p>` : ''}${p.s || p.e ? `<p><b>${p.s && p.e ? `${fmtDay(p.s)} bis ${fmtDay(p.e)}` : p.e ? `bis ${fmtDay(p.e)}` : `seit ${fmtDay(p.s)}`}</b></p>` : ''}${p.bt ? `<p>${esc(p.bt)}</p>` : ''}${p.why ? `<p class="note">${esc(p.why)}</p>` : ''}<p class="tip"><b>So machst du es richtig:</b> ${esc(c.tip)}</p><p class="note">Quelle: ${p.k === 'bau' ? 'Landeshauptstadt München, Mobilitätsreferat' : 'Autobahn GmbH des Bundes'}.</p>`;
   } else {
     let title = p.n || c.t; if (p.k === 'fahrrad' && p.von) title += ` (${p.von} bis ${p.bis})`;
     if (p.k === 'zeit') title = `Etwa ${p.m} bis ${p.m + 3} Minuten ab Startpunkt`;
@@ -835,11 +945,12 @@ function show(p, ll, keepNav) {
     if (p.k === 'grenze') title = `Grenze: ${fmtMin(p.m)} Hinweg`;
     h += `<h3>${esc(title)}</h3>`;
     if (p.k === 'tempo' && p.v) h += `<p><b>${p.v <= 10 ? 'Schrittgeschwindigkeit' : `Tempo ${p.v}`}</b> · ${p.vs ? '<span class="seen">Schild gesehen</span>' : 'laut Kartendaten'}</p>`;
+    if (p.k === 'tempo' && !p.v) h += `<p><b>Tempo unbekannt</b> · keine Angabe in den Kartendaten. Innerorts gilt ohne Schild 50 km/h.</p>`;
     h += `${p.art ? `<p>${esc(p.art)}</p>` : ''}<p>${esc(p.why || c.why)}</p>`;
     if (p.k === 'rvl' && p.b) h += `<p><b>Durch Warnschild (Zeichen 102) bestätigt</b></p>`;
     if (p.tph && (p.k === 'bus' || p.k === 'tramhalt')) { const n = Math.max(1, Math.round(p.tph)), tr = p.k === 'tramhalt'; h += `<p><b>Etwa ${n} ${tr ? (n === 1 ? 'Tram' : 'Trams') : (n === 1 ? 'Bus' : 'Busse')} pro Stunde</b>${p.lin ? ` (${p.lin.includes(',') ? 'Linien' : 'Linie'} ${esc(p.lin.replace(/,/g, ', '))})` : ''}, werktags 7 bis 19 Uhr laut Fahrplan.</p><p class="note">Quelle: Münchner Verkehrs- und Tarifverbund GmbH (MVV), Soll-Fahrplan (CC BY 4.0).</p>`; }
     const tip = p.k === 'uschwer' ? (LEHRE[p.ut] || '') + ' ' + c.tip : p.tip || c.tip; if (tip) h += `<p class="tip"><b>So machst du es richtig:</b> ${esc(tip)}</p>`;
-    if (p.q === 'foto' || p.vs || ['vfa', 'vfs', 'kinderschild', 'engstelle'].includes(p.k)) h += `<p class="note">Quelle: Mapillary, automatisch auf Straßenfotos erkannt (CC BY-SA 4.0). Schilder vor Ort gehen vor.</p>`;
+    if (p.q === 'foto' || p.vs || ['kinderschild', 'engstelle'].includes(p.k)) h += `<p class="note">Quelle: Mapillary, automatisch auf Straßenfotos erkannt (CC BY-SA 4.0). Schilder vor Ort gehen vor.</p>`;
     if (p.src && /^https:\/\//.test(p.src)) h += `<p class="note">Quelle: <a href="${esc(p.src)}" target="_blank" rel="noopener">${esc(new URL(p.src).hostname.replace('www.', ''))}</a></p>`;
   }
   const k = p.k === 'unfall' ? 'unfall' : p.k;
@@ -868,7 +979,7 @@ let IDX = null, HITS = [], ACT = -1;
 function buildIdx() {
   const st = new Map(), hz = new Map();
   if (ROADS) ROADS.features.forEach((f, i) => { const n = f.properties.n; if (!n) return; const k = norm(n); let e = st.get(k); if (!e) st.set(k, e = {n, ids: []}); e.ids.push(i); });
-  (HZ ? HZ.features : []).forEach((f, i) => { const p = f.properties; if (!p.n) return; const key = norm(p.n) + '|' + p.k; let e = hz.get(key); if (!e) hz.set(key, e = {n: p.n, k: p.k, s: norm(p.n), ids: []}); e.ids.push(i); });
+  (HZ ? HZ.features : []).forEach((f, i) => { const p = f.properties; if (!p.n || HIDDEN.has(p.k)) return; const key = norm(p.n) + '|' + p.k; let e = hz.get(key); if (!e) hz.set(key, e = {n: p.n, k: p.k, s: norm(p.n), ids: []}); e.ids.push(i); });
   IDX = {bz: META.bezirke.map(b => ({z: b[0], n: b[1], s: norm(b[1])})), st: [...st].map(([s, e]) => ({...e, s})), hz: [...hz.values()]};
 }
 function find(q) {
@@ -969,6 +1080,11 @@ function recolor() {
 }
 new MutationObserver(recolor).observe(document.documentElement, {attributes: true, attributeFilter: ['data-theme']});
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change', recolor);
+/* Tempo-Farben und -Legende folgen hell/dunkel */
+function recolorSpeed() { renderSpeeds(); if (map && map.getLayer('speed')) map.setPaintProperty('speed', 'line-color', spPaint()); }
+new MutationObserver(recolorSpeed).observe(document.documentElement, {attributes: true, attributeFilter: ['data-theme']});
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', recolorSpeed);
+renderSpeeds();
 
 render(); pgScale(); setSheet(S.mode === 'pruef' ? (S.pg ? 'half' : 'full') : 'peek');
 if (S.mode === 'pruef') loadPGIndex();
