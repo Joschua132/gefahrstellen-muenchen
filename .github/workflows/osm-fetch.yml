@@ -5,7 +5,7 @@ on:
   workflow_dispatch:
   push:
     branches: ["feat/daten/**"]
-    paths: ["pipeline/fetch_osm.py", ".github/workflows/osm-fetch.yml"]
+    paths: ["pipeline/fetch_osm.py", "pipeline/config.py", ".github/workflows/osm-fetch.yml"]
 permissions:
   contents: write
 jobs:
@@ -20,5 +20,5 @@ jobs:
         run: |
           git add pipeline/osm/osm_muenchen.json
           if git diff --cached --quiet; then echo "keine Änderung"; exit 0; fi
-          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -m "Daten: OSM-Abruf (Kreisverkehre, Vorfahrt, Grünpfeil, Abbiegestreifen, Bushalte)"
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -m "Daten: OSM-Abruf (Kreisverkehre Stadt+Umland, Vorfahrt, Grünpfeil, Abbiegestreifen, Bushalte)"
           git push
