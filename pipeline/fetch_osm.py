@@ -22,6 +22,10 @@ Schlüssel der Ausgabe:
   Straßenabschnitt (bus_bay=no|right|left|both). Deshalb alle Bushalte-Knoten (c, n) und alle
   Straßenabschnitte mit bus_bay (v = Wert, c = Geometrie). build.py ordnet Halte innerhalb
   von 15 m einem Abschnitt mit bus_bay=no zu.
+- kreisel_umland: Kreisverkehre für Stadt und Umland aus einer eigenen, kleinen Abfrage per
+  Rechteck (BBOX_UMLAND aus config.py, wird bei jedem Lauf neu gelesen): Wege mit
+  junction=roundabout|circular (ways: id, t, c) und Knoten highway=mini_roundabout (nodes).
+  Schlägt nur diese Abfrage fehl, bleibt der vorige Stand in der Datei.
 
 Aufruf: python pipeline/fetch_osm.py
 Lizenz: ODbL, „© OpenStreetMap-Mitwirkende“.
@@ -73,6 +77,24 @@ out qt;
 );
 out tags geom qt;
 """
+
+
+def umland_query():
+    """Kreisel im Umland-Rechteck. BBOX_UMLAND (xmin, ymin, xmax, ymax) wird dynamisch gelesen."""
+    sys.path.insert(0, HERE)
+    import importlib
+    import config
+    importlib.reload(config)
+    x0, y0, x1, y1 = config.BBOX_UMLAND
+    bb = f"({y0},{x0},{y1},{x1})"  # Overpass: Süd, West, Nord, Ost
+    return f"""[out:json][timeout:180];
+way["highway"]["junction"~"^(roundabout|circular)$"]{bb};
+out tags geom qt;
+node["highway"="mini_roundabout"]{bb};
+out qt;
+""", config.BBOX_UMLAND
+
+
 KEEP = ("highway", "junction", "priority_road", "name", "ref", "traffic_sign", "direction", "oneway", "maxspeed",
         "crossing", "crossing_ref", "crossing:markings", "hazard", "traffic_calming",
         "busway", "busway:left", "busway:right", "busway:both", "lanes:bus", "lanes:psv")
@@ -146,8 +168,8 @@ _gai = socket.getaddrinfo
 socket.getaddrinfo = lambda host, port, family=0, *a, **k: _gai(host, port, socket.AF_INET, *a, **k)
 
 
-def fetch():
-    data = urllib.parse.urlencode({"data": QUERY}).encode()
+def fetch(query=QUERY):
+    data = urllib.parse.urlencode({"data": query}).encode()
     last = None
     for url in ENDPOINTS:
         for attempt in range(3):
@@ -160,6 +182,29 @@ def fetch():
                 print(f"{url} Versuch {attempt + 1}: {e}", file=sys.stderr)
                 time.sleep(10 * (attempt + 1))
     raise SystemExit(f"Overpass nicht erreichbar: {last}")
+
+
+def kreisel_umland():
+    """Eigene Abfrage per Rechteck; bei Fehler None (dann bleibt der vorige Stand)."""
+    query, bbox = umland_query()
+    try:
+        raw = fetch(query)
+    except SystemExit as e:
+        print(f"Umland-Kreisel: {e}", file=sys.stderr)
+        return None
+    ways, nodes = [], []
+    for e in raw["elements"]:
+        t = e.get("tags") or {}
+        tags = {k: v for k, v in t.items() if k in KEEP}
+        if e["type"] == "way" and e.get("geometry"):
+            ways.append({"id": e["id"], "t": tags, "c": [[round(p["lon"], 6), round(p["lat"], 6)] for p in e["geometry"]]})
+        elif e["type"] == "node" and t.get("highway") == "mini_roundabout":
+            nodes.append({"id": e["id"], "t": tags, "c": [round(e["lon"], 6), round(e["lat"], 6)]})
+    if len(ways) < 100:
+        print(f"Umland-Kreisel: nur {len(ways)} Wege, vorheriger Stand bleibt", file=sys.stderr)
+        return None
+    print(f"Umland-Kreisel {bbox}: {len(ways)} Wege, {len(nodes)} Mini-Kreisel")
+    return {"bbox": list(bbox), "stand": raw.get("osm3s", {}).get("timestamp_osm_base"), "ways": ways, "nodes": nodes}
 
 
 def main():
@@ -200,11 +245,15 @@ def main():
                 bus.append({"id": e["id"], "c": c, **({"n": full["name"]} if full.get("name") else {})})
     if len(ways) < 30:
         raise SystemExit(f"Zu wenige Wege von Overpass ({len(ways)}), Datei bleibt unverändert")
+    ku = kreisel_umland()
+    if ku is None and os.path.exists(OUT):
+        with open(OUT, encoding="utf-8") as fh:
+            ku = json.load(fh).get("kreisel_umland")
     os.makedirs(os.path.dirname(OUT), exist_ok=True)
     with open(OUT, "w", encoding="utf-8") as fh:
         json.dump({"stand": raw.get("osm3s", {}).get("timestamp_osm_base"), "ways": ways, "nodes": nodes,
                    "gruen": gr, "abbiegen": ab, "busfahrbahn": bus,
-                   "bushalt": halt, "busbucht": bucht}, fh, ensure_ascii=False, separators=(",", ":"))
+                   "bushalt": halt, "busbucht": bucht, **({"kreisel_umland": ku} if ku else {})}, fh, ensure_ascii=False, separators=(",", ":"))
     print(f"{len(ways)} Wege, {len(nodes)} Knoten, {len(gr)} Grünpfeile, {len(ab)} Abbiege-Richtungen "
           f"(aus {turn_ways} Wegen mit turn:lanes), {len(bus)} Bushalte mit bus_bay=no, "
           f"{len(halt)} Bushalte gesamt, {len(bucht)} Abschnitte mit bus_bay -> {OUT} "
