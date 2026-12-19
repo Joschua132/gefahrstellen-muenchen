@@ -167,6 +167,11 @@ output{font-variant-numeric:tabular-nums;font-weight:700;min-width:5ch}
 .pg-current b{display:block;font-size:16px;line-height:1.25}
 .pg-current .badge{display:inline-block;margin-top:4px}
 .kicker{font-size:12px;color:var(--mute);font-weight:600}
+.pgzeit{display:grid;gap:6px}
+.pgtag,.pguhr{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.pgzeit button{min-height:40px;min-width:44px;padding:4px 12px;border:1px solid var(--line);border-radius:999px;background:var(--bg);color:var(--ink);font-size:14px;font-weight:600}
+.pgzeit button[aria-pressed=true]{border:2px solid var(--acc);background:color-mix(in srgb,var(--acc) 14%,var(--bg));font-weight:700}
+.pguhr small{color:var(--mute);font-size:13px}
 .pginfo{margin:0;font-size:14px}
 .pginfo a{color:inherit}
 .pgscale{display:flex;font-size:12px}

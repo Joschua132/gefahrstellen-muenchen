@@ -172,7 +172,7 @@ const grpOf = w => GROUPS.some(g => g[0] === w.g) ? w.g : 'weitere';
 const mobile = () => matchMedia('(max-width: 860px)').matches;
 
 /* ---------- Zustand (im Browser gemerkt) ---------- */
-let S = {on: ['rvl'], sp: 'all', utyp: [2,3,4], bez: 0, pg: null, mode: 'gefahr', pgHz: false};
+let S = {on: ['rvl'], sp: 'all', utyp: [2,3,4], bez: 0, pg: null, mode: 'gefahr', pgHz: false, pgf: 'jetzt'};
 try { S = {...S, ...JSON.parse(localStorage.getItem('gfm3') || '{}')}; } catch (e) {}
 S.on = (S.on || []).filter(id => wOf(id));
 if (S.mode !== 'pruef') S.mode = 'gefahr';
@@ -745,7 +745,8 @@ function loadDichte() {
 }
 
 /* ---------- Prüfgebiet: erst Startpunkt wählen, dann Fläche laden ---------- */
-let pgLoading = null, PGFS = null, NEAR = null, PGSEQ = 0;
+let pgLoading = null, NEAR = null, PGSEQ = 0, PGRAW = null;
+const PGFS = {};  /* Grenzen je Fahrschule, einzeln geladen */
 /* Woher wissen wir, dass hier Prüfungen starten? Ohne Beleg kein Etikett (kein Daten-Jargon in der Liste) */
 const BELEG = ['', 'Laut Fahrschulen', 'Bestätigt'];
 const belegBadge = b => BELEG[b] ? `<span class="badge b${b}">${BELEG[b]}</span>` : '';
@@ -803,36 +804,118 @@ function pickPG(id) {
   if (mobile()) setSheet('half');
 }
 $('pgchange').addEventListener('click', () => { S.pg = null; saveS(); render(); apply(); if (mobile()) setSheet('full'); });
+/* Zeitfenster: „Jetzt“ (Uhrzeit in München) oder fest gewählt. Nachts gilt die ruhige Zeit (21 Uhr). */
+const PGTAG = [['jetzt', 'Jetzt'], ['werktag', 'Mo–Fr'], ['sa', 'Sa'], ['so', 'So']];
+function berlinNow() {
+  const p = Object.fromEntries(new Intl.DateTimeFormat('en-GB', {timeZone: 'Europe/Berlin', weekday: 'short', hour: '2-digit', minute: '2-digit', hourCycle: 'h23'}).formatToParts(new Date()).map(x => [x.type, x.value]));
+  return {wd: p.weekday, h: +p.hour + +p.minute / 60};
+}
+function pgFenster() {
+  const F = (PG && PG.modell.fenster) || [];
+  if (!F.length) return null;
+  const f = S.pgf !== 'jetzt' && F.find(x => x.id === S.pgf);
+  if (f) return f;
+  const {wd, h} = berlinNow();
+  if (wd === 'Sat' || wd === 'Sun') return F.find(x => x.tag === (wd === 'Sat' ? 'sa' : 'so'));
+  const w = F.filter(x => x.tag === 'werktag');
+  return [...w].reverse().find(x => h >= x.von && h < 22) || w.find(x => x.id === PG.modell.ruhig) || w[w.length - 1];
+}
+function renderZeit() {
+  const F = (PG && PG.modell.fenster) || [];
+  $('pgzeit').hidden = !F.length;
+  if (!F.length) return;
+  const cur = pgFenster(), tag = S.pgf === 'jetzt' ? 'jetzt' : cur.tag;
+  $('pgtag').innerHTML = PGTAG.map(([t, n]) => `<button data-t="${t}" aria-pressed="${t === tag}">${n}</button>`).join('');
+  const w = F.filter(x => x.tag === 'werktag');
+  $('pguhr').hidden = tag !== 'werktag';
+  $('pguhr').innerHTML = w.map(x => `<button data-f="${esc(x.id)}" aria-pressed="${x.id === cur.id}">${x.h}</button>`).join('') + '<small>Uhr</small>';
+}
+$('pgzeit').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b || !PG) return;
+  const F = PG.modell.fenster;
+  if (b.dataset.f) S.pgf = b.dataset.f;
+  else if (b.dataset.t === 'jetzt') S.pgf = 'jetzt';
+  else if (b.dataset.t === 'werktag') { const c = pgFenster(); S.pgf = c && c.tag === 'werktag' ? c.id : (F.find(x => x.id === 'w16') || F[0]).id; }
+  else { const f = F.find(x => x.tag === b.dataset.t); if (f) S.pgf = f.id; }
+  saveS(); renderZeit(); redrawPG();
+});
+/* Rohdaten → Kartenobjekte für ein Fenster: Straßen tragen je Fenster ein Zeichen (z), Grenzen das Fenster (f) */
+function pgFeats(raw, fid) {
+  const F = PG.modell.fenster || [], i = F.findIndex(x => x.id === fid), st = PG.modell.stufe_min, out = [];
+  for (const f of raw) {
+    const p = f.properties;
+    if (p.k === 'zeit' && p.z != null) { const c = p.z[i]; if (c && c !== '-') out.push({type: 'Feature', geometry: f.geometry, properties: {k: 'zeit', m: (c.charCodeAt(0) - 48) * st}}); }
+    else if (p.k === 'grenze' && p.f != null) { if (p.f === fid) out.push(f); }
+    else out.push(f);
+  }
+  return out;
+}
 async function showPG(id, fit) {
   const seq = ++PGSEQ;
   $('pgname').textContent = pgTitle(id); $('pgbadge').innerHTML = ''; $('pginfo').textContent = 'Wird geladen …';
   try {
     await loadPGIndex(); if (!PG) return;
-    $('pgname').textContent = pgTitle(id); renderSum();
-    const [a, b] = PG.modell.grenzen_min, weit = x => x.rand ? 'weiter, als unsere Karte reicht' : `etwa ${nf(x.km)} km weit (Luftlinie)`;
-    let feats, st, h, badge;
+    $('pgname').textContent = pgTitle(id); renderSum(); renderZeit();
+    let raw, st, intro, badge;
     if (id.startsWith('fs')) {
       const f = PG.fahrschulen[+id.slice(2)]; if (!f) throw new Error('unbekannt');
-      PGFS = PGFS || await getJSON('data/pg/fahrschulen.json', 'g');
-      feats = PGFS.features.filter(x => x.properties.i === f.i); st = {n: f.n, c: f.c};
+      PGFS[f.i] = PGFS[f.i] || await getJSON('data/pg/fs/' + f.i + '.json', 'g');
+      raw = PGFS[f.i].features; st = {n: f.n, c: f.c};
       badge = '<span class="badge">Fahrschule</span>';
-      h = `${f.a ? esc(f.a) + '. ' : ''}Laut einer Münchner Fahrschule startet nur die erste Prüfung des Tages am TÜV, weitere an der Fahrschule.`;
+      intro = `${f.a ? esc(f.a) + '. ' : ''}Laut einer Münchner Fahrschule startet nur die erste Prüfung des Tages am TÜV, weitere an der Fahrschule.`;
     } else {
       st = PG.starts.find(x => x.id === id); if (!st) throw new Error('unbekannt');
-      feats = (await getJSON('data/pg/' + id + '.json', 'g')).features;
-      const g = Object.fromEntries(feats.filter(f => f.properties.k === 'grenze').map(f => [f.properties.m, f.properties]));
+      raw = (await getJSON('data/pg/' + id + '.json', 'g')).features;
+      await pgRuhig(id);
       badge = belegBadge(st.b);
-      h = `${esc(tuevParts(st).street)}. ${esc(st.bt)}` + (st.src ? ` (<a href="${esc(st.src)}" target="_blank" rel="noopener">Quelle</a>)` : '') + '.' +
-        (g[a] ? ` In einer 30-Minuten-Prüfung kommst du ${weit(g[a])}` : '') + (g[b] ? (g[a] ? ', in 45 Minuten ' : ' In 45 Minuten kommst du ') + weit(g[b]) : '') + (g[a] || g[b] ? '.' : '');
+      intro = `${esc(tuevParts(st).street)}. ${esc(st.bt)}` + (st.src ? ` (<a href="${esc(st.src)}" target="_blank" rel="noopener">Quelle</a>)` : '') + '.';
     }
     if (seq !== PGSEQ) return;
-    feats = feats.concat([{type: 'Feature', geometry: {type: 'Point', coordinates: st.c}, properties: {k: 'pgstart', n: st.n}}]);
-    map.getSource('pg').setData(FC(feats));
-    $('pgbadge').innerHTML = badge; $('pginfo').innerHTML = h;
-    apply();
-    const bb = feats.find(f => f.properties.k === 'grenze' && f.properties.m === a);
-    if (fit && bb && !S.bez) { const c = bb.geometry.coordinates.flat(Infinity); let x0 = 180, y0 = 90, x1 = -180, y1 = -90; for (let i = 0; i < c.length; i += 2) { x0 = Math.min(x0, c[i]); x1 = Math.max(x1, c[i]); y0 = Math.min(y0, c[i + 1]); y1 = Math.max(y1, c[i + 1]); } map.fitBounds([[x0, y0], [x1, y1]], {padding: fitPad()}); }
+    PGRAW = {id, raw, st, intro, badge};
+    drawPG(fit);
   } catch (e) { if (seq === PGSEQ) $('pginfo').textContent = 'Prüfgebiet konnte nicht geladen werden.'; }
+}
+/* Straßen, die man nur abends oder am Wochenende schafft, liegen in einer zweiten Datei: nur dann laden */
+const PGEXTRA = {};
+async function pgRuhig(id) {
+  const f = pgFenster();
+  if (id.startsWith('fs') || !f || !(PG.modell.ruhig_fenster || []).includes(f.id) || PGEXTRA[id]) return;
+  try { PGEXTRA[id] = (await getJSON('data/pg/' + id + '_ruhig.json', 'g')).features; } catch (e) { /* ohne: nur Hauptdatei */ }
+}
+async function redrawPG() {
+  const id = PGRAW && PGRAW.id; if (!id) return;
+  const seq = PGSEQ;
+  try {
+    await pgRuhig(id);
+    if (seq !== PGSEQ || !PGRAW || PGRAW.id !== id) return;
+    drawPG(false);
+  } catch (e) { if (seq === PGSEQ) $('pginfo').textContent = 'Prüfgebiet konnte nicht geladen werden.'; }
+}
+function drawPG(fit) {
+  const {raw, st, intro, badge} = PGRAW, [a, b] = PG.modell.grenzen_min;
+  const f = pgFenster(), fid = f ? f.id : null;
+  const all = PGEXTRA[PGRAW.id] ? raw.concat(PGEXTRA[PGRAW.id]) : raw;
+  let feats = fid ? pgFeats(all, fid) : all;
+  const grenz = x => Object.fromEntries(x.filter(y => y.properties.k === 'grenze').map(y => [y.properties.m, y.properties]));
+  const g = grenz(feats), ru = PG.modell.ruhig;
+  if (fid && st.km && st.km[fid]) for (const m of [a, b]) g[m] = g[m] || (st.km[fid][String(m)] != null ? {km: st.km[fid][String(m)]} : undefined);
+  /* Vergleich ruhige Zeit: Grenze aus den Daten, sonst Reichweite aus der Übersicht (Grenzen der ruhigen Fenster lädt die App erst bei Bedarf) */
+  const rx = fid && !(PG.modell.ruhig_fenster || [ru]).includes(fid) ? grenz(pgFeats(all, ru))[b] || (st.km && st.km[ru] ? {km: st.km[ru][String(b)]} : null) : null;
+  const km = x => x.rand ? 'weiter, als unsere Karte reicht' : `etwa ${nf(x.km)} km`;
+  let h = '';
+  if (g[a] && g[a].km != null) {
+    const wann = f ? (S.pgf === 'jetzt' ? `jetzt (wie ${f.n})` : f.n) : 'den Tagesschnitt';
+    h += `<b>Geschätzt für ${esc(wann)}:</b> in einer 30-Minuten-Prüfung ${km(g[a])}` + (g[b] && g[b].km != null ? `, in 45 Minuten ${km(g[b])}` : '') + ' weit (Luftlinie).';
+    if (rx && rx.km != null && g[b] && g[b].km != null && !g[b].rand) h += ` Bei ruhigem Verkehr (${esc((PG.modell.fenster.find(x => x.id === ru) || {}).n || '')}): ${nf(rx.km)} km in 45 Minuten.`;
+  }
+  if (f && (f.tag !== 'werktag' || f.h < 7 || f.h > 17)) h += ' Prüfungen finden meist Mo–Fr zwischen 7 und 17 Uhr statt.';
+  h = (h ? h.trim() + ' ' : '') + intro;
+  feats = feats.concat([{type: 'Feature', geometry: {type: 'Point', coordinates: st.c}, properties: {k: 'pgstart', n: st.n}}]);
+  map.getSource('pg').setData(FC(feats));
+  $('pgbadge').innerHTML = badge; $('pginfo').innerHTML = h;
+  apply();
+  const bb = feats.find(x => x.properties.k === 'grenze' && x.properties.m === a);
+  if (fit && bb && !S.bez) { const c = bb.geometry.coordinates.flat(Infinity); let x0 = 180, y0 = 90, x1 = -180, y1 = -90; for (let i = 0; i < c.length; i += 2) { x0 = Math.min(x0, c[i]); x1 = Math.max(x1, c[i]); y0 = Math.min(y0, c[i + 1]); y1 = Math.max(y1, c[i + 1]); } map.fitBounds([[x0, y0], [x1, y1]], {padding: fitPad()}); }
 }
 function fmtMin(m) { return String(m).replace('.', ',') + ' Minuten'; }
 /* Rand beim Zoomen: auf dem Handy liegen oben Suche/Chips und unten das Blatt */

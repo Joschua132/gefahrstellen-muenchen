@@ -76,10 +76,14 @@
       <div><div class="kicker">Startpunkt</div><b id="pgname"></b><div id="pgbadge"></div></div>
       <button id="pgchange" class="ghost">Anderer Startpunkt</button>
      </div>
+     <div id="pgzeit" class="pgzeit" role="group" aria-label="Wann fährst du?" hidden>
+      <div class="pgtag" id="pgtag"></div>
+      <div class="pguhr" id="pguhr"></div>
+     </div>
      <p id="pginfo" class="pginfo">Wird geladen …</p>
      <div class="pgscale" aria-label="Minuten Hinweg ab Startpunkt"><span style="--c:#440154">0</span><span style="--c:#3b528b">9</span><span style="--c:#21918c">15</span><span style="--c:#5ec962">21</span><span style="--c:#bddf26">24+ Min</span></div>
      <p class="note">Geschätzt aus dem Straßennetz: so weit kommst du in der halben Prüfungszeit. Durchgezogen = 30-Minuten-Fahrt, gestrichelt = 45 Minuten.</p>
-     <details class="how"><summary>Wie gerechnet?</summary><p class="note">Typisches Tagestempo je Straßenart, 12 Sekunden je Ampel, Einbahnstraßen beachtet. Die Fahrt endet wieder am Start, deshalb zählt nur der halbe Weg. Mindestfahrzeit laut FeV Anlage 7: 30 Minuten. Straßennetz bis rund 40 km um München. Ab 24 Minuten zeigt die Karte nur Hauptstraßen.</p></details>
+     <details class="how"><summary>Wie gerechnet?</summary><p class="note">Typisches Tempo je Straßenart und Uhrzeit, geschätzt: Hauptstraßen in der Spitze (16 Uhr) deutlich langsamer, Wohnstraßen kaum; morgens stadteinwärts, nachmittags stadtauswärts mehr Stau (Kennzahlen: TomTom Traffic Index München 2025). Ampelwartezeit je Uhrzeit, Einbahnstraßen und heutige Baustellen beachtet. Keine Live-Verkehrsdaten. Die Fahrt endet wieder am Start, deshalb zählt nur der halbe Weg. Mindestfahrzeit laut FeV Anlage 7: 30 Minuten. Straßennetz bis rund 40 km um München. Ab 24 Minuten zeigt die Karte nur Hauptstraßen.</p></details>
      <label class="switch"><input type="checkbox" id="pghz" role="switch"><span>Gefahrstellen einblenden</span></label>
     </section>
    </div>
