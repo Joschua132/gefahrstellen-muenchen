@@ -157,24 +157,120 @@ def test_pruefgebiet_plausibel():
     assert "ruedesheimer" in ids and len(ids) >= 5
     assert all(s["b"] in (0, 1, 2) and s["bt"] for s in pg["starts"])
     assert all(s["src"].startswith("https://") for s in pg["starts"] if s["b"] == 2)  # „belegt“ nur mit Quelle
+    fids = [f["id"] for f in pg["modell"]["fenster"]]
+    st_min = pg["modell"]["stufe_min"]
     for st in pg["starts"]:
-        with open(os.path.join(base, "pg", st["id"] + ".json"), encoding="utf-8") as fh:
+        p = os.path.join(base, "pg", st["id"] + ".json")
+        with open(p, encoding="utf-8") as fh:
             f = json.load(fh)["features"]
-        gr = {x["properties"]["m"]: shape(x["geometry"]) for x in f if x["properties"]["k"] == "grenze"}
-        assert set(gr) == {15, 22.5}, st["id"]
-        assert gr[15].buffer(0.003).contains(Point(st["c"])) and gr[22.5].area > gr[15].area * 1.3, st["id"]
+        # Straßen und Grenzen, die nur abends/am Wochenende gelten, liegen in <id>_ruhig.json
+        with open(os.path.join(base, "pg", st["id"] + "_ruhig.json"), encoding="utf-8") as fh:
+            f_ruhig = json.load(fh)["features"]
+        ri = [fids.index(x) for x in pg["modell"]["ruhig_fenster"]]
+        assert all(all(x["properties"]["z"][i] == "-" for i in range(len(fids)) if i not in ri)
+                   for x in f_ruhig if x["properties"]["k"] == "zeit"), st["id"]
+        assert not any(x["properties"].get("f") in pg["modell"]["ruhig_fenster"] for x in f), st["id"]
+        f = f + f_ruhig
+        zeit = [x["properties"]["z"] for x in f if x["properties"]["k"] == "zeit"]
+        assert zeit and all(len(z) == len(fids) for z in zeit), st["id"]
+        for i, fid in enumerate(fids):
+            gr = {x["properties"]["m"]: shape(x["geometry"]) for x in f if x["properties"]["k"] == "grenze" and x["properties"]["f"] == fid}
+            assert set(gr) == {15, 22.5}, (st["id"], fid)
+            assert gr[15].buffer(0.003).contains(Point(st["c"])) and gr[22.5].area > gr[15].area * 1.3, (st["id"], fid)
+            # gelbe Stufe „24+ Min“ muss es bei jedem Start und in jedem Fenster geben (#Prüfgebiet ohne Gelb)
+            stufen = {(ord(z[i]) - 48) * st_min for z in zeit if z[i] != "-"}
+            assert max(stufen) >= 24 and {0, 9, 15, 21} <= stufen, (st["id"], fid, stufen)
         # Grenzen dürfen nicht am Rand des Straßennetzes abgeschnitten sein (BBOX_UMLAND groß genug)
         assert not any(x["properties"].get("rand") for x in f if x["properties"]["k"] == "grenze"), st["id"]
-        # gelbe Stufe „24+ Min“ muss es bei jedem Start geben (#Prüfgebiet ohne Gelb)
-        stufen = {x["properties"]["m"] for x in f if x["properties"]["k"] == "zeit"}
-        assert max(stufen) >= 24 and {0, 9, 15, 21} <= stufen, (st["id"], stufen)
-        assert os.path.getsize(os.path.join(base, "pg", st["id"] + ".json")) < 1.1 * 1024 * 1024, st["id"]
+        # Linien nur einmal für alle Fenster: zu Prüfungszeiten (nur Hauptdatei) etwa so groß wie früher eine Uhrzeit
+        assert os.path.getsize(p) < 1.1 * 1024 * 1024, st["id"]
     assert pg["modell"]["max_min"] >= 27
     assert len(pg["fahrschulen"]) >= 100
-    with open(os.path.join(base, "pg", "fahrschulen.json"), encoding="utf-8") as fh:
-        fs = json.load(fh)["features"]
-    assert len({x["properties"]["i"] for x in fs}) >= 100
-    assert not any(x["properties"].get("rand") for x in fs)
+    fs_ok, fs_kb = 0, 0
+    for f in pg["fahrschulen"]:
+        p = os.path.join(base, "pg", "fs", f"{f['i']}.json")
+        with open(p, encoding="utf-8") as fh:
+            fs = json.load(fh)["features"]
+        fs_kb += os.path.getsize(p) / 1024
+        assert not any(x["properties"].get("rand") for x in fs), f["n"]
+        assert all(x["properties"]["f"] in fids and x["properties"]["km"] > 0 for x in fs), f["n"]
+        fs_ok += {x["properties"]["f"] for x in fs} == set(fids)
+    assert fs_ok >= 100
+    assert fs_kb < 6000  # alle Fahrschulen zusammen (eine Datei je Fahrschule, lädt die App einzeln)
+
+
+def test_pruefgebiet_uhrzeit():
+    """Sprint 7: Reichweite je Zeitfenster. In der Spitze (16 Uhr) kommt man weniger weit als abends (21 Uhr)."""
+    pg = load("pruefgebiet.json")
+    m = pg["modell"]
+    fids = [f["id"] for f in m["fenster"]]
+    assert {"w7", "w9", "w12", "w16", "w18", "w21", "sa", "so"} <= set(fids)
+    assert m["ruhig"] in fids and all(f["n"] and f["tag"] in ("werktag", "sa", "so") for f in m["fenster"])
+    assert "TomTom Traffic Index" in m["zeit"]["quelle"] and "Schätzung" in m["zeit"]["quelle"]
+    assert m["baustellen"]["stand"]
+    for st in pg["starts"]:
+        km = st["km"]
+        assert set(km) == set(fids), st["id"]
+        assert km["w16"]["22.5"] < km["w21"]["22.5"], (st["id"], km["w16"], km["w21"])
+        assert km["w16"]["22.5"] < km["w12"]["22.5"], st["id"]
+        assert km["so"]["22.5"] >= km["w16"]["22.5"], st["id"]
+        assert all(km[f]["15"] < km[f]["22.5"] for f in fids), st["id"]
+
+
+def _verkehrszeit():
+    import sys
+    sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "pipeline"))
+    import verkehrszeit as V
+    return V
+
+
+def test_verkehrszeit_modell():
+    """Profil-Faktoren: Hauptstraßen in der Spitze deutlich langsamer, Wohnstraßen kaum, Spielstraßen gar nicht;
+    morgens stadteinwärts, nachmittags stadtauswärts langsamer."""
+    V = _verkehrszeit()
+    assert V.tempo_faktor("w16", "primary") < 0.85
+    assert V.tempo_faktor("w21", "primary") > 1.15
+    assert 0.9 < V.tempo_faktor("w16", "residential") < 1.0
+    assert V.tempo_faktor("w16", "living_street") == 1.0
+    for f in V.FIDS:
+        assert V.tempo_faktor(f, "primary") <= V.tempo_faktor("w21", "primary") + 0.05 or f == "so"
+    ein, aus = V.tempo_faktor("w7", "primary", -1, 8), V.tempo_faktor("w7", "primary", 1, 8)
+    assert ein < aus  # morgens stadteinwärts langsamer
+    ein, aus = V.tempo_faktor("w16", "primary", -1, 8), V.tempo_faktor("w16", "primary", 1, 8)
+    assert aus < ein  # nachmittags stadtauswärts langsamer
+    # in der Innenstadt kaum Richtungsunterschied
+    assert abs(V.tempo_faktor("w7", "primary", -1, 0.2) - V.tempo_faktor("w7", "primary", 1, 0.2)) < 0.03
+    # Richtung zum Marienplatz: nördlich davon nach Norden fahren = stadtauswärts
+    c, km = V.richtung(11.5755, 48.16, 11.5755, 48.161)
+    assert c > 0.99 and 2 < km < 3
+
+
+def test_verkehrszeit_baustellen():
+    """Nur Baustellen auf der Fahrbahn bremsen Autos; „Vollsperrung Gehweg“ ist keine Sperrung der Straße."""
+    V = _verkehrszeit()
+    assert V.stadt_art({"beeintraechtigung": "Vollsperrung"}) == "voll"
+    assert V.stadt_art({"beeintraechtigung": "Vollsperrung Gehweg"}) is None
+    assert V.stadt_art({"beeintraechtigung": "zeitweise Vollsperrung"}) is None
+    assert V.stadt_art({"beeintraechtigung": "Fahrbahneinengung"}) == "eng"
+    assert V.stadt_art({"beeintraechtigung": "Parkplätze entfallen"}) is None
+    import datetime as dt
+    import tempfile
+    with tempfile.TemporaryDirectory() as d:
+        assert V.baustellen(d, dt.date(2026, 1, 5)) == []  # ohne Dateien: keine Baustellen, kein Fehler
+        with open(os.path.join(d, "city_baustellen.json"), "w", encoding="utf-8") as fh:
+            sq = {"type": "Polygon", "coordinates": [[[11.5, 48.1], [11.501, 48.1], [11.501, 48.101], [11.5, 48.101], [11.5, 48.1]]]}
+            json.dump({"features": [
+                {"geometry": sq, "properties": {"art": "Baumaßnahme", "beeintraechtigung": "Vollsperrung",
+                                                "beginn_datum_kombiniert": "01.01.2026", "ende_datum_kombiniert": "31.01.2026"}},
+                {"geometry": sq, "properties": {"art": "Baumaßnahme", "beeintraechtigung": "Vollsperrung",
+                                                "beginn_datum_kombiniert": "01.03.2026", "ende_datum_kombiniert": "31.03.2026"}}]}, fh)
+        b = V.baustellen(d, dt.date(2026, 1, 5))
+        assert len(b) == 1 and b[0][1] == "voll" and b[0][2] == 0.0
+        from shapely.geometry import LineString
+        stueck = [LineString([(11.5005, 48.0995), (11.5005, 48.1015)]), LineString([(11.6, 48.1), (11.601, 48.1)])]
+        r = V.bau_je_stueck(stueck, ["residential", "residential"], b)
+        assert r[0] is not None and r[0][1] == V.BAU_FAKTOR  # nur zur Hälfte drin: Engstelle statt Sperre
+        assert r[1] is None
 
 
 def test_pruefgebiet_legende_passt_zur_farbskala():

@@ -152,7 +152,7 @@ jobs:
         run: python build.py 2>&1 | tee "$LOGS/build.log"
       - name: Prüfgebiet
         id: pruefgebiet
-        timeout-minutes: 20
+        timeout-minutes: 35  # 8 Zeitfenster × (7 TÜV-Stellen + 160 Fahrschulen), lokal rund 10 Minuten
         working-directory: pipeline
         run: python pruefgebiet.py 2>&1 | tee "$LOGS/pruefgebiet.log"
       - name: Häufige Prüfungsstraßen
