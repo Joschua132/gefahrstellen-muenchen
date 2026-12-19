@@ -203,3 +203,14 @@ def test_minikreisel_paragraphen(cats):
 def test_fussgaengerzone_wortlaut(cats):
     # Zeichen 242.1: Fußgänger weder gefährden noch behindern
     assert "weder gefährden noch behindern" in cats["fuzo"]["tip"]
+
+
+# --- Runde Plätze ohne Zeichen 215 (feat/daten/kreisel-plaetze) ---
+
+def test_rundplatz_kein_kreisverkehr(cats):
+    # Ohne Zeichen 215 gelten nicht die Kreisverkehrsregeln, sondern Ampel, Schilder oder rechts vor links
+    c = cats["rundplatz"]
+    assert "kein Kreisverkehr" in c["t"] and "Zeichen 215" in c["why"]
+    assert "§ 8 Abs. 1a" in c["tip"] and "rechts vor links" in c["tip"] and "§ 8 Abs. 1 StVO" in c["tip"]
+    assert "Einfahren nicht blinken" not in c["tip"] and "§ 9 Abs. 1" in c["tip"]
+    assert "§ 9a" not in c["tip"]  # gibt es in der StVO nicht

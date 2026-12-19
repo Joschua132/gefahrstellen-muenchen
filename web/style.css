@@ -103,6 +103,7 @@ button{cursor:pointer}
 .qh summary::-webkit-details-marker{display:none}
 .qh summary::before{content:"i";font:italic 700 11px Georgia,serif;width:15px;height:15px;border:1.5px solid currentColor;border-radius:50%;display:inline-grid;place-items:center}
 .qh p{margin:2px 0 4px}
+.krn{margin:6px 0 0 24px}
 .sigs{margin:4px 0 0 24px;display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13px;color:var(--mute)}
 .sigs span{display:inline-flex;align-items:center;gap:6px}
 .sigs img{width:20px;height:20px;flex:none}
