@@ -20,6 +20,7 @@ const C = {
   bue:{t:'Bahnübergang',c:'#a8460a',why:'Straße kreuzt eine Bahnstrecke auf gleicher Höhe.',tip:'Andreaskreuz: Der Zug hat Vorrang. Mäßig heranfahren, nicht überholen. Vor dem Andreaskreuz warten bei Gelb- oder Rotlicht, sich senkender oder geschlossener Schranke, nahendem Zug oder wenn hinter den Gleisen kein Platz ist (§ 19 StVO).'},
   kreisel:{t:'Kreisverkehr',c:'#4a5ce2',why:'Kreisverkehr laut OpenStreetMap (Zeichen 215).',tip:'Beim Einfahren nicht blinken. Steht Zeichen 215 unter „Vorfahrt gewähren“, haben Fahrzeuge im Kreis Vorfahrt (§ 8 Abs. 1a StVO). Beim Ausfahren rechts blinken und auf Fußgänger und Radler an der Ausfahrt achten. Im Kreis nicht halten (Zeichen 215).'},
   minikreisel:{t:'Mini-Kreisel',c:'#4a5ce2',why:'Kleiner Kreisel mit überfahrbarer Mittelinsel laut OpenStreetMap.',tip:'Steht Zeichen 215 unter „Vorfahrt gewähren“, gelten die Regeln wie im Kreisverkehr (§ 8 Abs. 1a StVO). Fehlt „Vorfahrt gewähren“, gilt rechts vor links (§ 8 Abs. 1 StVO). Mit dem Auto außen herum fahren: Über die Mittelinsel dürfen nur große Fahrzeuge, wenn es nicht anders geht (Zeichen 215).'},
+  rundplatz:{t:'Runder Platz (kein Kreisverkehr)',c:'#4f6fb0',why:'Die Fahrbahn führt im Kreis um eine Mitte, aber ohne Kreisverkehrsschild (Zeichen 215). Rechtlich ist das kein Kreisverkehr.',tip:'Die Kreisverkehrsregeln gelten hier nicht (§ 8 Abs. 1a StVO). Wer Vorfahrt hat, regeln Ampeln und Schilder, ohne beides gilt rechts vor links (§ 8 Abs. 1 StVO). Blinken wie an einer Kreuzung: auch beim Einfahren, wenn du dabei abbiegst (§ 9 Abs. 1 StVO). Früh in den richtigen Fahrstreifen einordnen. Schilder vor Ort gehen vor.'},
   vorfahrt:{t:'Vorfahrtstraße (lückenhaft)',c:'#1a64c0',why:'Vorfahrtstraße (Zeichen 306) laut OpenStreetMap. In München ist nur ein kleiner Teil erfasst: Fehlt die Linie, heißt das nichts.',tip:'Vorfahrt gilt bis zum nächsten Zeichen 205, 206 oder 307. Trotzdem bremsbereit bleiben. Knickt die Vorfahrt ab und du folgst ihr, blinken. Wer geradeaus fährt, verlässt die Vorfahrtstraße (Zeichen 306 mit Zusatzzeichen).'},
   vfa:{t:'Vorfahrt gewähren',c:'#1a64c0',why:'Schild „Vorfahrt gewähren“ (Zeichen 205), auf Straßenfotos erkannt.',tip:'Langsam heranfahren und bremsbereit sein. Wer auf der anderen Straße kommt, hat Vorfahrt und darf weder gefährdet noch wesentlich behindert werden (§ 8 Abs. 2 StVO). Anhalten nur, wenn nötig, bei schlechter Sicht vortasten.'},
   vfs:{t:'Vorfahrtstraße (Schild)',c:'#1a64c0',why:'Schild „Vorfahrtstraße“ (Zeichen 306), auf Straßenfotos erkannt.',tip:'Du hast Vorfahrt bis zum nächsten Zeichen 205, 206 oder 307. Trotzdem bremsbereit bleiben: Nicht jeder hält sich daran. Biegt die Vorfahrtstraße ab (Zusatzzeichen) und du folgst ihr: blinken und auf Fußgänger achten (Zeichen 306).'},
@@ -63,6 +64,7 @@ const W = [
   {id:'rad',t:'Fahrradstraßen',c:'#6f52d0',k:['fahrrad'],q:'amt',g:'strasse'},
   {id:'bue',t:'Bahnübergänge',c:'#a8460a',k:['bue'],q:'est',g:'tram'},
   {id:'kreisel',t:'Kreisverkehre',c:'#4a5ce2',k:['kreisel','minikreisel'],q:'osm',g:'vorfahrt'},
+  {id:'rundplatz',t:'Runde Plätze (kein Kreisverkehr)',c:'#4f6fb0',k:['rundplatz'],q:'osm',g:'vorfahrt'},
   {id:'vorfahrt',t:'Vorfahrtstraßen',c:'#1a64c0',k:['vorfahrt'],q:'teil',g:'vorfahrt'},
   {id:'stop',t:'Stoppschilder',c:'#d42020',k:['stop'],q:'foto',g:'vorfahrt'},
   {id:'schnell',t:'Tunnel & Auffahrten',c:'#0b7285',k:['tunnel','auffahrt'],q:'osm',g:'schnell'},
@@ -272,7 +274,8 @@ function renderList() {
     const qh = QHINT[w.q] && !(SIGN_LEG[id] || []).some(x => x[1].includes(QHINT[w.q])) ? `<details class="qh"><summary>${QHINT[w.q]}</summary><p>${esc(QD[w.q][2])}</p></details>` : '';
     const empty = T0 === 0 ? `<p class="empty-hit">${S.bez ? `In ${esc(bezName())} keine Stellen. <button class="link" data-allcity>Ganz München zeigen</button>` : 'Am gewählten Tag keine Stellen.'}</p>` : '';
     const sg = SIGN_LEG[id] ? `<p class="sigs" aria-label="Kartensymbole beim Heranzoomen">${SIGN_LEG[id].map(([ic, l]) => `<span><img src="${signURL(ic)}" alt="" width="20" height="20">${esc(l)}</span>`).join('')}</p>` : '';
-    return `<li data-id="${id}" style="--c:${w.c}"><div class="th"><i></i><span class="n">${esc(w.t)}</span><b>${v}</b><button class="rm" data-rm="${id}" aria-label="${esc(w.t)} ausblenden">×</button></div>${qh}${sg}${empty}</li>`;
+    const kn = id === 'kreisel' && META ? krNote() : '';
+    return `<li data-id="${id}" style="--c:${w.c}"><div class="th"><i></i><span class="n">${esc(w.t)}</span><b>${v}</b><button class="rm" data-rm="${id}" aria-label="${esc(w.t)} ausblenden">×</button></div>${qh}${sg}${kn}${empty}</li>`;
   });
   $('vl').innerHTML = li.join('') || '<li class="empty">Wähle oben ein Thema, z. B. Rechts vor links.</li>';
   for (const id of S.on) { const o = $('opt-' + id), host = document.querySelector(`.topics li[data-id="${id}"]`); if (o && host) host.appendChild(o); }
@@ -491,7 +494,7 @@ if (map) map.on('load', async () => {
   add({id: 'oneway', type: 'line', source: 'roads', filter: ['!=', ['coalesce', ['get', 'o'], 0], 0], layout: {visibility: 'none', 'line-cap': 'round'}, paint: {'line-color': C.einbahn.c, 'line-width': w(1.5, 7), 'line-opacity': .8}});
   add({id: 'oneway-arrow', type: 'symbol', source: 'roads', minzoom: 14.5, filter: ['!=', ['coalesce', ['get', 'o'], 0], 0], layout: {visibility: 'none', 'symbol-placement': 'line', 'symbol-spacing': 90, 'text-field': ['case', ['==', ['get', 'o'], 1], '→', '←'], 'text-font': ['NotoSansMedium'], 'text-size': 16, 'text-keep-upright': false, 'text-allow-overlap': true}, paint: {'text-color': '#ffffff', 'text-halo-color': C.einbahn.c, 'text-halo-width': 2}});
   /* Linien-Gefahrstellen */
-  for (const k of ['spiel', 'fahrrad', 'tramstr', 'tunnel', 'auffahrt', 'abau', 'kreisel', 'vorfahrt', 'busspur']) add({id: 'h_' + k, type: 'line', source: 'hz', filter: ['all', ['==', ['get', 'k'], k], ['match', ['geometry-type'], ['LineString', 'MultiLineString'], true, false]], layout: {'line-cap': 'round'}, paint: {'line-color': C[k].c, 'line-width': w(k === 'tramstr' ? 2 : 3, k === 'tramstr' ? 6 : 12), 'line-opacity': .85, ...(k === 'tramstr' ? {'line-dasharray': [2, 1]} : {})}});
+  for (const k of ['spiel', 'fahrrad', 'tramstr', 'tunnel', 'auffahrt', 'abau', 'kreisel', 'rundplatz', 'vorfahrt', 'busspur']) add({id: 'h_' + k, type: 'line', source: 'hz', filter: ['all', ['==', ['get', 'k'], k], ['match', ['geometry-type'], ['LineString', 'MultiLineString'], true, false]], layout: {'line-cap': 'round'}, paint: {'line-color': C[k].c, 'line-width': w(k === 'tramstr' ? 2 : 3, k === 'tramstr' ? 6 : 12), 'line-opacity': .85, ...(k === 'tramstr' ? {'line-dasharray': [2, 1]} : k === 'rundplatz' ? {'line-dasharray': [1.5, 1]} : {})}});
   add({id: 'bezirk', type: 'line', source: 'base', filter: ['==', ['get', 'k'], 'bezirk'], paint: {'line-color': P.bez, 'line-width': ['case', ['==', ['get', 'z'], S.bez], 3, .8], 'line-dasharray': [3, 2], 'line-opacity': .7}});
   /* Straßennamen */
   add({id: 'labels', type: 'symbol', source: 'roads', minzoom: 13, filter: ['has', 'n'], layout: {'symbol-placement': 'line', 'text-field': ['get', 'n'], 'text-font': ['NotoSansRegular'], 'text-size': ['interpolate', ['linear'], ['zoom'], 13, 10, 18, 14], 'text-max-angle': 30, 'symbol-sort-key': ['get', 'c']}, paint: {'text-color': P.label, 'text-halo-color': P.halo, 'text-halo-width': 1.6}});
@@ -886,7 +889,16 @@ function kids() {
 }
 for (const id of ['kday', 'khour']) $(id).addEventListener('input', kids);
 
-/* Gesamtzahlen je Thema: ganz München oder gewählter Bezirk */
+/* Gesamtzahlen je Thema: ganz München oder gewählter Bezirk.
+   Kreisel gibt es auch fürs Umland (z = 0, auf der Karte sichtbar). „Ganz München“ zählt nur die Stadt, das Umland steht extra (krNote). */
+const UML = new Set(['kreisel', 'minikreisel']);
+function abSum(k, city) { const a = (META && META.anzahl_bezirk || {})[k] || {}; return Object.entries(a).reduce((s, [z, n]) => s + (city && z === '0' && UML.has(k) ? 0 : n), 0); }
+function krNote() {
+  const a = k => (META.anzahl_bezirk || {})[k] || {}, u = k => a(k)['0'] || 0, c = k => abSum(k, false) - u(k);
+  const muc = `${nf(c('kreisel'))} Kreisverkehre · ${nf(c('minikreisel'))} Mini-Kreisel`, uml = `${nf(u('kreisel'))} · ${nf(u('minikreisel'))}`;
+  const top = S.bez ? `<b>In ${esc(bezName())}: ${nf(a('kreisel')[S.bez] || 0)} · ${nf(a('minikreisel')[S.bez] || 0)}</b><br>Ganz München: ${muc} · Umland: ${uml}` : `<b>München: ${muc}</b><br>Umland: ${uml} (auf der Karte mit dabei)`;
+  return `<p class="note krn">${top}. München baut innerorts meist Ampeln statt Kreisel, deshalb sind es in der Stadt wenige. Im Umland gibt es viele, und Prüfungen führen oft dorthin.</p>`;
+}
 function anchor(g) { return g.type === 'Point' ? g.coordinates : g.type === 'LineString' ? g.coordinates[0] : g.type === 'Polygon' || g.type === 'MultiLineString' ? g.coordinates[0][0] : g.coordinates[0][0][0]; }
 let TOT = {};
 function totals() {
@@ -896,14 +908,14 @@ function totals() {
   const n = {}, day = bauDay();
   for (const f of HZ.features) {
     const p = f.properties;
-    if (S.bez && p.z !== S.bez) continue;
+    if (S.bez ? p.z !== S.bez : !p.z && UML.has(p.k)) continue;
     if (p.k === 'bau' && !((p.s || '0000') <= day && (p.e || '9999') >= day)) continue;
     n[p.k] = (n[p.k] || 0) + 1;
   }
   const v = {};
   /* Nicht geladene Kategorien: Anzahl aus dem Index; Baustellen erst geladen (hängen vom Tag und vom Live-Abruf ab) */
   const AB = META.anzahl_bezirk || {};
-  const cnt = k => HZK[k] ? n[k] || 0 : k === 'bau' || k === 'abau' ? null : !AB[k] ? 0 : S.bez ? AB[k][S.bez] || 0 : Object.values(AB[k]).reduce((a, b) => a + b, 0);
+  const cnt = k => HZK[k] ? n[k] || 0 : k === 'bau' || k === 'abau' ? null : !AB[k] ? 0 : S.bez ? AB[k][S.bez] || 0 : abSum(k, true);
   for (const g of W) { const c = g.k.map(cnt); v[g.id] = g.k.length && !c.includes(null) ? c.reduce((a, b) => a + b, 0) : null; }
   v.einbahn = S.bez ? null : META.anzahl.einbahn;
   v.tempo = null;  /* Tempo ist eine Straßenfärbung, keine Anzahl */
@@ -1033,6 +1045,7 @@ function show(p, ll, keepNav) {
     if (p.k === 'tempo' && !p.v) h += `<p><b>Tempo unbekannt</b> · keine Angabe in den Kartendaten. Innerorts gilt ohne Schild 50 km/h.</p>`;
     h += `${p.art ? `<p>${esc(p.art)}</p>` : ''}<p>${esc(p.why || c.why)}</p>`;
     if (p.k === 'rvl' && p.b) h += `<p><b>Durch Warnschild (Zeichen 102) bestätigt</b></p>`;
+    if (p.k === 'minikreisel' && p.nb) h += `<p><b>Laut OpenStreetMap, nicht bestätigt</b></p>`;
     if (p.tph && (p.k === 'bus' || p.k === 'tramhalt')) { const n = Math.max(1, Math.round(p.tph)), tr = p.k === 'tramhalt'; h += `<p><b>Etwa ${n} ${tr ? (n === 1 ? 'Tram' : 'Trams') : (n === 1 ? 'Bus' : 'Busse')} pro Stunde</b>${p.lin ? ` (${p.lin.includes(',') ? 'Linien' : 'Linie'} ${esc(p.lin.replace(/,/g, ', '))})` : ''}, werktags 7 bis 19 Uhr laut Fahrplan.</p><p class="note">Quelle: Münchner Verkehrs- und Tarifverbund GmbH (MVV), Soll-Fahrplan (CC BY 4.0).</p>`; }
     const tip = p.k === 'uschwer' ? (LEHRE[p.ut] || '') + ' ' + c.tip : p.tip || c.tip; if (tip) h += `<p class="tip"><b>So machst du es richtig:</b> ${esc(tip)}</p>`;
     if (p.q === 'foto' || p.vs || ['kinderschild', 'engstelle'].includes(p.k)) h += `<p class="note">Quelle: Mapillary, automatisch auf Straßenfotos erkannt (CC BY-SA 4.0). Schilder vor Ort gehen vor.</p>`;
@@ -1041,7 +1054,7 @@ function show(p, ll, keepNav) {
   const k = p.k === 'unfall' ? 'unfall' : p.k;
   /* Vorige/Nächste direkt unter dem Titel: im halb offenen Blatt ohne Scrollen erreichbar */
   if (NAV && NAV.k === k) {
-    const where = S.bez ? 'in ' + bezName() : 'in ganz München';
+    const where = S.bez ? 'in ' + bezName() : UML.has(k) ? 'in München und Umland' : 'in ganz München';
     const nav = `<div class="cnav"><button class="ghost" id="cprev" aria-keyshortcuts="ArrowLeft" title="Vorige Stelle (Taste ←)">‹ Vorige</button><button class="ghost" id="cnext" aria-keyshortcuts="ArrowRight" title="Nächste Stelle (Taste →)">Nächste ›</button><span class="note">${nf(NAV.list.length)} ${esc(where)}</span></div>`;
     const i = h.indexOf('</h3>'); h = i < 0 ? h + nav : h.slice(0, i + 5) + nav + h.slice(i + 5);
   }

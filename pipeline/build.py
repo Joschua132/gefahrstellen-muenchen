@@ -541,14 +541,30 @@ def main():
             if q & {"foto", "osm215"}:
                 t += " Zeichen 215 " + ("auf Straßenfotos erkannt." if "foto" in q else "in OpenStreetMap eingetragen.")
             return t
-        kreis_lines += kr_excl
+        kreis_lines += [e["line"] for e in kr_excl]
+        # Runde Plätze ohne Zeichen 215 (kein Kreisverkehr), nur Stadt: Umland-Plätze sind nicht einzeln geprüft
+        for k in kreisel_mod.rund_plaetze(kr_excl, um_geoms):
+            if "luftbild" in k["qu"]:
+                kreis_lines.append(k["line"])
+            add(k["line"].simplify(m2d(1.5)), "rundplatz", n=kr_name(k, k["c"]), d=k["d"], qu=",".join(sorted(k["qu"])),
+                why="Die Fahrbahn führt im Kreis um eine Mitte, " + ("laut OpenStreetMap" if "osm_circular" in k["qu"] else "laut Luftbild")
+                + ". Ein Kreisverkehrsschild (Zeichen 215) wurde auf Straßenfotos nicht gefunden. Ohne dieses Schild ist es kein Kreisverkehr.")
+        # Mini-Kreisel in Spielstraßen ohne Zeichen 215: Pflanzinseln an Einmündungen (z. B. Preßburger Straße),
+        # kein Mini-Kreisel nach StVO. Bleiben in kreis_lines (dort keine Rechts-vor-links-Schätzung).
+        spiel_g = [shape(f["geometry"]) for f in hz if f["properties"]["k"] in ("spiel", "spielf")]
+        spiel_t = STRtree(spiel_g) if spiel_g else None
         for k in kr_list:
             kreis_lines.append(k["line"])
             add(k["line"].simplify(m2d(1.5)), "kreisel", n=kr_name(k, k["c"]), d=k["d"],
                 qu=",".join(sorted(k["qu"])), why=kr_why(k["qu"]))
         for k in mini_list:
             kreis_lines.append(k["c"])
-            add(k["c"], "minikreisel", n=kr_name(k, k["c"]), qu=",".join(sorted(k["qu"])))
+            ok = bool(k["qu"] & {"foto", "osm215"})
+            if not ok and spiel_t is not None and any(spiel_g[i].distance(k["c"]) < m2d(3) for i in spiel_t.query(k["c"].buffer(m2d(3)))):
+                kr_stat["mini_in_spielstrasse"] += 1
+                continue
+            extra = {} if ok else {"nb": 1, "why": "Mini-Kreisel laut OpenStreetMap, nicht bestätigt: Zeichen 215 wurde auf Straßenfotos nicht gefunden."}
+            add(k["c"], "minikreisel", n=kr_name(k, k["c"]), qu=",".join(sorted(k["qu"])), **extra)
         print("Kreisel:", dict(kr_stat))
         for nm, gs in pw.items():
             line = merge(gs)

@@ -13,6 +13,10 @@ C  Zeichen 215: Mapillary-Erkennungen (Stadt und Umland, BBOX_UMLAND) und OSM-Kn
 
 Ein Kreisel = ein Ring (LineString) mit Mittelpunkt; Ringe mit Mittelpunkten unter 30 m werden
 zusammengefasst. Mini-Kreisel (OSM highway=mini_roundabout) bleiben getrennt.
+
+Runde Plätze (kein Kreisverkehr): Die Fahrbahn führt im Kreis um eine Mitte, aber es steht kein Zeichen 215.
+Dort gelten Ampel, Schilder oder rechts vor links, nicht die Kreisverkehrsregeln. Quellen: OSM junction=circular
+ohne Zeichen 215 in 40 m und RUNDPLATZ_EXTRA (per Luftbild geprüfte Plätze, die OSM nicht als circular führt).
 """
 import collections
 import math
@@ -30,6 +34,16 @@ SKIP_HW = {"footway", "cycleway", "path", "service", "proposed", "construction",
 CIRC_MIN, R_MIN, R_MAX, ARMS_MIN = 0.95, 6, 40, 3  # Overture-Ring: Rundheit, Radius (m), Zufahrten
 Z215_RAD = 40  # Zeichen 215 höchstens so weit vom Ring (m)
 DEDUP = 30  # Kreisel-Mittelpunkte näher als das sind derselbe Kreisel (m)
+
+# Runde Plätze, die OSM nicht als junction=circular führt. Jeder Eintrag per Luftbild der Stadt München
+# (geoportal.muenchen.de, gsm:g_luftbild, Stand 12/2026) geprüft: Kfz-Fahrbahn im Kreis um eine Mittelinsel,
+# kein Zeichen 215 auf Straßenfotos. Geometrie: Rand der Flächen zwischen den Overture-Straßen um den Mittelpunkt.
+# Geprüft und verworfen (keine Fahrbahn rund um eine Mitte): Königsplatz, Kurfürstenplatz, Siegestor,
+# Kaiser-Ludwig-Platz, Rondell Neuwittelsbach (Straße quert die Mitte), Bunzlauer Platz (Tram-Wendeschleife),
+# Feldafinger und Genfer Platz (Wendeschleifen), Therese-Danner-Platz (kein Kfz).
+RUNDPLATZ_EXTRA = [
+    {"n": "Effnerplatz", "c": (11.61432, 48.15258), "r": 30},
+]
 
 
 def m2d(m):
@@ -127,7 +141,8 @@ def kreisel(osm, mly, road_geoms):
     Rückgabe: (kreisel, mini, ausschluss, stat)
       kreisel: Liste dict(line, c, d, n, a, qu)  – qu = Menge aus {"osm", "overture", "foto", "osm215"}
       mini:    Liste dict(c, n, a, qu)
-      ausschluss: Linien kreisförmiger Plätze ohne Zeichen 215 (keine Rechts-vor-links-Schätzung)
+      ausschluss: kreisförmige Plätze ohne Zeichen 215 (OSM junction=circular), dict wie bei kreisel;
+                  keine Rechts-vor-links-Schätzung, in build.py als „Runder Platz“ (siehe rund_plaetze)
     """
     stat = collections.Counter()
     om = osm_ringe(osm)
@@ -158,7 +173,8 @@ def kreisel(osm, mly, road_geoms):
         used_ov.update(js)
         q = foto(o["line"])
         if o["typ"] == "circular" and not q:
-            excl.append(o["line"])
+            excl.append({"line": o["line"], "c": o["c"], "d": round(2 * o["r"]), "n": o["n"], "a": o["a"],
+                         "qu": {"osm_circular"}})
             stat["osm_circular_ohne_215"] += 1
             continue
         q.add("osm" if o["typ"] == "roundabout" else "osm_circular")
@@ -169,7 +185,7 @@ def kreisel(osm, mly, road_geoms):
     for j, o in enumerate(ov):
         if j in used_ov or o["circ"] < 0.9 or not (R_MIN <= o["r"] <= R_MAX) or o["arms"] < ARMS_MIN:
             continue
-        if any(e.distance(o["c"]) < m2d(o["r"] + 10) for e in excl):
+        if any(e["line"].distance(o["c"]) < m2d(o["r"] + 10) for e in excl):
             continue
         if o["circ"] >= CIRC_MIN:
             stat["overture_ring_ohne_osm"] += 1
@@ -198,7 +214,7 @@ def kreisel(osm, mly, road_geoms):
             continue
         if any(c.distance(x["c"]) < m2d(10) for x in mini):
             continue
-        q = {"osm"} | ({"foto"} if _near(mp_tree, mp, c, 30) else set())
+        q = {"osm"} | foto(c)  # Zeichen 215 auf Fotos oder in OSM höchstens 40 m entfernt
         mini.append({"c": c, "n": nd["t"].get("name"), "a": nd.get("a", []), "qu": q})
     # Statistik Zeichen 215 (Mapillary-Cluster)
     cl = cluster70(mp)
@@ -212,3 +228,31 @@ def kreisel(osm, mly, road_geoms):
     for k in keep:
         stat["quelle_" + "+".join(sorted(k["qu"]))] += 1
     return keep, mini, excl, stat
+
+
+def rund_plaetze(excl, road_geoms, extra=RUNDPLATZ_EXTRA):
+    """Runde Plätze ohne Zeichen 215: OSM junction=circular (excl aus kreisel()) und RUNDPLATZ_EXTRA.
+
+    Für die Zusatz-Plätze wird der Ring aus Overture gebildet: alle Flächen zwischen Kfz-Straßen, deren
+    Mittelpunkt höchstens r vom Platzmittelpunkt liegt, zusammengefasst; ihr Rand ist die Fahrbahn um die Mitte.
+    Rückgabe: Liste dict(line, c, d, n, a, qu).
+    """
+    out = list(excl)
+    geoms = [g for g in road_geoms if g is not None and not g.is_empty]
+    tree = STRtree(geoms) if geoms else None
+    for e in extra:
+        c = Point(e["c"])
+        if any(x["line"].distance(c) < m2d(e["r"]) for x in out) or tree is None:
+            continue
+        near = [geoms[i] for i in tree.query(c.buffer(m2d(e["r"] * 4)))]
+        polys = [p for p in shapely.get_parts(shapely.polygonize(shapely.get_parts(shapely.union_all(near))))
+                 if p.centroid.distance(c) < m2d(e["r"])]
+        if not polys:
+            continue
+        u = shapely.union_all(polys)
+        if u.geom_type != "Polygon":
+            continue
+        ring = LineString(u.exterior.coords)
+        out.append({"line": ring, "c": u.centroid, "d": round(2 * math.sqrt(u.area / (MX * MY) / math.pi)),
+                    "n": e["n"], "a": [], "qu": {"overture", "luftbild"}})
+    return out

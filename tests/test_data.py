@@ -39,7 +39,7 @@ MIN = {"rvl": 5000, "spiel": 500, "zebra": 300, "ampel": 1200, "tramstr": 100, "
        "kreisel": 250, "minikreisel": 30, "uschwer": 50, "busspur": 10, "beruhigung": 50,
        "stop": 150, "vfa": 2000, "vfs": 1000, "kinderschild": 300, "engstelle": 50,
        "rvl_bestaetigt": 400, "tempo_foto": 40,
-       "gruenpfeil": 3, "abbiegen": 1000}
+       "gruenpfeil": 3, "abbiegen": 1000, "rundplatz": 3}
 
 
 @pytest.mark.parametrize("cat,minimum", MIN.items())
@@ -369,6 +369,38 @@ def test_kreisel_nicht_doppelt(hz):
     assert not [p for p in mini if any(kr[j].distance(p) < 10 * M for j in t.query(p.buffer(10 * M)))]
     tm = STRtree(mini)
     assert not [p for i, p in enumerate(mini) if any(j != i and mini[j].distance(p) < 10 * M for j in tm.query(p.buffer(10 * M)))]
+
+
+def test_rundplatz(hz):
+    """Runde Plätze ohne Zeichen 215: nur Stadt, nicht zugleich Kreisel, bekannte Plätze dabei, Text ehrlich."""
+    from shapely.geometry import shape
+    rp = [f for f in hz if f["properties"]["k"] == "rundplatz"]
+    namen = {f["properties"].get("n") for f in rp}
+    assert {"Karolinenplatz", "Pariser Platz", "Effnerplatz"} <= namen, namen
+    kr = [shape(f["geometry"]).centroid for f in hz if f["properties"]["k"] == "kreisel"]
+    for f in rp:
+        p = f["properties"]
+        assert p["z"] > 0 and "Zeichen 215" in p["why"] and "kein Kreisverkehr" in p["why"], p
+        c = shape(f["geometry"]).centroid
+        assert not [k for k in kr if k.distance(c) < 30 * M], p
+
+
+def test_minikreisel_bestaetigt_oder_gekennzeichnet(hz):
+    """Mini-Kreisel ohne Zeichen 215 (Foto oder OSM) sind als „nicht bestätigt“ markiert; keiner liegt
+    unbestätigt in einer Spielstraße (dort sind es Pflanzinseln, z. B. Preßburger Straße)."""
+    from shapely.geometry import shape
+    from shapely.strtree import STRtree
+    mini = [f for f in hz if f["properties"]["k"] == "minikreisel"]
+    for f in mini:
+        p = f["properties"]
+        bestaetigt = bool({"foto", "osm215"} & set(p["qu"].split(",")))
+        assert bestaetigt != bool(p.get("nb")), p
+        if p.get("nb"):
+            assert "nicht bestätigt" in p["why"], p
+    sp = [shape(f["geometry"]) for f in hz if f["properties"]["k"] in ("spiel", "spielf")]
+    t = STRtree(sp)
+    pts = [shape(f["geometry"]) for f in mini if f["properties"].get("nb") and f["properties"]["z"] > 0]
+    assert not [p for p in pts if any(sp[i].distance(p) < 3 * M for i in t.query(p.buffer(3 * M)))]
 
 
 # ---------- Format der aufgeteilten Daten (#3: schneller Start, Laden je Thema) ----------
