@@ -18,6 +18,7 @@ Stand 17.12.2026. `main` = Production: jeder Merge nach `main` veröffentlicht `
 - [ ] Datenschutz stimmt mit dem Code überein: keine neuen externen Abrufe, Schriften oder Skripte (Test in `validate_style.mjs`); kommt ein Service Worker (PWA), Abschnitt „Gespeicherte Einstellungen“ um den Cache-Speicher ergänzen.
 - [ ] Lizenz-Entscheidungen aus `docs/LIZENZEN.md` getroffen (Code-Lizenz, Mapillary-Anteile, Autobahn GmbH).
 - [ ] Neue Datenquellen seit dem letzten Release stehen im Datenkatalog und auf `web/info.html`.
+- [ ] TomTom-Schlüssel abgesichert: im TomTom-Developer-Portal auf die Domain `joschua132.github.io` beschränkt (der Schlüssel steht in `config.js` öffentlich lesbar); Repo-Secret `TOMTOM_KEY` gesetzt; Tageskontingent im Portal im Blick.
 
 **Technik**
 - [ ] CI grün auf `dev`: `python -m pytest -q tests` und `node tests/validate_style.mjs`.
@@ -28,6 +29,7 @@ Stand 17.12.2026. `main` = Production: jeder Merge nach `main` veröffentlicht `
 ## Nach dem Deploy
 - [ ] Startseite, `info.html`, `fonts/OFL.txt`, `vendor/LICENSE-maplibre-gl.txt` erreichbar.
 - [ ] Baustellen live (Stadt und Autobahn) laden, sonst Rückfall auf gespeicherten Stand.
+- [ ] „Verkehr live“ im Prüfgebiet zeigt Stau-Farben auf der veröffentlichten Seite (Schlüssel aktiv, Domain-Beschränkung greift).
 - [ ] Release-Notiz im GitHub-Release mit Datenstand.
 
 ## Domain
