@@ -5,12 +5,12 @@
    - Fremde Server (Live-Baustellen der Stadt und der Autobahn GmbH) laufen nie über den Speicher:
      „live“ in der App heißt immer „gerade abgerufen“. Fällt der Abruf aus, zeigt die App „gespeichert“ mit Datum.
    Alle Pfade relativ zum Ort dieser Datei (GitHub Pages: /gefahrstellen-muenchen/). */
-const VERSION = 'gfm-s7-2';  /* erhöhen, wenn sich das Datenformat ändert: alte Speicher werden dann gelöscht */
-const SHELL = ['./', 'index.html', 'app.js', 'style.css', 'vendor/maplibre-gl.js', 'vendor/maplibre-gl.css',
+const VERSION = 'gfm-s8-1';  /* erhöhen, wenn sich das Datenformat ändert: alte Speicher werden dann gelöscht */
+const SHELL = ['./', 'index.html', 'config.js', 'app.js', 'style.css', 'vendor/maplibre-gl.js', 'vendor/maplibre-gl.css',
   'fonts/glyphs.json', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png',
   'info.html', 'fonts/OFL.txt', 'vendor/LICENSE-maplibre-gl.txt'];
 const SCOPE = new URL('./', self.location).href;
-const FRESH = /^(index\.html|app\.js|style\.css|)$/;  /* App-Hülle: zuerst Netz */
+const FRESH = /^(index\.html|app\.js|style\.css|config\.js|)$/;  /* App-Hülle: zuerst Netz */
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(VERSION).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));

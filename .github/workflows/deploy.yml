@@ -15,6 +15,11 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/configure-pages@v5
+      # Live-Verkehr: Schlüssel aus dem Repo-Secret in config.js schreiben (ohne Secret bleibt die Ebene aus)
+      - name: config.js
+        env: { TOMTOM_KEY: "${{ secrets.TOMTOM_KEY }}" }
+        run: |
+          python3 -c "import json,os; open('web/config.js','w').write('window.GFM_CONFIG = window.GFM_CONFIG || ' + json.dumps({'tomtom': os.environ.get('TOMTOM_KEY','').strip()}) + ';\n')"
       - uses: actions/upload-pages-artifact@v3
         with: { path: web }
       - id: d
