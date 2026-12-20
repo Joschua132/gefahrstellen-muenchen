@@ -269,3 +269,6 @@ dialog p{margin:6px 0}
  #card .x{right:-2px}
 }
 @media(prefers-reduced-motion:reduce){#sheet,.sw::before,.switch input::before,.spleg li{transition:none}.loadhint .spin,.baustand.load::before{animation:none}}
+
+/* Test-Version (Staging) */
+.stage-band { position: fixed; top: 0; left: 50%; transform: translateX(-50%); z-index: 9999; background: var(--warn-bg); color: var(--warn); border: 1px solid var(--warn); font: 600 12px/1.2 system-ui, sans-serif; padding: 4px 12px; border-radius: 0 0 8px 8px; pointer-events: none; }

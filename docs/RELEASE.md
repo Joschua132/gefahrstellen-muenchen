@@ -1,14 +1,25 @@
 # Release-Plan und Checkliste
 
-Stand 17.12.2026. `main` = Production: jeder Merge nach `main` veröffentlicht `web/` über `.github/workflows/deploy.yml` auf GitHub Pages. Release 1 (#45) liegt bereits auf `main`, noch ohne Quellen-Seite, Datenschutz und Impressum. Diese Punkte gehen mit dem nächsten Release nach `main`; bis dahin die Pages-Adresse nicht öffentlich bewerben.
+Stand 20.12.2026. `main` = Production: jeder Merge nach `main` veröffentlicht `web/` über `.github/workflows/deploy.yml` auf GitHub Pages. Release 1 (#45) liegt bereits auf `main`, noch ohne Quellen-Seite, Datenschutz und Impressum. Diese Punkte gehen mit dem nächsten Release nach `main`; bis dahin die Pages-Adresse nicht öffentlich bewerben.
+
+## Umgebungen
+
+| Umgebung | Branch | Adresse | Zweck |
+|---|---|---|---|
+| Lokal / Vorschau | Feature-Branch | `python3 -m http.server` in `web/`, Claude-Vorschau | Entwickeln, ohne geheime Schlüssel |
+| **Staging** (Test) | `dev` | https://joschua132.github.io/gefahrstellen-muenchen/staging/ | Echter Test vor dem Release: gleiche Domain, gleiche Schlüssel wie Production, oranges Band „Test-Version“, nicht in Suchmaschinen |
+| **Production** | `main` | https://joschua132.github.io/gefahrstellen-muenchen/ | Die veröffentlichte App |
+
+Jeder Push auf `dev` oder `main` baut beide Umgebungen neu (`.github/workflows/deploy.yml`), erst nach grünen Tests. Einmalig nötig: Settings → Pages → Source „GitHub Actions“ und Settings → Environments → `github-pages` → Deployment branches: `main` und `dev`.
 
 ## Ablauf eines Releases
 
-1. Feature-PRs nach `dev` (CI grün, Manager-Review).
-2. Manager schlägt Release-PR `dev` → `main` vor, mit Liste der Änderungen und Datenstand (Overture-Release, Feed-Version MVV, Datum OSM).
-3. Checkliste unten abhaken, Ommid (Product Owner) gibt frei, erst dann Merge.
-4. Nach dem Deploy: Pages-URL auf Handy und Desktop öffnen, Abschnitt „Nach dem Deploy“ prüfen.
-5. Tag setzen (siehe Versionierung).
+1. Feature-PRs nach `dev` (CI grün, Manager-Review). Danach ist die Änderung automatisch auf Staging.
+2. Auf Staging testen: Handy und Desktop, Abschnitt „Nach dem Deploy“ sinngemäß, dazu alles, was Schlüssel braucht (Verkehr live).
+3. Manager schlägt Release-PR `dev` → `main` vor, mit Liste der Änderungen und Datenstand (Overture-Release, Feed-Version MVV, Datum OSM).
+4. Checkliste unten abhaken, Ommid (Product Owner) gibt frei, erst dann Merge.
+5. Nach dem Deploy: Pages-URL auf Handy und Desktop öffnen, Abschnitt „Nach dem Deploy“ prüfen.
+6. Tag setzen (siehe Versionierung).
 
 ## Checkliste vor dem Merge nach `main`
 

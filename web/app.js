@@ -176,6 +176,8 @@ const mobile = () => matchMedia('(max-width: 860px)').matches;
 /* ---------- Zustand (im Browser gemerkt) ---------- */
 /* TomTom-Schlüssel aus config.js (beim Production-Deploy aus dem Repo-Secret TOMTOM_KEY) */
 const TT_KEY = ((window.GFM_CONFIG || {}).tomtom || '').trim();
+/* Test-Version (dev, /staging/): sichtbares Band, damit niemand sie für die echte App hält */
+if ((window.GFM_CONFIG || {}).stage === 'staging' && document.body && document.body.insertAdjacentHTML) document.body.insertAdjacentHTML('afterbegin', '<div class="stage-band" role="note">Test-Version (dev), nicht die veröffentlichte App</div>');
 let S = {on: ['rvl'], sp: 'all', utyp: [2,3,4], bez: 0, pg: null, mode: 'gefahr', pgHz: false, pgf: 'jetzt', pgLive: false};
 try { S = {...S, ...JSON.parse(localStorage.getItem('gfm3') || '{}')}; } catch (e) {}
 S.on = (S.on || []).filter(id => wOf(id));
