@@ -174,7 +174,9 @@ const grpOf = w => GROUPS.some(g => g[0] === w.g) ? w.g : 'weitere';
 const mobile = () => matchMedia('(max-width: 860px)').matches;
 
 /* ---------- Zustand (im Browser gemerkt) ---------- */
-let S = {on: ['rvl'], sp: 'all', utyp: [2,3,4], bez: 0, pg: null, mode: 'gefahr', pgHz: false, pgf: 'jetzt'};
+/* TomTom-Schlüssel aus config.js (beim Production-Deploy aus dem Repo-Secret TOMTOM_KEY) */
+const TT_KEY = ((window.GFM_CONFIG || {}).tomtom || '').trim();
+let S = {on: ['rvl'], sp: 'all', utyp: [2,3,4], bez: 0, pg: null, mode: 'gefahr', pgHz: false, pgf: 'jetzt', pgLive: false};
 try { S = {...S, ...JSON.parse(localStorage.getItem('gfm3') || '{}')}; } catch (e) {}
 S.on = (S.on || []).filter(id => wOf(id));
 if (S.mode !== 'pruef') S.mode = 'gefahr';
@@ -316,6 +318,8 @@ function render() {
   if (g && VIEW === 'all') renderAll();
   if (!g && !S.pg) renderPick();
   $('pghz').checked = !!S.pgHz;
+  $('pglivebox').hidden = !TT_KEY;
+  $('pglive').checked = !!S.pgLive;
 }
 
 /* ---------- Modus ---------- */
@@ -328,6 +332,19 @@ function setMode(m) {
 }
 for (const b of document.querySelectorAll('.seg button')) b.addEventListener('click', () => setMode(b.dataset.mode));
 $('pghz').addEventListener('change', e => { S.pgHz = e.target.checked; saveS(); apply(); });
+$('pglive').addEventListener('change', e => { S.pgLive = e.target.checked; saveS(); apply(); });
+
+/* ---------- Verkehr live: TomTom-Verkehrsfluss als Bildkacheln, nur mit Schlüssel und nur wenn eingeschaltet ---------- */
+function liveLayer(on) {
+  if (!map || !TT_KEY) return;
+  if (on && !map.getLayer('live')) {
+    /* relative0: Farbe = Tempo im Verhältnis zur freien Fahrt; 512er Kacheln sparen Abrufe */
+    map.addSource('live', {type: 'raster', tileSize: 512, minzoom: 0, maxzoom: 22, attribution: '<a href="https://www.tomtom.com" target="_blank" rel="noopener">© TomTom</a>',
+      tiles: ['https://api.tomtom.com/traffic/map/4/tile/flow/relative0/{z}/{x}/{y}.png?tileSize=512&key=' + encodeURIComponent(TT_KEY)]});
+    map.addLayer({id: 'live', type: 'raster', source: 'live', minzoom: 10, paint: {'raster-opacity': .85}}, map.getLayer('labels') ? 'labels' : undefined);
+  }
+  if (map.getLayer('live')) map.setLayoutProperty('live', 'visibility', on ? 'visible' : 'none');
+}
 
 /* ---------- Handy: Blatt mit drei Höhen (Peek, halb, voll), ziehbar ---------- */
 const sheet = $('sheet'), tog = $('tog'), PEEK = 72;
@@ -942,6 +959,7 @@ function apply() {
   if (LAST && S.on.includes(LAST) && map.moveLayer) { for (const l of layersFor(LAST)) { const L = map.getLayer(l); if (L && L.type !== 'fill') map.moveLayer(l, 'mask'); } LAST = null; }
   /* Prüfgebiet nur im Modus Prüfgebiet; ohne gewählten Start blass als Kontext */
   for (const l of PGL) map.setLayoutProperty(l, 'visibility', S.mode === 'pruef' ? 'visible' : 'none');
+  liveLayer(S.mode === 'pruef' && !!S.pgLive);
   map.setPaintProperty('h_pg_zeit', 'line-opacity', S.pg ? .8 : .25);
   for (const l of ['h_pg_grenze', 'h_pg_grenze2', 'h_pg_start']) map.setPaintProperty(l, l === 'h_pg_start' ? 'circle-opacity' : 'line-opacity', S.pg ? 1 : .3);
   /* Tempo: alle Stufen oder nur die gewählte (dann ohne „unbekannt“) */

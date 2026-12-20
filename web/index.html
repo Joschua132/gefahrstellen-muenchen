@@ -85,6 +85,10 @@
      <p class="note">Geschätzt aus dem Straßennetz: so weit kommst du in der halben Prüfungszeit. Durchgezogen = 30-Minuten-Fahrt, gestrichelt = 45 Minuten.</p>
      <details class="how"><summary>Wie gerechnet?</summary><p class="note">Typisches Tempo je Straßenart und Uhrzeit, geschätzt: Hauptstraßen in der Spitze (16 Uhr) deutlich langsamer, Wohnstraßen kaum; morgens stadteinwärts, nachmittags stadtauswärts mehr Stau (Kennzahlen: TomTom Traffic Index München 2025). Ampelwartezeit je Uhrzeit, Einbahnstraßen und heutige Baustellen beachtet. Keine Live-Verkehrsdaten. Die Fahrt endet wieder am Start, deshalb zählt nur der halbe Weg. Mindestfahrzeit laut FeV Anlage 7: 30 Minuten. Straßennetz bis rund 40 km um München. Ab 24 Minuten zeigt die Karte nur Hauptstraßen.</p></details>
      <label class="switch"><input type="checkbox" id="pghz" role="switch"><span>Gefahrstellen einblenden</span></label>
+     <div id="pglivebox" hidden>
+      <label class="switch"><input type="checkbox" id="pglive" role="switch"><span>Verkehr live (TomTom)</span></label>
+      <p class="note" id="pglivenote">Zeigt den Verkehr gerade jetzt: grün flüssig, gelb und rot Stau. Die Reichweite oben bleibt geschätzt.</p>
+     </div>
     </section>
    </div>
   </section>
@@ -134,6 +138,7 @@
  <p class="note">© OpenStreetMap-Mitwirkende (ODbL) über Overture Maps Foundation und Overpass · © Mapillary (CC BY-SA 4.0) · Landeshauptstadt München, Open Data (dl-de/by-2-0) · Unfallatlas, Statistische Ämter des Bundes und der Länder (dl-de/by-2-0) · MVV (CC BY 4.0) · Autobahn GmbH · OpenHolidays API (ODbL) · MapLibre (BSD).</p>
  <p><a href="info.html">Alle Quellen und Lizenzen, Datenschutz, Impressum</a> · Angaben ohne Gewähr, Daten teils geschätzt.</p>
 </dialog>
+<script src="config.js"></script>
 <script src="vendor/maplibre-gl.js"></script>
 <script src="app.js"></script>
 </body>
