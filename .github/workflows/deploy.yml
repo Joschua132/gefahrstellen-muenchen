@@ -1,26 +1,58 @@
-name: Production
-# Nur main ist Production: jeder Merge nach main veröffentlicht web/ auf GitHub Pages.
+name: Deploy
+# Eine GitHub-Pages-Seite, zwei Umgebungen:
+#   main → https://joschua132.github.io/gefahrstellen-muenchen/          (Production, echte App)
+#   dev  → https://joschua132.github.io/gefahrstellen-muenchen/staging/  (Test-Version vor dem Release)
+# Jeder Push auf main oder dev baut beide neu: Tests laufen zuerst, nur bei Grün wird veröffentlicht.
+# Voraussetzungen (Repo-Einstellungen, einmalig): Settings → Pages → Source „GitHub Actions“;
+# Settings → Environments → github-pages → Deployment branches: main UND dev erlauben.
 on:
   push:
-    branches: [main]
+    branches: [main, dev]
+  workflow_dispatch:
 permissions:
   contents: read
   pages: write
   id-token: write
-concurrency: { group: pages, cancel-in-progress: true }
+concurrency: { group: pages, cancel-in-progress: false }
 jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - uses: actions/setup-node@v4
+        with: { node-version: "22" }
+      - run: pip install -r requirements.txt
+      - run: npm ci || npm install
+      - run: node tests/validate_style.mjs
+      - run: python -m pytest -q tests
   deploy:
+    needs: test
     runs-on: ubuntu-latest
     environment: { name: github-pages, url: "${{ steps.d.outputs.page_url }}" }
     steps:
       - uses: actions/checkout@v4
+        with: { ref: main, path: main }
+      - uses: actions/checkout@v4
+        with: { ref: dev, path: dev }
       - uses: actions/configure-pages@v5
-      # Live-Verkehr: Schlüssel aus dem Repo-Secret in config.js schreiben (ohne Secret bleibt die Ebene aus)
-      - name: config.js
+      - name: Seite zusammenbauen
         env: { TOMTOM_KEY: "${{ secrets.TOMTOM_KEY }}" }
         run: |
-          python3 -c "import json,os; open('web/config.js','w').write('window.GFM_CONFIG = window.GFM_CONFIG || ' + json.dumps({'tomtom': os.environ.get('TOMTOM_KEY','').strip()}) + ';\n')"
+          set -e
+          mkdir -p site
+          cp -r main/web/. site/
+          rm -rf site/staging
+          mkdir -p site/staging && cp -r dev/web/. site/staging/
+          # Live-Verkehr: Schlüssel aus dem Repo-Secret (ohne Secret bleibt die Ebene aus)
+          for d in site site/staging; do
+            python3 -c "import json,os,sys; open(sys.argv[1]+'/config.js','w').write('window.GFM_CONFIG = window.GFM_CONFIG || ' + json.dumps({'tomtom': os.environ.get('TOMTOM_KEY','').strip(), 'stage': 'staging' if sys.argv[1].endswith('staging') else 'production'}) + ';\n')" "$d"
+          done
+          # Test-Version: nicht in Suchmaschinen, im Tab als Test erkennbar
+          sed -i 's|<head>|<head>\n<meta name="robots" content="noindex, nofollow">|; s|<title>|<title>[TEST] |' site/staging/index.html
+          echo "main: $(git -C main rev-parse --short HEAD)  dev: $(git -C dev rev-parse --short HEAD)"
       - uses: actions/upload-pages-artifact@v3
-        with: { path: web }
+        with: { path: site }
       - id: d
         uses: actions/deploy-pages@v4
